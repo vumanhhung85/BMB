@@ -711,9 +711,19 @@ const COT_KANBAN_KT = [
 let KB_GHIM = null;
 function ghimChiNhanhKanban(id){
   KB_GHIM = (KB_GHIM===id) ? null : id;
-  apDungGhimKanban();
+  apDungGhimKanban(true);
 }
-function apDungGhimKanban(){
+/** Ghim = tô sáng + ĐƯA phiếu của chi nhánh đó lên ĐẦU mỗi cột (08/12/2026) — cột có hàng chục phiếu thì phiếu
+ *  được ghim không còn nằm sâu phía dưới. Thứ tự gốc lưu ở data-stt nên bỏ ghim là trả đúng như cũ. */
+function xepGhimKanban(w){
+  w.querySelectorAll('.kb-ds').forEach(ds=>{
+    const the = [...ds.querySelectorAll(':scope > .kb-the')];
+    the.forEach((e,i)=>{ if(e.dataset.stt===undefined) e.dataset.stt = i; });
+    the.sort((a,b)=> ((KB_GHIM && b.dataset.cn===KB_GHIM)-(KB_GHIM && a.dataset.cn===KB_GHIM)) || (a.dataset.stt-b.dataset.stt));
+    the.forEach(e=>ds.appendChild(e));
+  });
+}
+function apDungGhimKanban(cuonLen){
   const v = $('viewSuCoKanban'), w = $('kanbanCot'), bar = $('kbGhimBar');
   if(!v || !w || !bar) return;
   const the = KB_GHIM ? [...w.querySelectorAll('.kb-the')].filter(e=>e.dataset.cn===KB_GHIM) : [];
@@ -721,6 +731,8 @@ function apDungGhimKanban(){
   w.classList.toggle('ghim', !!KB_GHIM);
   v.classList.toggle('co-ghim', !!KB_GHIM);
   w.querySelectorAll('.kb-the').forEach(e=>e.classList.toggle('cung', !!KB_GHIM && e.dataset.cn===KB_GHIM));
+  xepGhimKanban(w);
+  if(cuonLen===true) w.querySelectorAll('.kb-ds').forEach(ds=>{ ds.scrollTop = 0; });
   if(!KB_GHIM){ bar.innerHTML = ''; return; }
   const phanBo = [...w.querySelectorAll('.kb-cot')].map(c=>({
     ma:c.dataset.cot, ten:c.querySelector('header b').textContent.replace(/^\S+\s/,''),

@@ -137,6 +137,7 @@ kb('Admin: Kanban ghim chi nhánh — huy hiệu 🔗 +N, tô sáng mọi cột 
   const a2 = await tao('ql01', 'Tivi phòng 3 sọc', 'P3');
   await m.goi('suco_tiepnhan', { maSuCo: a2 }, tk.admin);
   const b1 = await tao('ql02', 'Mic phòng 1 rè', 'P1');
+  m.sql('UPDATE su_co SET tao_luc=tao_luc+120000 WHERE ma_su_co=?', b1);   // b1 mới nhất → nằm trên a1 ở cột Mới báo
   const { trinh, trang, loiJS } = await moTrinhDuyet(m);
   try {
     await dangNhapUI(trang, 'admin');
@@ -147,11 +148,16 @@ kb('Admin: Kanban ghim chi nhánh — huy hiệu 🔗 +N, tô sáng mọi cột 
     bang((await trang.textContent('#kb-' + a2 + ' .kb-lk')).trim(), '🔗 +1', 'phiếu A2 có huy hiệu +1');
     bang(await trang.$('#kb-' + b1 + ' .kb-lk'), null, 'chi nhánh chỉ có 1 phiếu thì không có huy hiệu');
     dung((await trang.getAttribute('#kb-' + a1 + ' .kb-lk', 'title')).includes('Mới báo ×1'), 'rê chuột hiện phân bố theo cột');
+    const thuTuCu = await trang.$$eval('.kb-cot[data-cot="moi"] .kb-the', d => d.map(e => e.id));
+    dung(thuTuCu[0] !== 'kb-' + a1, 'trước khi ghim a1 chưa nằm đầu cột (' + thuTuCu + ')');
     // bấm huy hiệu: ghim, KHÔNG mở Lịch sử
     await trang.click('#kb-' + a1 + ' .kb-lk');
     bang(await trang.$$eval('.kb-the.cung', d => d.length), 2, '2 phiếu cùng chi nhánh được tô sáng');
     bang(await trang.$$eval('.kb-the', d => d.length), 3, 'không phiếu nào bị ẩn');
     dung(await trang.$eval('#kanbanCot', e => e.classList.contains('ghim')), 'khung Kanban vào chế độ ghim');
+    // 08/12/2026: ghim còn ĐƯA phiếu chi nhánh lên đầu cột (b1 mới hơn nên nằm trên a1 lúc chưa ghim)
+    const dauCot = () => trang.$eval('.kb-cot[data-cot="moi"] .kb-the', e => e.id);
+    bang(await dauCot(), 'kb-' + a1, 'ghim: phiếu của chi nhánh được ghim lên đầu cột Mới báo');
     await trang.waitForTimeout(350);   // chờ hết hiệu ứng chuyển mờ
     dung(await trang.$eval('#kb-' + b1, e => Number(getComputedStyle(e).opacity) < 0.6), 'phiếu chi nhánh khác bị mờ đi');
     bang(await trang.$eval('#modalOverlay', e => getComputedStyle(e).display), 'none', 'bấm huy hiệu không mở Lịch sử');
@@ -164,6 +170,7 @@ kb('Admin: Kanban ghim chi nhánh — huy hiệu 🔗 +N, tô sáng mọi cột 
     // bấm tên chi nhánh trên thẻ cũng bỏ ghim (bấm lần nữa)
     await trang.click('#kb-' + a2 + ' .kb-cn-b');
     bang(await trang.$$eval('.kb-the.cung', d => d.length), 0, 'bấm lại tên chi nhánh = bỏ ghim');
+    bang(JSON.stringify(await trang.$$eval('.kb-cot[data-cot="moi"] .kb-the', d => d.map(e => e.id))), JSON.stringify(thuTuCu), 'bỏ ghim: trả về thứ tự cũ');
     dung(!(await trang.$eval('#kanbanCot', e => e.classList.contains('ghim'))), 'khung hết chế độ ghim');
     // ghim lại, rồi nút "Bỏ ghim"
     await trang.click('#kb-' + a2 + ' .kb-lk');
