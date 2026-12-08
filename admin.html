@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.11.24-3">
+<meta name="bmb-phien-ban" content="2026.12.08-2">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -1674,7 +1674,7 @@ async function loadLoaiSuCo(){
 
 const MUC_DO_LABEL = {1:'🔴 Khẩn cấp',2:'🟠 Cao',3:'🟡 Trung bình',4:'🟢 Thấp'};
 const TRANG_THAI_LABEL = {
-  moi:'Mới báo', da_tiep_nhan:'Đã tiếp nhận', da_dieu_phoi:'Đã điều phối',
+  moi:'Mới báo', can_lam_ro:'Chờ chi nhánh làm rõ', da_tiep_nhan:'Đã tiếp nhận', da_dieu_phoi:'Đã điều phối',
   da_nhan:'Kỹ thuật đã nhận', dang_xu_ly:'Đang xử lý', cho_xac_nhan:'Chờ chi nhánh xác nhận',
   cho_dong:'Chờ đóng ticket', dong:'Đã đóng'
 };
@@ -1716,7 +1716,8 @@ function fmtKhoangCach(fromIso, toIso){
 function slaTrangThai(t){
   const cfg = PUBLIC_SETTINGS.sla && PUBLIC_SETTINGS.sla[t.mucDo];
   if(!cfg) return null;
-  const tao = new Date(String(t.taoLuc)).getTime();
+  if(t.trangThai==='can_lam_ro') return { text:'↩️ Chờ chi nhánh làm rõ', cls:'warn' };   // đã trả về: không đếm SLA
+  const tao = new Date(String(t.guiLaiLuc || t.taoLuc)).getTime();   // bị trả về rồi gửi lại → SLA tính từ lúc gửi lại (08/12/2026)
   if(isNaN(tao)) return null;
 
   // Đã có kết quả xử lý VÀ đang ở trạng thái chờ xác nhận/đã đóng (không phải bị trả lại "chưa xong"
@@ -2133,6 +2134,7 @@ function drawTongQuan(){
     const ma = esc(t.maSuCo);
     if(t.trangThai==='moi'){ why='Chờ tiếp nhận'; cls='bad'; nut='<button class="btn btn-ok btn-sm" onclick="event.stopPropagation();chanBamKep(this,tiepNhan,\''+ma+'\','+t.mucDo+')">✓ Tiếp nhận</button>'; }
     else if(t.trangThai==='da_tiep_nhan' && !t.kyThuatDuocGiao){ why='Chờ điều phối'; cls='warn'; nut='<button class="btn btn-y btn-sm" onclick="event.stopPropagation();diToi(\'baotri\',\'list\');openDieuPhoi(\''+ma+'\')">📍 Điều phối</button>'; }
+    else if(t.trangThai==='can_lam_ro'){ why='Đã trả về — chờ chi nhánh làm rõ'; cls='warn'; nut='<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();xemLichSu(\''+ma+'\',true)">💬 Nhắc</button>'; }
     else if(t.trangThai==='cho_dong'){ why='Chi nhánh đã xác nhận — chờ đóng'; cls='ok'; nut='<button class="btn btn-ok btn-sm" onclick="event.stopPropagation();chanBamKep(this,dongTicket,\''+ma+'\')">🔒 Đóng ticket</button>'; }
     else if(tre){ why='Quá hạn — đang ở bước '+(TRANG_THAI_LABEL[t.trangThai]||t.trangThai).toLowerCase(); cls='bad'; nut='<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();xemLichSu(\''+ma+'\',true)">💬 Nhắc</button>'; }
     else return null;

@@ -71,7 +71,7 @@ function openSuaSuCo(maSuCo){
   scMucDoChon = t.mucDo;
   renderMucDoPick();
   $('scFormTieuDe').textContent = 'Sửa báo cáo — '+maSuCo;
-  $('scSubmit').textContent = 'Lưu thay đổi';
+  $('scSubmit').textContent = t.trangThai==='can_lam_ro' ? 'Gửi lại để tiếp nhận' : 'Lưu thay đổi';
   $('scGhiChuSua').style.display = '';
   $('formTaoSuCo').style.display='block';
   requestAnimationFrame(()=>$('formTaoSuCo').scrollIntoView({behavior:'smooth',block:'start'}));
@@ -131,7 +131,7 @@ async function submitSuCo(guiTrung){
       return;
     }
     if(!j.ok) throw new Error(j.error||'FAIL');
-    toast(scDangSuaMa ? 'Đã lưu thay đổi.' : 'Đã gửi báo cáo sự cố '+j.maSuCo+'.','ok');
+    toast(scDangSuaMa ? (j.guiLai ? 'Đã gửi lại, chờ quản trị tiếp nhận.' : 'Đã lưu thay đổi.') : 'Đã gửi báo cáo sự cố '+j.maSuCo+'.','ok');
     closeTaoSuCo();
     loadSuCo(true);
   }catch(e){
@@ -226,7 +226,7 @@ function drawSuCo(){
     const canXN = demTT(['cho_xac_nhan']);
     // Người chỉ theo dõi (không có quyền xác nhận, vd giám sát được cấp xem) → nhãn trung tính, không "Cần bạn…"
     $('statsSuCo').innerHTML = o(canXN && coQ('BAOTRI.XACNHAN')?'r':'',coQ('BAOTRI.XACNHAN')?'Cần bạn xác nhận':'Chờ chi nhánh xác nhận',canXN)+o('y','Kỹ thuật đang xử lý',demTT(['da_dieu_phoi','da_nhan','dang_xu_ly']))+
-      o('w','Chờ tiếp nhận',demTT(['moi','da_tiep_nhan']))+o('','Đã đóng',demTT(['dong']));
+      o(demTT(['can_lam_ro'])?'r':'w','Chờ tiếp nhận',demTT(['moi','da_tiep_nhan']))+(demTT(['can_lam_ro'])?o('r','Cần làm rõ',demTT(['can_lam_ro'])):'')+o('','Đã đóng',demTT(['dong']));
   } else {
     $('statsSuCo').innerHTML = o('r','Khẩn cấp đang mở',p1)+o('y','Đang mở',open.length)+
       o('g','Chờ chi nhánh xác nhận',demTT(['cho_xac_nhan']))+o('','Đã đóng',demTT(['dong']));
@@ -272,6 +272,7 @@ function drawSuCo(){
     ] : laChiNhanh() ? [
       {ten: coQ('BAOTRI.XACNHAN') ? 'Cần anh/chị xác nhận' : 'Chờ chi nhánh xác nhận', tt:['cho_xac_nhan']},
       {ten:'Kỹ thuật đang xử lý', tt:['da_dieu_phoi','da_nhan','dang_xu_ly']},
+      {ten:'↩️ Bị trả về — cần làm rõ', tt:['can_lam_ro']},
       {ten:'Mới báo — chờ tiếp nhận', tt:['moi','da_tiep_nhan']},
       {ten:'Chờ đóng', tt:['cho_dong']}
     ] : null;
@@ -348,7 +349,8 @@ function sucoHTML(t){
 
   // Nút điều phối theo QUYỀN ở đúng chi nhánh của phiếu (24/11/2026) — admin có đủ toàn chuỗi như trước
   if(!isKyThuat()){
-    if(t.trangThai==='moi' && coQCN('BAOTRI.TIEPNHAN', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="chanBamKep(this,tiepNhan,\''+t.maSuCo+'\','+t.mucDo+')">✓ Tiếp nhận</button>';
+    if(t.trangThai==='moi' && coQCN('BAOTRI.TIEPNHAN', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="chanBamKep(this,tiepNhan,\''+t.maSuCo+'\','+t.mucDo+')">✓ Tiếp nhận</button>'+
+      '<button class="btn btn-bad btn-sm" onclick="traVeSuCo(\''+t.maSuCo+'\')">↩️ Trả về</button>';
     if(['da_tiep_nhan','da_dieu_phoi'].includes(t.trangThai) && coQCN('BAOTRI.DIEUPHOI', t.chinhanhId)) acts += '<button class="btn btn-y btn-sm" onclick="openDieuPhoi(\''+t.maSuCo+'\')">📍 '+(t.trangThai==='da_dieu_phoi'?'Đổi kỹ thuật':'Điều phối')+'</button>';
     if(t.trangThai==='cho_dong' && coQCN('BAOTRI.DONG', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="chanBamKep(this,dongTicket,\''+t.maSuCo+'\')">🔒 Đóng ticket</button>';
   }
@@ -373,12 +375,16 @@ function sucoHTML(t){
         '<button class="btn btn-ok btn-lg" onclick="chanBamKep(this,xacNhan,\''+t.maSuCo+'\',true)">✅ Đã xong</button>'+
         '<button class="btn btn-bad btn-lg" onclick="chanBamKep(this,xacNhan,\''+t.maSuCo+'\',false)">❌ Chưa xong</button></div>';
     if(t.trangThai!=='dong') buoc = {ten:['Đã báo','Tiếp nhận','Đang sửa','Xác nhận'],
-      n:{moi:1, da_tiep_nhan:2, da_dieu_phoi:2, da_nhan:3, dang_xu_ly:3, cho_xac_nhan:3, cho_dong:4}[t.trangThai] ?? 1};
+      n:{moi:1, can_lam_ro:0, da_tiep_nhan:2, da_dieu_phoi:2, da_nhan:3, dang_xu_ly:3, cho_xac_nhan:3, cho_dong:4}[t.trangThai] ?? 1};
   }
   // Chính người đã tạo ticket (chi nhánh tự báo, hoặc admin báo hộ) tự sửa/xoá được — CHỈ khi còn
   // ở trạng thái 'moi' (chưa ai tiếp nhận). Qua khỏi mốc này phải nhờ admin xử lý qua kênh ngoài
   // (gọi điện/Zalo) để đảm bảo hệ thống sạch, không cho sửa/xoá ngầm sau khi đã có người để mắt tới
   // (mới, 11/09/2026).
+  if(t.trangThai==='can_lam_ro' && (t.nguoiTao===SESSION.user || coQCN('BAOTRI.BAO', t.chinhanhId))){
+    chinh = '<button class="btn btn-y btn-lg" onclick="openSuaSuCo(\''+t.maSuCo+'\')">✏️ Làm rõ &amp; Gửi lại</button>';
+    if(t.nguoiTao===SESSION.user) acts += '<button class="btn btn-bad btn-sm" onclick="chanBamKep(this,xoaSuCo,\''+t.maSuCo+'\')">🗑️ Xoá báo cáo</button>';
+  }
   if(t.nguoiTao===SESSION.user && t.trangThai==='moi'){
     acts += '<button class="btn btn-y btn-sm" onclick="openSuaSuCo(\''+t.maSuCo+'\')">✏️ Sửa</button>'+
             '<button class="btn btn-bad btn-sm" onclick="chanBamKep(this,xoaSuCo,\''+t.maSuCo+'\')">🗑️ Xoá báo cáo</button>';
@@ -410,7 +416,7 @@ function sucoHTML(t){
     (t.moTa ? '<div class="sc-note">💬 '+esc(t.moTa)+'</div>' : '') +
     photos(t.anhBaoLoi,'ảnh báo lỗi') +
     (t.kyThuatTen ? '<div class="sc-grid"><div class="r"><i>Kỹ thuật</i><b>'+esc(t.kyThuatTen)+'</b></div></div>' : '') +
-    (t.moTaBoSung ? '<div class="sc-note">↩️ Chi nhánh báo chưa xong: '+esc(t.moTaBoSung)+'</div>' : '') +
+    (t.moTaBoSung ? '<div class="sc-note">'+(t.trangThai==='can_lam_ro' ? '↩️ Quản trị trả về, cần làm rõ: ' : '↩️ Chi nhánh báo chưa xong: ')+esc(t.moTaBoSung)+'</div>' : '') +
     photos(t.anhHoanThanh,'ảnh hoàn thành') +
     moc +
     (buoc ? '<div class="sc-buoc"><div class="steps">'+buoc.ten.map((x,i)=>'<i class="'+(i<buoc.n?'on':'')+'"></i>').join('')+'</div>'+
@@ -425,7 +431,7 @@ const HANHDONG_LABEL = {
   TAO:'📝 Tạo ticket', TIEP_NHAN:'✓ Admin tiếp nhận', DIEU_PHOI:'📍 Điều phối kỹ thuật',
   NHAN_VIEC:'👷 Kỹ thuật nhận việc', BAT_DAU_XU_LY:'🔧 Bắt đầu xử lý', BAO_XONG:'✅ Kỹ thuật báo xong',
   XAC_NHAN_XONG:'✅ Chi nhánh xác nhận xong', CHUA_XONG:'↩️ Chi nhánh báo chưa xong', DONG:'🔒 Đóng ticket',
-  TU_NHAN:'🙋 Kỹ thuật tự nhận việc', SUA:'✏️ Sửa báo cáo', XOA:'🗑️ Xoá', KHOIPHUC:'↩️ Khôi phục', TRAO_DOI:'💬 Trao đổi'
+  TU_NHAN:'🙋 Kỹ thuật tự nhận việc', SUA:'✏️ Sửa báo cáo', XOA:'🗑️ Xoá', KHOIPHUC:'↩️ Khôi phục', TRAO_DOI:'💬 Trao đổi', TRA_VE:'↩️ Trả về để làm rõ', GUI_LAI:'📨 Chi nhánh làm rõ, gửi lại'
 };
 /* ─── TRAO ĐỔI THEO SỰ CỐ (05/11/2026) ───
    Chi nhánh ↔ kỹ thuật ↔ admin nhắn qua lại (chữ + ảnh) ngay trong modal Lịch sử — lưu cùng phiếu, khỏi
@@ -607,6 +613,21 @@ async function tiepNhan(maSuCo, mucDoHienTai){
   }catch(e){ toast('Không thực hiện được.','bad'); }
 }
 
+/** Trả ticket mới báo về chi nhánh để làm rõ (08/12/2026) — bắt buộc lý do; gõ số 1–4 để chọn nhanh lý do mẫu. */
+const LY_DO_TRA_VE = ['Thiếu thông tin — chưa rõ sự cố ở phòng/thiết bị nào', 'Mô tả chưa rõ — cần mô tả lại chi tiết hơn', 'Chưa đúng loại sự cố — vui lòng chọn lại loại cho đúng', 'Cần thêm ảnh/video minh hoạ'];
+async function traVeSuCo(maSuCo){
+  const v = prompt('Trả về '+maSuCo+' để chi nhánh làm rõ.\nGõ số để chọn nhanh lý do, hoặc tự gõ lý do:\n'+LY_DO_TRA_VE.map((x,i)=>(i+1)+' = '+x).join('\n'), '');
+  if(v===null) return;
+  const q = v.trim();
+  const lyDo = /^[1-4]$/.test(q) ? LY_DO_TRA_VE[Number(q)-1] : q;
+  if(!lyDo) return toast('Cần ghi lý do trả về.','bad');
+  try{
+    const j = await api({action:'suco_trave', maSuCo, lyDo});
+    if(!j.ok) throw new Error(j.error);
+    toast('Đã trả '+maSuCo+' về chi nhánh để làm rõ.','ok'); loadSuCo(true);
+  }catch(e){ toast(e.message==='BAD_STATE' ? 'Ticket đã được xử lý, không trả về được nữa.' : 'Không thực hiện được.','bad'); }
+}
+
 let dpMaSuCo = null;
 function openDieuPhoi(maSuCo){
   dpMaSuCo = maSuCo;
@@ -672,6 +693,7 @@ function toggleBaoTriView(view){
    hành động admin sẵn có (tiepNhan/openDieuPhoi/dongTicket), không thêm logic mới. */
 const COT_KANBAN = [
   { ma:'moi',      ten:'🆕 Mới báo',                tt:['moi'],                      goiY:'Chờ tiếp nhận' },
+  { ma:'lamro',    ten:'↩️ Chờ chi nhánh làm rõ',   tt:['can_lam_ro'],               goiY:'Đã trả về, chờ gửi lại' },
   { ma:'tiepnhan', ten:'📥 Đã tiếp nhận',           tt:['da_tiep_nhan'],             goiY:'Chờ điều phối kỹ thuật' },
   { ma:'giao',     ten:'👷 Đã giao kỹ thuật',       tt:['da_dieu_phoi','da_nhan'],   goiY:'Kỹ thuật chưa bắt đầu xử lý' },
   { ma:'xuly',     ten:'🔧 Đang xử lý',             tt:['dang_xu_ly'],               goiY:'' },
@@ -721,7 +743,7 @@ function drawSuCoKanban(){
     ? ds.sort((a,b)=> String(b.taoLuc).localeCompare(String(a.taoLuc)))
     : ds.sort((a,b)=> a.mucDo-b.mucDo || String(b.taoLuc).localeCompare(String(a.taoLuc)));
   $('demKanban').textContent = ds.length;
-  const COT = isKyThuat() ? COT_KANBAN_KT : COT_KANBAN;
+  const COT = isKyThuat() ? COT_KANBAN_KT : COT_KANBAN.filter(c => c.ma!=='lamro' || ds.some(t=>t.trangThai==='can_lam_ro'));   // cột "làm rõ" chỉ hiện khi có phiếu bị trả về
   // Mỗi chi nhánh có bao nhiêu phiếu đang hiện, nằm ở cột nào → huy hiệu "🔗 +N" trên thẻ
   const demCN = {};
   ds.forEach(t=>{
@@ -754,7 +776,7 @@ function theKanbanHTML(t, dem){
   const slaCls = {ok:4, warn:2, bad:1}[sla&&sla.cls] || 3;
   const ma = esc(t.maSuCo);
   let acts = isKyThuat() ? nutKyThuat(t, true) : '';
-  if(!isKyThuat() && t.trangThai==='moi' && coQCN('BAOTRI.TIEPNHAN', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="event.stopPropagation();chanBamKep(this,tiepNhan,\''+ma+'\','+t.mucDo+')">✓ Tiếp nhận</button>';
+  if(!isKyThuat() && t.trangThai==='moi' && coQCN('BAOTRI.TIEPNHAN', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="event.stopPropagation();chanBamKep(this,tiepNhan,\''+ma+'\','+t.mucDo+')">✓ Tiếp nhận</button><button class="btn btn-bad btn-sm" onclick="event.stopPropagation();traVeSuCo(\''+ma+'\')">↩️ Trả về</button>';
   if(!isKyThuat() && ['da_tiep_nhan','da_dieu_phoi'].includes(t.trangThai) && coQCN('BAOTRI.DIEUPHOI', t.chinhanhId)) acts += '<button class="btn btn-y btn-sm" onclick="event.stopPropagation();openDieuPhoi(\''+ma+'\')">📍 '+(t.trangThai==='da_dieu_phoi'?'Đổi KT':'Điều phối')+'</button>';
   if(!isKyThuat() && t.trangThai==='cho_dong' && coQCN('BAOTRI.DONG', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="event.stopPropagation();chanBamKep(this,dongTicket,\''+ma+'\')">🔒 Đóng</button>';
   acts += '<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();xemLichSu(\''+ma+'\',true)">💬'+(t.soTraoDoi?' <span class="td-dem">'+t.soTraoDoi+'</span>':'')+'</button>';
@@ -811,7 +833,7 @@ function drawSuCoTable(){
     // Cùng đúng 3 hành động của admin bên khung Danh sách (sucoHTML) — tái dùng y hệt hàm cũ
     // (tiepNhan/openDieuPhoi/dongTicket), không viết logic mới, không thêm action nào ở Code.gs.
     let acts = isKyThuat() ? nutKyThuat(t, false) : '';
-    if(!isKyThuat() && t.trangThai==='moi' && coQCN('BAOTRI.TIEPNHAN', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="chanBamKep(this,tiepNhan,\''+t.maSuCo+'\','+t.mucDo+')">✓ Tiếp nhận</button>';
+    if(!isKyThuat() && t.trangThai==='moi' && coQCN('BAOTRI.TIEPNHAN', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="chanBamKep(this,tiepNhan,\''+t.maSuCo+'\','+t.mucDo+')">✓ Tiếp nhận</button><button class="btn btn-bad btn-sm" onclick="traVeSuCo(\''+t.maSuCo+'\')">↩️ Trả về</button>';
     if(!isKyThuat() && ['da_tiep_nhan','da_dieu_phoi'].includes(t.trangThai) && coQCN('BAOTRI.DIEUPHOI', t.chinhanhId)) acts += '<button class="btn btn-y btn-sm" onclick="openDieuPhoi(\''+t.maSuCo+'\')">📍 '+(t.trangThai==='da_dieu_phoi'?'Đổi KT':'Điều phối')+'</button>';
     if(!isKyThuat() && t.trangThai==='cho_dong' && coQCN('BAOTRI.DONG', t.chinhanhId)) acts += '<button class="btn btn-ok btn-sm" onclick="chanBamKep(this,dongTicket,\''+t.maSuCo+'\')">🔒 Đóng</button>';
     acts += '<button class="btn btn-ghost btn-sm" onclick="xemLichSu(\''+t.maSuCo+'\','+(t.trangThai!=='dong')+')" title="Lịch sử & trao đổi">🕘'+(t.soTraoDoi?' <span class="td-dem">'+t.soTraoDoi+'</span>':'')+'</button>';

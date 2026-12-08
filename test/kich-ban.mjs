@@ -621,4 +621,56 @@ kb('Kỹ thuật xem được lịch sử (chỉ xem) của phiếu chờ tự n
   bang((await m.goi('suco_lichsu', { maSuCo: t.maSuCo }, m.tk.kt1)).error, 'FORBIDDEN', 'phiếu của người khác: không xem');
 });
 
+/* ───────── Trả về để làm rõ (08/12/2026) ───────── */
+kb('Trả về để làm rõ: cần lý do; chỉ khi Mới báo; chi nhánh sửa → Gửi lại → Mới báo; admin được báo', async () => {
+  const m = await chuanBi();
+  const t = await m.goi('suco_tao', { loaiLoi: 'am_thanh', moTa: 'Hỏng' }, m.tk.ql01);
+  dung(t.ok, 'tạo: ' + t.error);
+  const ma = t.maSuCo;
+  bang((await m.goi('suco_trave', { maSuCo: ma, lyDo: 'x' }, m.tk.kt1)).error, 'FORBIDDEN', 'kỹ thuật không trả về được');
+  bang((await m.goi('suco_trave', { maSuCo: ma, lyDo: 'x' }, m.tk.ql01)).error, 'FORBIDDEN', 'quản lý chi nhánh không tự trả về');
+  bang((await m.goi('suco_trave', { maSuCo: ma, lyDo: '  ' }, m.tk.admin)).error, 'CAN_LY_DO', 'thiếu lý do');
+  const r = await m.goi('suco_trave', { maSuCo: ma, lyDo: 'Chưa rõ phòng nào' }, m.tk.admin);
+  dung(r.ok, 'trả về: ' + r.error);
+  const hang = () => m.sql('SELECT trang_thai t, mo_ta_bo_sung b FROM su_co WHERE ma_su_co=?', ma)[0];
+  bang(hang().t, 'can_lam_ro'); bang(hang().b, 'Chưa rõ phòng nào');
+  bang((await m.goi('suco_tiepnhan', { maSuCo: ma }, m.tk.admin)).error, 'BAD_STATE', 'đang chờ làm rõ thì không tiếp nhận được');
+  bang((await m.goi('suco_trave', { maSuCo: ma, lyDo: 'lần 2' }, m.tk.admin)).error, 'BAD_STATE', 'không trả về hai lần');
+  bang((await m.goi('suco_sua', { maSuCo: ma, loaiLoi: 'am_thanh', mucDo: 3, moTa: 'Mic phòng 7 rè', phong: 'P7' }, m.tk.ql02)).error, 'FORBIDDEN', 'chi nhánh khác không sửa');
+  const g = await m.goi('suco_sua', { maSuCo: ma, loaiLoi: 'am_thanh', mucDo: 3, moTa: 'Mic phòng 7 rè', phong: 'P7' }, m.tk.ql01);
+  dung(g.ok && g.guiLai, 'gửi lại: ' + g.error);
+  bang(hang().t, 'moi'); bang(hang().b, '');
+  // SLA tính lại: cron tiếp nhận dùng mốc gửi lại, không dùng giờ báo ban đầu
+  const gl = m.sql('SELECT gui_lai_luc g, tao_luc t FROM su_co WHERE ma_su_co=?', ma)[0];
+  dung(gl.g && gl.g >= gl.t, 'có mốc gửi lại');
+  bang(m.sql('SELECT sla_canhbao_luc c FROM su_co WHERE ma_su_co=?', ma)[0].c, null, 'đặt lại cờ cảnh báo SLA');
+  const kq = await m.goi('suco_list', {}, m.tk.admin);
+  dung(kq.data.find(x => x.maSuCo === ma).guiLaiLuc, 'client nhận guiLaiLuc');
+  dung((await m.goi('suco_tiepnhan', { maSuCo: ma, mucDo: 3 }, m.tk.admin)).ok, 'sau khi gửi lại tiếp nhận được');
+  const ls = (await m.goi('suco_lichsu', { maSuCo: ma }, m.tk.admin)).data.map(x => x.hanhDong);
+  dung(ls.includes('TRA_VE') && ls.includes('GUI_LAI'), 'lịch sử có TRA_VE + GUI_LAI: ' + ls);
+  // Sửa thường (ticket Mới báo) vẫn chạy như cũ
+  const t2 = await m.goi('suco_tao', { loaiLoi: 'am_thanh', moTa: 'Loa', phong: 'P2' }, m.tk.ql01);
+  const s2 = await m.goi('suco_sua', { maSuCo: t2.maSuCo, loaiLoi: 'am_thanh', mucDo: 3, moTa: 'Loa rè', phong: 'P2' }, m.tk.ql01);
+  dung(s2.ok && !s2.guiLai, 'sửa thường không phải gửi lại');
+});
+
+kb('Gửi lại sau trả về: SLA tiếp nhận tính từ lúc gửi lại (cron không báo quá hạn ngay dù giờ báo cũ), quá hạn thật sau đó thì vẫn báo', async () => {
+  const m = await chuanBiAdminTG({ caiDat: { sla_m3_tiepnhan_phut: 10 } });
+  const t = await m.goi('suco_tao', { loaiLoi: 'am_thanh', moTa: 'Loa rè', phong: 'P1' }, m.tk.ql01);
+  m.sql('UPDATE su_co SET tao_luc=?, muc_do=3 WHERE ma_su_co=?', Date.now() - 120 * 60e3, t.maSuCo);   // báo từ 2 giờ trước
+  dung((await m.goi('suco_trave', { maSuCo: t.maSuCo, lyDo: 'Chưa rõ' }, m.tk.admin)).ok);
+  m.xoaTin();
+  await m.goi('sla_kiemtra', {}, m.tk.admin);
+  dung(!m.tin(NHOM).some(x => x.text.includes(t.maSuCo)), 'đang chờ làm rõ: không báo quá hạn');
+  dung((await m.goi('suco_sua', { maSuCo: t.maSuCo, loaiLoi: 'am_thanh', mucDo: 3, moTa: 'Loa rè phòng 1', phong: 'P1' }, m.tk.ql01)).ok);
+  m.xoaTin();
+  await m.goi('sla_kiemtra', {}, m.tk.admin);
+  dung(!m.tin(NHOM).some(x => /QUÁ HẠN TIẾP NHẬN/.test(x.text) && x.text.includes(t.maSuCo)), 'vừa gửi lại: chưa quá hạn');
+  m.sql('UPDATE su_co SET gui_lai_luc=? WHERE ma_su_co=?', Date.now() - 30 * 60e3, t.maSuCo);
+  m.xoaTin();
+  await m.goi('sla_kiemtra', {}, m.tk.admin);
+  dung(m.tin(NHOM).some(x => /QUÁ HẠN TIẾP NHẬN/.test(x.text) && x.text.includes(t.maSuCo)), 'gửi lại đã 30 phút > ngưỡng 10: báo quá hạn');
+});
+
 await chayTatCa();
