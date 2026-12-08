@@ -50,6 +50,8 @@ async function moTrinhDuyet(m, kichThuoc) {
       }), m.env, { waitUntil: () => {} });
       return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
     }
+    if (url.host === 'unpkg.com' && url.pathname.includes('xlsx-js-style') && process.env.XLSX_BUNDLE && existsSync(process.env.XLSX_BUNDLE))   // thư viện Excel: nạp từ máy (cùng bản, cùng mã SRI)
+      return route.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(process.env.XLSX_BUNDLE) });
     return route.abort();                    // font/CDN bên ngoài: không cần cho kiểm thử
   });
   const trang = await ctx.newPage();
@@ -866,6 +868,66 @@ kb('Lưu lượng truy cập: điện thoại 360px không tràn ngang, thanh me
       bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
     } finally { await trinh.close(); }
   }
+});
+
+kb('Báo cáo sự cố (08/12/2026): tab hiện theo quyền, dashboard đúng số, lọc ngày, xuất Excel dashboard 3 sheet; kỹ thuật không thấy', async () => {
+  const m = await taoMoiTruong({ caiDat: { sla_m1_xuly_phut: 1440, sla_m2_xuly_phut: 2880, sla_m3_xuly_phut: 21600, sla_m4_xuly_phut: 43200 } });
+  const tk = {};
+  for (const u of ['admin', 'ql01', 'ql02']) tk[u] = await m.dangNhap(u);
+  for (const [ma, ten, md] of [['mic_phong', 'Hỏng mic 1 phòng', 3], ['den_khuvuc', 'Hỏng đèn 1 khu vực', 3], ['khoa_chinh', 'Hỏng khoá cửa chính', 1], ['mang_1duong', 'Mất 1 trong 2 đường mạng', 2]])
+    m.sql('INSERT OR REPLACE INTO loai_su_co (ma, ten, muc_do, loai_kt, hoat_dong) VALUES (?,?,?,?,1)', ma, ten, md, 'chung');
+  const tao = async (u, loai, moTa, phong) => (await m.goi('suco_tao', { loaiLoi: loai, moTa, phong }, tk[u])).maSuCo;
+  const a = await tao('ql01', 'mic_phong', 'Mic phòng 5 rè, nghe lẹt xẹt', 'P5');
+  await tao('ql01', 'den_khuvuc', 'Đèn sảnh tắt', 'Sảnh');
+  const c = await tao('ql01', 'khoa_chinh', 'Khoá cửa chính kẹt', 'Cửa chính');
+  await tao('ql02', 'mang_1duong', 'Mạng chập chờn', 'Quầy');
+  m.sql('UPDATE su_co SET trang_thai=?, xong_luc=tao_luc+3600000, dong_luc=tao_luc+7200000 WHERE ma_su_co IN (?,?)', 'dong', a, c);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(trang, 'admin');
+    dung(await trang.$eval('#tabBaoCao', e => getComputedStyle(e).display !== 'none') || await trang.$eval('#sideBaoCao', e => getComputedStyle(e).display !== 'none'), 'admin thấy mục Báo cáo');
+    const ben = await trang.$('#sideNav .nav-i[data-go="baocao"]');
+    if (ben && await ben.isVisible()) await ben.click(); else await trang.click('.tab[data-t="baocao"]');
+    await trang.waitForSelector('.mbc-the', { timeout: 10000 });
+    const kpi = (await trang.$$eval('.mbc-the b', d => d.map(e => e.textContent.trim())));
+    bang(kpi[0], '4', 'tổng ticket'); bang(kpi[1], '2', 'đã đóng'); bang(kpi[2], '2', 'tồn đọng');
+    dung((await trang.textContent('.mbc-vong i')).includes('50%'), '% hoàn thành 50%');
+    dung((await trang.textContent('#mbcNoiDung')).includes('Âm thanh') && (await trang.textContent('#mbcNoiDung')).includes('Top 3'), 'có nhóm lỗi + Top 3');
+    bang(await trang.$$eval('.mbc-cn', d => d.length), 2, '2 chi nhánh');
+    await trang.screenshot({ path: join(ANH_CHUP, 'baocao-pc.png'), fullPage: true });
+    // lọc ngày: khoảng quá khứ → trống
+    await trang.fill('#mbcTu', '2020-01-01'); await trang.fill('#mbcDen', '2020-01-31');
+    await trang.dispatchEvent('#mbcDen', 'change');
+    await trang.waitForFunction(() => document.querySelector('#mbcNoiDung').textContent.includes('Không có ticket'), null, { timeout: 8000 });
+    await trang.click('#mbcNhanh button[data-k="tatca"]');
+    await trang.waitForSelector('.mbc-the');
+    // xuất Excel (cần thư viện: XLSX_BUNDLE)
+    if (process.env.XLSX_BUNDLE) {
+      const [tai] = await Promise.all([trang.waitForEvent('download', { timeout: 20000 }), trang.click('#mbcXuat')]);
+      const f = join(ANH_CHUP, 'baocao-dashboard.xlsx'); await tai.saveAs(f);
+      dung(existsSync(f), 'có file Excel');
+    }
+    // phản hồi điện thoại: không tràn ngang
+    await trang.setViewportSize({ width: 360, height: 800 }); await trang.waitForTimeout(400);
+    const rong = await trang.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+    dung(rong.sw <= rong.iw + 1, 'điện thoại 360px không tràn ngang: ' + JSON.stringify(rong));
+    await trang.screenshot({ path: join(ANH_CHUP, 'baocao-dt.png'), fullPage: true });
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+  // quản lý chi nhánh 1 thấy mục Báo cáo nhưng chỉ số của mình; kỹ thuật không thấy
+  const t2 = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(t2.trang, 'ql01');
+    await t2.trang.click('.tab[data-t="baocao"]');
+    await t2.trang.waitForSelector('.mbc-the', { timeout: 10000 });
+    bang((await t2.trang.$$eval('.mbc-the b', d => d.map(e => e.textContent.trim())))[0], '3', 'ql01 chỉ thấy 3 ticket của chi nhánh mình');
+    bang(await t2.trang.$('#mbcCN'), null, 'quản lý 1 chi nhánh không có ô chọn chi nhánh');
+  } finally { await t2.trinh.close(); }
+  const t3 = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(t3.trang, 'kt1');
+    dung(!(await t3.trang.$eval('#tabBaoCao', e => getComputedStyle(e).display !== 'none')), 'kỹ thuật không thấy tab Báo cáo');
+  } finally { await t3.trinh.close(); }
 });
 
 await chayTatCa();

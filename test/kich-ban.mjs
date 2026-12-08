@@ -673,4 +673,62 @@ kb('Gửi lại sau trả về: SLA tiếp nhận tính từ lúc gửi lại (c
   dung(m.tin(NHOM).some(x => /QUÁ HẠN TIẾP NHẬN/.test(x.text) && x.text.includes(t.maSuCo)), 'gửi lại đã 30 phút > ngưỡng 10: báo quá hạn');
 });
 
+/** Nạp bộ 17 loại sự cố THẬT của BMB (D1 thật) vào D1 giả để thử nhóm lỗi/báo cáo. */
+const LOAI_THAT = [['dien_toanbo','Cúp điện toàn bộ chi nhánh',1],['khoa_chinh','Hỏng khoá cửa chính',1],['mang_2duong','Mất mạng cả 2 đường',1],['antoan','Sự cố an toàn / cháy nổ',1],
+  ['amthanh_trungtam','Hỏng loa / ampli trung tâm',2],['dieuhoa_nhieu','Hỏng điều hoà nhiều phòng',2],['mang_1duong','Mất 1 trong 2 đường mạng',2],['thoatnuoc_chung','Nghẹt thoát nước chung',2],
+  ['mic_phong','Hỏng mic 1 phòng',3],['tablet_phong','Hỏng máy tính bảng 1 phòng',3],['den_khuvuc','Hỏng đèn 1 khu vực',3],['khac','Khác — xem mô tả',3],['ket_cua','Kẹt cửa phòng',3],
+  ['mua_dot_ngap_nuoc','Mưa dột/ngập nước',3],['bon_cau','Nghẹt bồn cầu',3],['noithat_hong','Hở lam, sơn tróc',4],['tranh_roi','Rơi tranh',4]];
+const napLoaiThat = m => LOAI_THAT.forEach(([ma, ten, md]) => m.sql('INSERT OR REPLACE INTO loai_su_co (ma, ten, muc_do, loai_kt, hoat_dong) VALUES (?,?,?,?,1)', ma, ten, md, 'chung'));
+
+/* ───────── Báo cáo sự cố tổng hợp (08/12/2026) ───────── */
+kb('Báo cáo: tổng/đã đóng/tồn đọng theo mức độ, nhóm lỗi, SLA, tháng; chi nhánh chỉ thấy phần mình; kỹ thuật bị chặn; lọc ngày', async () => {
+  const m = await chuanBi({ caiDat: { sla_m1_xuly_phut: 1440, sla_m2_xuly_phut: 2880, sla_m3_xuly_phut: 21600, sla_m4_xuly_phut: 43200 } }); napLoaiThat(m);
+  const tao = async (u, loai, moTa) => { const r = await m.goi('suco_tao', { loaiLoi: loai, moTa, phong: 'P' + Math.random() }, m.tk[u]); dung(r.ok, 'tạo ' + loai + ': ' + r.error); return r.maSuCo; };
+  const a = await tao('ql01', 'mic_phong', 'mic 1');         // mức 3, nhóm Âm thanh, CN01
+  const b = await tao('ql01', 'den_khuvuc', 'đèn 1');        // mức 3, nhóm Điện
+  const c = await tao('ql01', 'khoa_chinh', 'khoá hỏng');    // mức 1, An toàn
+  const d = await tao('ql02', 'mang_1duong', 'mạng chập');   // mức 2, Mạng, CN02
+  const e = await tao('ql02', 'noithat_hong', 'sơn tróc');   // mức 4, Nội thất, CN02
+  // a: xong trong SLA rồi đóng; c: đóng nhưng xong trễ SLA (mức 1 = 24h) ; b, d: còn mở; d quá SLA (mức 2 = 48h)
+  m.sql('UPDATE su_co SET trang_thai=?, xong_luc=tao_luc+3600000, dong_luc=tao_luc+7200000 WHERE ma_su_co=?', 'dong', a);
+  m.sql('UPDATE su_co SET tao_luc=? WHERE ma_su_co=?', Date.now() - 5 * 86400000, c);
+  m.sql('UPDATE su_co SET trang_thai=?, xong_luc=tao_luc+3*86400000, dong_luc=tao_luc+4*86400000 WHERE ma_su_co=?', 'dong', c);
+  m.sql('UPDATE su_co SET tao_luc=?, trang_thai=? WHERE ma_su_co=?', Date.now() - 5 * 86400000, 'moi', d);
+  const bc = await m.goi('suco_baocao', {}, m.tk.admin);
+  dung(bc.ok, 'báo cáo: ' + bc.error);
+  bang(bc.tong.all.tong, 5, 'tổng 5'); bang(bc.tong.all.dong, 2, 'đã đóng 2'); bang(bc.tong.all.tonDong, 3, 'tồn đọng 3');
+  bang(bc.tong[3].tong, 2, 'mức Trung bình 2'); bang(bc.tong[1].dong, 1, 'khẩn cấp đóng 1'); bang(bc.tong[2].tonDong, 1, 'mức cao tồn đọng');
+  bang(Math.round(bc.tong.all.tyLeHoanThanh * 100), 40, '% hoàn thành');
+  bang(bc.tong[3].dungSla, 1, 'mức 3: a xong trong SLA'); bang(bc.tong[1].viPhamSla, 1, 'mức 1: c xong trễ SLA');
+  bang(bc.tong[2].viPhamSla, 1, 'mức 2: d còn mở quá 48h = vi phạm');
+  const nh = Object.fromEntries(bc.nhom.map(x => [x.ma, x.tong]));
+  bang(nh.amthanh, 1, 'nhóm âm thanh'); bang(nh.dien, 1); bang(nh.antoan, 1); bang(nh.mang, 1); bang(nh.noithat, 1); bang(nh.nuoc, 0);
+  bang(bc.nhom.find(x => x.ma === 'dien').tyTrong, 0.2, 'trọng số nhóm = ticket nhóm / tổng');
+  bang(bc.top3.length, 3, 'top 3 nhóm');
+  bang(bc.chiNhanh.length, 2, '2 chi nhánh'); bang(bc.thang.length >= 1, true, 'có theo tháng');
+  // quản lý chi nhánh 1 chỉ thấy số của mình; chi nhánh khác bị chặn
+  const b1 = await m.goi('suco_baocao', {}, m.tk.ql01);
+  bang(b1.tong.all.tong, 3, 'ql01 chỉ thấy 3 ticket của chi nhánh mình'); bang(b1.chiNhanh.length, 1);
+  bang((await m.goi('suco_baocao', { chinhanhId: 'CN02' }, m.tk.ql01)).error, 'FORBIDDEN', 'lọc chi nhánh ngoài phạm vi');
+  bang((await m.goi('suco_baocao', {}, m.tk.kt1)).error, 'FORBIDDEN', 'kỹ thuật không xem báo cáo');
+  // lọc ngày: khoảng trong quá khứ xa → 0; hôm nay → có; theo ngày đóng chỉ ticket đã đóng
+  bang((await m.goi('suco_baocao', { tu: '2020-01-01', den: '2020-01-31' }, m.tk.admin)).tong.all.tong, 0, 'ngoài khoảng ngày');
+  const homNay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  const bd = await m.goi('suco_baocao', { tu: '2020-01-01', den: homNay, theo: 'dong' }, m.tk.admin);
+  bang(bd.tong.all.tong, 2, 'theo ngày đóng: 2 ticket đã đóng');
+  bang((await m.goi('suco_baocao', { tu: 'abc' }, m.tk.admin)).error, 'BAD_INPUT', 'ngày sai');
+});
+kb('Nhóm lỗi của loại sự cố: có sẵn ánh xạ mặc định, admin đổi được, loại mới mặc định "Thiết bị phòng - Khác"', async () => {
+  const m = await chuanBi(); napLoaiThat(m);
+  const ds = (await m.goi('loaisuco_list', {}, m.tk.admin)).data;
+  bang(ds.find(x => x.ma === 'mic_phong').nhom, 'amthanh'); bang(ds.find(x => x.ma === 'bon_cau').nhom, 'nuoc'); bang(ds.find(x => x.ma === 'khac').nhom, 'khac');
+  const them = await m.goi('loaisuco_luu', { ten: 'Hỏng điều hoà 1 phòng', mucDo: 3, nhom: 'dieuhoa' }, m.tk.admin);
+  dung(them.ok, 'thêm: ' + them.error);
+  bang((await m.goi('loaisuco_list', {}, m.tk.admin)).data.find(x => x.ma === them.ma).nhom, 'dieuhoa');
+  dung((await m.goi('loaisuco_luu', { maCu: 'mic_phong', ten: 'Hỏng mic 1 phòng', mucDo: 3, nhom: 'khac' }, m.tk.admin)).ok);
+  bang((await m.goi('loaisuco_list', {}, m.tk.admin)).data.find(x => x.ma === 'mic_phong').nhom, 'khac', 'đổi nhóm có hiệu lực');
+  const l2 = await m.goi('loaisuco_luu', { ten: 'Loại không nhóm', mucDo: 3 }, m.tk.admin);
+  bang((await m.goi('loaisuco_list', {}, m.tk.admin)).data.find(x => x.ma === l2.ma).nhom, 'khac');
+});
+
 await chayTatCa();
