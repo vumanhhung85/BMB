@@ -23,19 +23,28 @@
   const CSS = `
 .mbc{animation:mbcLen .35s both}
 @keyframes mbcLen{from{opacity:0;transform:translateY(8px)}}
-.mbc-hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 20px 16px;margin-bottom:14px;color:var(--hdr-txt);background:var(--hdr);box-shadow:var(--shadow)}
-.mbc-hero::before{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,var(--acc),transparent 68%);opacity:.35;animation:mbcTho 6s ease-in-out infinite}
-@keyframes mbcTho{50%{transform:scale(1.12);opacity:.5}}
+.mbc-hero{position:relative;z-index:4;border-radius:22px;padding:18px 20px 16px;margin-bottom:14px;color:var(--hdr-txt);background:var(--hdr);box-shadow:var(--shadow)}
+/* đốm sáng phủ trong khung (không dùng overflow:hidden để ô lọc thả xuống không bị cắt) */
+.mbc-hero::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at calc(100% - 70px) 30px,var(--acc),transparent 170px);opacity:.35;animation:mbcTho 6s ease-in-out infinite}
+@keyframes mbcTho{50%{opacity:.55}}
 .mbc-hero h3{font-family:'Baloo 2','Be Vietnam Pro',sans-serif;font-size:21px;margin:0 0 2px;position:relative}
 .mbc-hero p{margin:0 0 12px;opacity:.85;font-size:13px;position:relative}
-.mbc-loc{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;position:relative}
-.mbc-loc label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;opacity:.9}
-.mbc-loc input,.mbc-loc select{padding:8px 10px;border-radius:10px;border:1.5px solid var(--hdr-line);background:var(--hdr-soft);color:var(--hdr-txt);font:inherit;font-size:13.5px;min-height:38px}
+/* 6 ô lọc chia đều 1 hàng trên máy tính, tự xuống 3 / 2 cột trên màn nhỏ (10/12/2026) */
+.mbc-loc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,40vw),1fr));gap:10px 12px;align-items:end;position:relative}
+.mbc-loc>label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;min-width:0}
+.mbc-loc>label>span{opacity:.85;letter-spacing:.02em}
+.mbc-loc>label>input,.mbc-loc>label>select,.mbc-loc .ln,.mbc-loc .ln-nut{width:100%}
+.mbc-loc .ln-nut{height:40px;min-height:40px;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1.5px solid var(--hdr-line);background:var(--hdr-soft);color:var(--hdr-txt);font-size:13.5px;font-weight:600}
+.mbc-loc .ln-chu{flex:1}
+.mbc-loc .ln.co .ln-nut{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.mbc-loc .ln-dem{background:var(--acc);color:var(--on-acc)}
+.mbc-loc>label>input,.mbc-loc>label>select{padding:8px 10px;border-radius:10px;border:1.5px solid var(--hdr-line);background:var(--hdr-soft);color:var(--hdr-txt);font:inherit;font-size:13.5px;height:40px;min-height:40px;box-sizing:border-box}
 .mbc-loc select option{color:#1b1030}
-.mbc-nhanh{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;position:relative}
+.mbc-duoi{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;position:relative}
+.mbc-nhanh{display:flex;gap:6px;flex-wrap:wrap}
 .mbc-nhanh button{padding:5px 12px;border-radius:99px;border:1px solid var(--hdr-line);background:transparent;color:var(--hdr-txt);font:600 12px/1.4 inherit;cursor:pointer}
 .mbc-nhanh button:hover,.mbc-nhanh button.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
-.mbc-act{margin-left:auto;display:flex;gap:8px}
+.mbc-act{display:flex;gap:8px;flex-wrap:wrap}
 .mbc-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
 .mbc-the{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow-sm);min-width:0;animation:mbcLen .4s both}
 .mbc-the::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--mau,var(--pri))}
@@ -98,15 +107,16 @@
       '<div class="mbc">' +
       '<div class="mbc-hero"><h3>📊 Báo cáo sự cố bảo trì</h3><p>Tổng hợp theo mức độ, nhóm lỗi, chi nhánh và SLA — số liệu thật từ ticket.</p>' +
       '<div class="mbc-loc">' +
-        '<label>Từ ngày<input type="date" id="mbcTu"></label><label>Đến ngày<input type="date" id="mbcDen"></label>' +
-        '<label>Tính theo<select id="mbcTheo"><option value="bao">Ngày báo sự cố</option><option value="dong">Ngày đóng ticket</option></select></label>' +
-        (nhieuCN ? '<label>Chi nhánh<select data-nhieu id="mbcCN"><option value="">Tất cả chi nhánh</option>' + cn.map(b => '<option value="' + esc(b.id) + '">' + esc(b.ten) + '</option>').join('') + '</select></label>' : '') +
-        '<label>Nhóm lỗi<select data-nhieu id="mbcNhom"><option value="">Tất cả nhóm lỗi</option>' + NHOM.map(x => '<option value="' + x[0] + '">' + esc(x[1]) + '</option>').join('') + '</select></label>' +
-        '<label>Mức độ<select data-nhieu id="mbcMuc"><option value="">Mọi mức độ</option>' + MUC.map(m => '<option value="' + m[0] + '">' + m[2] + ' ' + m[1] + '</option>').join('') + '</select></label>' +
+        '<label><span>Từ ngày</span><input type="date" id="mbcTu"></label><label><span>Đến ngày</span><input type="date" id="mbcDen"></label>' +
+        '<label><span>Tính theo</span><select id="mbcTheo"><option value="bao">Ngày báo sự cố</option><option value="dong">Ngày đóng ticket</option></select></label>' +
+        (nhieuCN ? '<label><span>Chi nhánh</span><select data-nhieu id="mbcCN"><option value="">Tất cả chi nhánh</option>' + cn.map(b => '<option value="' + esc(b.id) + '">' + esc(b.ten) + '</option>').join('') + '</select></label>' : '') +
+        '<label><span>Nhóm lỗi</span><select data-nhieu id="mbcNhom"><option value="">Tất cả nhóm lỗi</option>' + NHOM.map(x => '<option value="' + x[0] + '">' + esc(x[1]) + '</option>').join('') + '</select></label>' +
+        '<label><span>Mức độ</span><select data-nhieu id="mbcMuc"><option value="">Mọi mức độ</option>' + MUC.map(m => '<option value="' + m[0] + '">' + m[2] + ' ' + m[1] + '</option>').join('') + '</select></label>' +
+        '</div>' +
+      '<div class="mbc-duoi"><div class="mbc-nhanh" id="mbcNhanh"><button type="button" data-k="thang">Tháng này</button><button type="button" data-k="thangtruoc">Tháng trước</button>' +
+        '<button type="button" data-k="30">30 ngày qua</button><button type="button" data-k="nam">Năm nay</button><button type="button" data-k="tatca">Tất cả</button></div>' +
         '<div class="mbc-act"><button class="btn btn-ghost btn-sm" type="button" id="mbcLamMoi">🔄 Làm mới</button>' +
-        '<button class="btn btn-y btn-sm" type="button" id="mbcXuat">📥 Xuất Excel dashboard</button></div></div>' +
-      '<div class="mbc-nhanh" id="mbcNhanh"><button type="button" data-k="thang">Tháng này</button><button type="button" data-k="thangtruoc">Tháng trước</button>' +
-        '<button type="button" data-k="30">30 ngày qua</button><button type="button" data-k="nam">Năm nay</button><button type="button" data-k="tatca">Tất cả</button></div></div>' +
+        '<button class="btn btn-y btn-sm" type="button" id="mbcXuat">📥 Xuất Excel dashboard</button></div></div></div>' +
       '<div id="mbcNoiDung"><div class="mbc-trong">⏳ Đang tính báo cáo…</div></div></div>';
     if (typeof nangCapLoc === 'function') nangCapLoc(K);   // chi nhánh / nhóm / mức chọn được nhiều mục (10/12/2026)
     $('mbcNhanh').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) datKhoang(b.dataset.k); });

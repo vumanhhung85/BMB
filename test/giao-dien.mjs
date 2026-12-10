@@ -969,6 +969,17 @@ kb('Báo cáo sự cố (08/12/2026): tab hiện theo quyền, dashboard đúng 
     dung((await trang.textContent('#mbcNoiDung')).includes('Âm thanh') && (await trang.textContent('#mbcNoiDung')).includes('Top 3'), 'có nhóm lỗi + Top 3');
     bang(await trang.$$eval('.mbc-cn', d => d.length), 2, '2 chi nhánh');
     await trang.screenshot({ path: join(ANH_CHUP, 'baocao-pc.png'), fullPage: true });
+    // ô lọc thả xuống không bị khung tiêu đề cắt hay thẻ số liệu bên dưới đè (lỗi anh Hưng báo 10/12/2026)
+    await trang.click('#mbcCNNut');
+    const che = await trang.evaluate(() => { const p = document.querySelector('.ln-pop'), r = p.getBoundingClientRect(), h = document.querySelector('.mbc-hero').getBoundingClientRect();
+      const y = Math.min(r.bottom - 12, innerHeight - 4); const e = document.elementFromPoint(r.left + r.width / 2, y);
+      return { ngoaiKhung: r.bottom > h.bottom, tren: p.contains(e), nut: document.querySelector('#mbcCNNut .ln-chu').textContent, mauChu: getComputedStyle(document.querySelector('.ln-pop .ln-dong')).flexDirection }; });
+    dung(che.ngoaiKhung && che.tren, 'ô thả xuống nằm trên cùng, không bị cắt/đè: ' + JSON.stringify(che));
+    bang(che.nut, 'Tất cả chi nhánh', 'nút hiện chữ'); bang(che.mauChu, 'row', 'dòng chọn nằm ngang');
+    await trang.click('.ln-pop label:has-text("Tây Hòa") input');
+    await trang.waitForTimeout(300);
+    await trang.screenshot({ path: join(ANH_CHUP, 'baocao-loc-mo.png') });
+    await trang.click('.ln-pop [data-xong]');
     // lọc ngày: khoảng quá khứ → trống
     await trang.fill('#mbcTu', '2020-01-01'); await trang.fill('#mbcDen', '2020-01-31');
     await trang.dispatchEvent('#mbcDen', 'change');
@@ -985,6 +996,9 @@ kb('Báo cáo sự cố (08/12/2026): tab hiện theo quyền, dashboard đúng 
     await trang.setViewportSize({ width: 360, height: 800 }); await trang.waitForTimeout(400);
     const rong = await trang.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
     dung(rong.sw <= rong.iw + 1, 'điện thoại 360px không tràn ngang: ' + JSON.stringify(rong));
+    await trang.click('#mbcNhomNut'); await trang.waitForTimeout(200);
+    await trang.screenshot({ path: join(ANH_CHUP, 'baocao-dt-loc.png') });
+    await trang.click('.ln-pop [data-xong]');
     await trang.screenshot({ path: join(ANH_CHUP, 'baocao-dt.png'), fullPage: true });
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
