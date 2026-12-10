@@ -26,9 +26,9 @@
       '<div class="stats" id="mdpStats"></div>' +
       '<div class="toolbar" id="mdpToolbar" style="display:flex">' +
         '<input id="mdpTim" placeholder="Tìm tên, số điện thoại hoặc mã…" style="flex:1;min-width:190px">' +
-        '<select id="mdpTT"><option value="">Mọi trạng thái</option><option value="pending">Chờ duyệt</option><option value="approved">Đã duyệt</option>' +
+        '<select data-nhieu id="mdpTT"><option value="">Mọi trạng thái</option><option value="pending">Chờ duyệt</option><option value="approved">Đã duyệt</option>' +
           '<option value="done">Đã tới hát</option><option value="rejected">Từ chối</option></select>' +
-        '<select id="mdpCN" style="display:none"><option value="">Tất cả chi nhánh</option></select>' +
+        '<select data-nhieu id="mdpCN" style="display:none"><option value="">Tất cả chi nhánh</option></select>' +
         '<select id="mdpNgay"><option value="">Mọi ngày</option><option value="today">Hôm nay</option><option value="tomorrow">Ngày mai</option><option value="week">7 ngày tới</option></select>' +
         '<button class="btn btn-y btn-sm" type="button" id="mdpXemDs" data-a="xem" data-v="list">📋 Danh sách</button>' +
         '<button class="btn btn-ghost btn-sm" type="button" id="mdpXemBc" data-a="xem" data-v="report">📊 Báo cáo</button>' +
@@ -38,6 +38,7 @@
       '<div class="list" id="mdpList"></div>' +
       '<div id="mdpReport" style="display:none"></div>';
     ['mdpTim'].forEach(function (id) { $(id).addEventListener('input', ve); });
+    if (typeof nangCapLoc === 'function') nangCapLoc(K);   // lọc trạng thái / chi nhánh chọn được nhiều mục (10/12/2026)
     ['mdpTT', 'mdpCN', 'mdpNgay'].forEach(function (id) { $(id).addEventListener('change', ve); });
     K.addEventListener('click', bam);
   }
@@ -73,22 +74,21 @@
   function dungLocCN() {
     var el = $('mdpCN'), nhieu = C.qNhieuCN('DATPHONG.XEM');
     el.style.display = nhieu ? '' : 'none';
-    if (!nhieu) { el.value = ''; return; }
-    var cu = el.value, bs = [];
+    if (!nhieu) { datGiaTriLoc(el, []); return; }
+    var bs = [];
     ds().forEach(function (d) { if (bs.indexOf(d.branchName) < 0) bs.push(d.branchName); });
     bs.sort();
     el.innerHTML = '<option value="">Tất cả chi nhánh</option>' + bs.map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('');
-    if (cu && bs.indexOf(cu) >= 0) el.value = cu;
   }
 
   function locDon() {
-    var q = norm($('mdpTim').value.trim()), fs = $('mdpTT').value, fb = $('mdpCN').value, fd = $('mdpNgay').value;
+    var q = norm($('mdpTim').value.trim()), fs = giaTriLoc('mdpTT'), fb = giaTriLoc('mdpCN'), fd = $('mdpNgay').value;
     var today = new Date().toISOString().slice(0, 10);
     var tmr = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
     var wk = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
     return ds().filter(function (d) {
-      if (fs && d.status !== fs) return false;
-      if (fb && d.branchName !== fb) return false;
+      if (fs.length && fs.indexOf(d.status) < 0) return false;
+      if (fb.length && fb.indexOf(d.branchName) < 0) return false;
       if (fd === 'today' && d.date !== today) return false;
       if (fd === 'tomorrow' && d.date !== tmr) return false;
       if (fd === 'week' && !(d.date >= today && d.date <= wk)) return false;
@@ -112,7 +112,7 @@
     dungLocCN();
     veSoLieu();
     if (VIEW === 'report') return veBaoCao();
-    var fs = $('mdpTT').value, rows = locDon();
+    var tt = giaTriLoc('mdpTT'), fs = tt.length === 1 ? tt[0] : '', rows = locDon();
     $('mdpList').innerHTML = rows.length ? rows.map(theDon).join('') :
       '<div class="empty"><div class="big">' + (fs === 'pending' ? '✅' : '📭') + '</div>' +
       '<b style="font-family:\'Baloo 2\';font-size:19px;display:block;margin-bottom:6px">' +

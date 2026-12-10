@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.10-1">
+<meta name="bmb-phien-ban" content="2026.12.10-2">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -598,6 +598,30 @@ tbody tr:hover td{background:var(--hover)}
 #toast.show{transform:translateX(-50%) translateY(0);visibility:visible;transition:transform .3s cubic-bezier(.2,.9,.3,1.3)}
 #toast.ok{border-left-color:var(--ok)} #toast.bad{border-left-color:var(--bad)}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* ── Ô lọc nhiều lựa chọn (10/12/2026): thả xuống + dấu tick, dùng chung cho Sự cố / Đặt phòng / Báo cáo ── */
+select.ln-goc{display:none!important}
+.ln{position:relative;display:inline-flex;min-width:0;max-width:100%}
+.ln-nut{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--input-bg,var(--surface));color:inherit;font:inherit;font-size:14px;cursor:pointer;max-width:100%;text-align:left;transition:border-color .15s,box-shadow .15s}
+.ln-nut:hover,.ln.mo .ln-nut{border-color:var(--pri)}
+.ln.co .ln-nut{border-color:var(--pri);box-shadow:0 0 0 3px var(--sel)}
+.ln-chu{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ln-dem{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--pri);color:var(--on-pri,#fff);font-size:11.5px;font-weight:800;display:grid;place-items:center}
+.ln-dem[hidden]{display:none}
+.ln-mui{flex:none;opacity:.6;font-size:11px;transition:transform .15s}
+.ln.mo .ln-mui{transform:rotate(180deg)}
+.ln-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:max(100%,260px);max-width:min(340px,92vw);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow,0 14px 40px -16px rgba(0,0,0,.45));padding:6px;animation:lnVao .16s ease}
+.ln-pop.phai{left:auto;right:0}
+@keyframes lnVao{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ln-tim{width:100%;margin:2px 0 6px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--input-bg,var(--surface));color:inherit;font:inherit;font-size:13.5px}
+.ln-ds{max-height:300px;overflow-y:auto;overscroll-behavior:contain}
+.ln-pop .ln-dong{margin:0;text-transform:none;letter-spacing:0;font-weight:500;color:var(--txt);display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;cursor:pointer;font-size:13.8px;line-height:1.3;user-select:none}
+.ln-dong:hover{background:var(--surface2)}
+.ln-pop .ln-dong input{width:18px;height:18px;min-height:0;min-width:0;padding:0;border:0;box-shadow:none;background:none;flex:none;accent-color:var(--pri);margin:0}
+@media(pointer:coarse){.ln-pop .ln-dong{padding:11px 10px}}
+.ln-pop .ln-dong.tatca{font-weight:700;border-bottom:1px dashed var(--line);border-radius:9px 9px 0 0;margin-bottom:3px}
+.ln-chan{display:flex;justify-content:space-between;gap:8px;padding:6px 4px 2px;border-top:1px solid var(--line);margin-top:4px}
+.ln-chan button{border:0;background:none;color:var(--pri);font:700 12.5px/1.6 inherit;cursor:pointer;padding:4px 6px;border-radius:8px}
+.ln-chan button:hover{background:var(--sel)}
 </style>
 </head>
 <body>
@@ -4425,6 +4449,84 @@ function drawLoaiSuCoList(){
       </div>
     </div>`).join('');
 }
+
+
+/* ════ Ô LỌC NHIỀU LỰA CHỌN (10/12/2026) ════
+   Biến 1 <select data-nhieu> thành ô thả xuống có dấu tick: chọn 0 mục = tất cả, chọn 1, 2, 3… mục tuỳ ý.
+   <select> gốc vẫn nằm trong trang (ẩn) và là NGUỒN danh sách: code cũ dựng lại <option> hay ẩn/hiện ô
+   (el.style.display) như trước, ô tick tự theo. Đọc lựa chọn bằng giaTriLoc(id) → mảng giá trị ([] = tất cả).
+   Đổi lựa chọn sẽ phát sự kiện 'change' trên <select> gốc nên onchange="…" cũ vẫn chạy. */
+function giaTriLoc(x){ const el = typeof x==='string' ? $(x) : x; if(!el) return []; return el._lnChon ? [...el._lnChon] : (el.value ? [el.value] : []); }
+function datGiaTriLoc(x, mang, phat){
+  const el = typeof x==='string' ? $(x) : x; if(!el) return;
+  if(!el._lnChon){ el.value = (mang||[])[0] || ''; return; }
+  el._lnChon = new Set((mang||[]).map(String)); lnVeNut(el);
+  if(phat) el.dispatchEvent(new Event('change'));
+}
+function lnLuaChon(el){ return [...el.options].filter(o=>o.value!==''); }
+function lnChuTatCa(el){ const o = [...el.options].find(o=>o.value===''); return o ? o.textContent : 'Tất cả'; }
+function lnVeNut(el){
+  const w = el._lnVo; if(!w) return;
+  const ds = lnLuaChon(el), chon = ds.filter(o=>el._lnChon.has(o.value));
+  w.querySelector('.ln-chu').textContent = !chon.length ? lnChuTatCa(el) : chon.length===1 ? chon[0].textContent : chon[0].textContent+' +'+(chon.length-1);
+  const dem = w.querySelector('.ln-dem'); dem.textContent = chon.length; dem.hidden = chon.length < 2;
+  w.classList.toggle('co', chon.length>0);
+  w.title = chon.length ? 'Đang lọc: '+chon.map(o=>o.textContent).join(', ') : lnChuTatCa(el);
+}
+function lnDongHet(tru){ document.querySelectorAll('.ln.mo').forEach(w=>{ if(w!==tru){ w.classList.remove('mo'); const p=w.querySelector('.ln-pop'); if(p) p.remove(); } }); }
+function lnMo(el){
+  const w = el._lnVo;
+  if(w.classList.contains('mo')){ lnDongHet(); return; }
+  lnDongHet(w); w.classList.add('mo');
+  const ds = lnLuaChon(el);
+  const pop = document.createElement('div'); pop.className = 'ln-pop'; pop.setAttribute('role','listbox'); pop.setAttribute('aria-multiselectable','true');
+  pop.innerHTML = (ds.length>8 ? '<input class="ln-tim" type="search" placeholder="Tìm…" aria-label="Tìm trong danh sách">' : '')+
+    '<div class="ln-ds"><label class="ln-dong tatca"><input type="checkbox" data-tatca'+(el._lnChon.size?'':' checked')+'> '+esc(lnChuTatCa(el))+'</label>'+
+    ds.map(o=>'<label class="ln-dong" data-ten="'+esc(norm(o.textContent))+'"><input type="checkbox" value="'+esc(o.value)+'"'+(el._lnChon.has(o.value)?' checked':'')+'> '+esc(o.textContent)+'</label>').join('')+'</div>'+
+    '<div class="ln-chan"><button type="button" data-bo>Bỏ lọc</button><button type="button" data-xong>Xong</button></div>';
+  w.appendChild(pop);
+  const r = pop.getBoundingClientRect(); if(r.right > window.innerWidth - 6) pop.classList.add('phai');
+  const capNhat = () => {
+    pop.querySelector('[data-tatca]').checked = !el._lnChon.size;
+    pop.querySelectorAll('input[value]').forEach(c=>{ c.checked = el._lnChon.has(c.value); });
+    lnVeNut(el); el.dispatchEvent(new Event('change'));
+  };
+  pop.addEventListener('click', e=>e.stopPropagation());
+  pop.addEventListener('change', e=>{
+    const c = e.target;
+    if(c.hasAttribute('data-tatca')) el._lnChon.clear();
+    else if(c.value){ c.checked ? el._lnChon.add(c.value) : el._lnChon.delete(c.value); if(el._lnChon.size===ds.length && ds.length>1) el._lnChon.clear(); }
+    capNhat();
+  });
+  pop.querySelector('[data-bo]').onclick = ()=>{ el._lnChon.clear(); capNhat(); };
+  pop.querySelector('[data-xong]').onclick = ()=>lnDongHet();
+  const tim = pop.querySelector('.ln-tim');
+  if(tim){ tim.oninput = ()=>{ const q = norm(tim.value.trim()); pop.querySelectorAll('.ln-dong[data-ten]').forEach(d=>{ d.style.display = !q || d.dataset.ten.includes(q) ? '' : 'none'; }); }; if(window.matchMedia('(pointer:fine)').matches) tim.focus(); }
+}
+function lnDongBo(el){
+  const w = el._lnVo; if(!w) return;
+  w.style.display = (el.style.display==='none' || el.hidden) ? 'none' : '';
+  const co = new Set(lnLuaChon(el).map(o=>o.value)), truoc = el._lnChon.size;
+  [...el._lnChon].forEach(v=>{ if(!co.has(v)) el._lnChon.delete(v); });   // mục không còn trong danh sách thì bỏ chọn
+  lnVeNut(el);
+  if(el._lnChon.size !== truoc) el.dispatchEvent(new Event('change'));
+}
+function nangCapLoc(goc){
+  (goc || document).querySelectorAll('select[data-nhieu]').forEach(el=>{
+    if(el._lnVo) return;
+    el._lnChon = new Set(el.value ? [el.value] : []);
+    const w = document.createElement('div'); w.className = 'ln';
+    w.innerHTML = '<button type="button" class="ln-nut" aria-haspopup="listbox"><span class="ln-chu"></span><span class="ln-dem" hidden></span><span class="ln-mui">▾</span></button>';
+    el._lnVo = w; el.classList.add('ln-goc'); el.after(w);
+    if(el.id) w.querySelector('.ln-nut').id = el.id + 'Nut';
+    w.querySelector('.ln-nut').setAttribute('aria-label', el.getAttribute('aria-label') || el.title || lnChuTatCa(el));
+    w.querySelector('.ln-nut').addEventListener('click', e=>{ e.stopPropagation(); lnMo(el); });
+    new MutationObserver(()=>lnDongBo(el)).observe(el, {childList:true, subtree:true, attributes:true, attributeFilter:['style','hidden']});
+    lnDongBo(el);
+  });
+}
+document.addEventListener('click', ()=>lnDongHet());
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.querySelector('.ln.mo')) lnDongHet(); });
 
 /** 8 nhóm lỗi của báo cáo BMB (08/12/2026) — khớp NHOM_LOI ở Worker. */
 const NHOM_LOI = [['dien','Điện & Chiếu sáng'],['mang','Mạng'],['amthanh','Âm thanh'],['dieuhoa','Điều hoà (HVAC)'],['nuoc','Cấp thoát nước & Ngập dột'],['antoan','An toàn, Cửa & Khoá'],['noithat','Nội thất, Xây dựng'],['khac','Thiết bị phòng - Khác']];

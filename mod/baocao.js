@@ -100,15 +100,17 @@
       '<div class="mbc-loc">' +
         '<label>Từ ngày<input type="date" id="mbcTu"></label><label>Đến ngày<input type="date" id="mbcDen"></label>' +
         '<label>Tính theo<select id="mbcTheo"><option value="bao">Ngày báo sự cố</option><option value="dong">Ngày đóng ticket</option></select></label>' +
-        (nhieuCN ? '<label>Chi nhánh<select id="mbcCN"><option value="">Tất cả chi nhánh</option>' + cn.map(b => '<option value="' + esc(b.id) + '">' + esc(b.ten) + '</option>').join('') + '</select></label>' : '') +
-        '<label>Nhóm lỗi<select id="mbcNhom"><option value="">Tất cả nhóm lỗi</option>' + NHOM.map(x => '<option value="' + x[0] + '">' + esc(x[1]) + '</option>').join('') + '</select></label>' +
+        (nhieuCN ? '<label>Chi nhánh<select data-nhieu id="mbcCN"><option value="">Tất cả chi nhánh</option>' + cn.map(b => '<option value="' + esc(b.id) + '">' + esc(b.ten) + '</option>').join('') + '</select></label>' : '') +
+        '<label>Nhóm lỗi<select data-nhieu id="mbcNhom"><option value="">Tất cả nhóm lỗi</option>' + NHOM.map(x => '<option value="' + x[0] + '">' + esc(x[1]) + '</option>').join('') + '</select></label>' +
+        '<label>Mức độ<select data-nhieu id="mbcMuc"><option value="">Mọi mức độ</option>' + MUC.map(m => '<option value="' + m[0] + '">' + m[2] + ' ' + m[1] + '</option>').join('') + '</select></label>' +
         '<div class="mbc-act"><button class="btn btn-ghost btn-sm" type="button" id="mbcLamMoi">🔄 Làm mới</button>' +
         '<button class="btn btn-y btn-sm" type="button" id="mbcXuat">📥 Xuất Excel dashboard</button></div></div>' +
       '<div class="mbc-nhanh" id="mbcNhanh"><button type="button" data-k="thang">Tháng này</button><button type="button" data-k="thangtruoc">Tháng trước</button>' +
         '<button type="button" data-k="30">30 ngày qua</button><button type="button" data-k="nam">Năm nay</button><button type="button" data-k="tatca">Tất cả</button></div></div>' +
       '<div id="mbcNoiDung"><div class="mbc-trong">⏳ Đang tính báo cáo…</div></div></div>';
+    if (typeof nangCapLoc === 'function') nangCapLoc(K);   // chi nhánh / nhóm / mức chọn được nhiều mục (10/12/2026)
     $('mbcNhanh').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) datKhoang(b.dataset.k); });
-    ['mbcTu', 'mbcDen', 'mbcTheo', 'mbcCN', 'mbcNhom'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { tomNhanh(); tai(); }); });
+    ['mbcTu', 'mbcDen', 'mbcTheo', 'mbcCN', 'mbcNhom', 'mbcMuc'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { tomNhanh(); tai(); }); });
     $('mbcLamMoi').addEventListener('click', () => tai(true));
     $('mbcXuat').addEventListener('click', xuatExcel);
     DUNG = true;
@@ -135,7 +137,7 @@
     $('mbcNhanh').dataset.k = on;
     $('mbcNhanh').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === on));
   }
-  const thamSo = () => ({ action: 'suco_baocao', tu: $('mbcTu').value || undefined, den: $('mbcDen').value || undefined, theo: $('mbcTheo').value, chinhanhId: ($('mbcCN') || {}).value || undefined, nhom: ($('mbcNhom') || {}).value || undefined });
+  const thamSo = () => ({ action: 'suco_baocao', tu: $('mbcTu').value || undefined, den: $('mbcDen').value || undefined, theo: $('mbcTheo').value, chinhanhIds: $('mbcCN') ? giaTriLoc('mbcCN') : undefined, nhoms: giaTriLoc('mbcNhom'), mucDos: giaTriLoc('mbcMuc').map(Number) });
 
   async function tai(tay) {
     if (!DUNG) return;
@@ -223,7 +225,9 @@
       if (!ct || !ct.ok) throw new Error('LOI');
       const d = ct, XL = window.XLSX, wb = XL.utils.book_new();
       const khoang = (d.khoang.tu || d.khoang.den) ? dmy(d.khoang.tu || '…') + ' → ' + dmy(d.khoang.den || 'nay') : 'Tất cả thời gian';
-      const cnTen = d.khoang.chinhanhId ? ((C.chiNhanh().find(b => b.id === d.khoang.chinhanhId) || {}).ten || '') : 'Tất cả chi nhánh';
+      const dsCN = d.khoang.chinhanhIds || (d.khoang.chinhanhId ? [d.khoang.chinhanhId] : []);
+      const cnTen = dsCN.length ? dsCN.map(id => (C.chiNhanh().find(b => b.id === id) || {}).ten || id).join(', ') : 'Tất cả chi nhánh';
+      const dsNhomLoc = d.nhomLocs || (d.nhomLoc ? [d.nhomLoc] : []), dsMucLoc = d.mucLocs || [];
       // ── Sheet 1: Dashboard
       const ws = {}, merges = [], hangCao = [];
       const NC = 11;   // A..K
@@ -231,7 +235,8 @@
       const tron = (r, c1, c2, v, st) => { for (let c = c1; c <= c2; c++) dat(r, c, c === c1 ? v : '', st); if (c2 > c1) merges.push({ s: { r, c: c1 }, e: { r, c: c2 } }); };
       const bang = { font: { bold: true, sz: 20, color: { rgb: VANG } }, fill: { fgColor: { rgb: TIM } }, alignment: { horizontal: 'left', vertical: 'center', indent: 1 } };
       tron(0, 0, NC - 1, '🎤 BOOM MUSIC BOX — BÁO CÁO SỰ CỐ BẢO TRÌ', bang); hangCao[0] = 36;
-      tron(1, 0, NC - 1, 'Thời gian: ' + khoang + (d.khoang.theo === 'dong' ? ' (theo ngày đóng)' : ' (theo ngày báo)') + '  ·  ' + cnTen + (d.nhomLoc && typeof tenNhomLoi === 'function' ? '  ·  Nhóm lỗi: ' + tenNhomLoi(d.nhomLoc) : ''), { font: { sz: 11, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
+      tron(1, 0, NC - 1, 'Thời gian: ' + khoang + (d.khoang.theo === 'dong' ? ' (theo ngày đóng)' : ' (theo ngày báo)') + '  ·  ' + cnTen + (dsNhomLoc.length && typeof tenNhomLoi === 'function' ? '  ·  Nhóm lỗi: ' + dsNhomLoc.map(tenNhomLoi).join(', ') : '') +
+        (dsMucLoc.length ? '  ·  Mức độ: ' + dsMucLoc.map(m => (MUC.find(x => x[0] === m) || [, m])[1]).join(', ') : ''), { font: { sz: 11, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
       tron(2, 0, NC - 1, 'Xuất lúc ' + d.taoLuc.replace('T', ' ').slice(0, 16) + ' · số liệu từ hệ thống bảo trì BMB', { font: { sz: 9, italic: true, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
       // KPI tiles (5 ô, mỗi ô 2 cột, cột K để trống làm lề)
       const t = d.tong.all, mauNen = v => v == null ? 'EEEEEE' : v >= 0.85 ? 'D5F5E3' : v >= 0.6 ? 'FCF3CF' : 'FADBD8';

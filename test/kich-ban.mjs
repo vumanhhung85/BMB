@@ -818,4 +818,22 @@ kb('Tiếp nhận đổi mức: ghi từ mức nào sang mức nào + lý do; b�
   bang((await m.goi('suco_doinhom', { maSuCo: c, nhom: 'nuoc' }, m.tk.admin)).khongDoi, true, 'cùng nhóm thì không ghi gì');
 });
 
+kb('Báo cáo lọc nhiều mục: nhiều chi nhánh / nhóm / mức cùng lúc; lọc nhóm vẫn giữ phạm vi chi nhánh của quản lý', async () => {
+  const m = await chuanBi(); napLoaiThat(m);
+  const bao = async (u, b) => { const r = await m.goi('suco_tao', Object.assign({ moTa: 'x' + Math.random(), phong: 'P' + Math.random() }, b), m.tk[u]); dung(r.ok, r.error); return r.maSuCo; };
+  await bao('ql01', { nhom: 'dien', mucDo: 1 }); await bao('ql01', { nhom: 'mang', mucDo: 2 }); await bao('ql01', { nhom: 'nuoc', mucDo: 3 });
+  await bao('ql02', { nhom: 'dien', mucDo: 2 }); await bao('ql02', { nhom: 'amthanh', mucDo: 4 });
+  const g = b => m.goi('suco_baocao', b, m.tk.admin);
+  bang((await g({ chinhanhIds: ['CN01', 'CN02'] })).tong.all.tong, 5, '2 chi nhánh');
+  bang((await g({ nhoms: ['dien', 'mang'] })).tong.all.tong, 3, 'nhóm Điện + Mạng');
+  bang((await g({ mucDos: [1, 2] })).tong.all.tong, 3, 'mức Khẩn + Cao');
+  const k = await g({ chinhanhIds: ['CN01'], nhoms: ['dien', 'amthanh'], mucDos: [1, 4] });
+  bang(k.tong.all.tong, 1, 'kết hợp 3 bộ lọc'); bang(k.khoang.chinhanhId, 'CN01'); bang(k.nhomLocs.join(), 'dien,amthanh'); bang(k.mucLocs.join(), '1,4');
+  bang((await g({ nhom: 'dien' })).tong.all.tong, 2, 'giao diện cũ gửi 1 nhóm vẫn chạy');
+  bang((await g({ mucDos: [5] })).error, 'BAD_INPUT'); bang((await g({ nhoms: ['dien', 'xyz'] })).error, 'BAD_INPUT');
+  // quản lý CN01: lọc nhóm vẫn chỉ ra ticket chi nhánh mình; gửi kèm chi nhánh ngoài phạm vi → chặn
+  bang((await m.goi('suco_baocao', { nhoms: ['dien'] }, m.tk.ql01)).tong.all.tong, 1, 'ql01 lọc nhóm Điện chỉ thấy của mình');
+  bang((await m.goi('suco_baocao', { chinhanhIds: ['CN01', 'CN02'] }, m.tk.ql01)).error, 'FORBIDDEN');
+});
+
 await chayTatCa();

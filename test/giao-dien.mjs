@@ -665,7 +665,7 @@ kb('Quản lý được cấp Tiếp nhận + Điều phối chi nhánh mình: c
     dung(await trang.$('#kb-' + ma.tn + ' button:has-text("Điều phối")'), 'thẻ Đã tiếp nhận có nút Điều phối');
     bang(await trang.$$eval('.kb-the button', d => d.filter(b => /Đóng/.test(b.textContent)).length), 0, 'không có nút Đóng');
     dung(!(await trang.isVisible('#ctaBaoSuCo')) && await trang.isVisible('#btnTaoSuCo'), 'giao diện điều phối: nút nhỏ Báo sự cố, không có nút to');
-    dung(!(await trang.isVisible('#fKbCN')), 'chỉ 1 chi nhánh → không có ô lọc chi nhánh');
+    dung(!(await trang.isVisible('#fKbCNNut')), 'chỉ 1 chi nhánh → không có ô lọc chi nhánh');
     trang.once('dialog', d => d.accept('2'));
     await trang.click('#kb-' + ma.moi + ' button:has-text("Tiếp nhận")');
     await trang.waitForFunction(id => document.querySelector('.kb-cot[data-cot="tiepnhan"] #kb-' + id), ma.moi, { timeout: 8000 });
@@ -693,7 +693,7 @@ kb('Giám sát được cấp BAOTRI.XEM toàn chuỗi: hiện tab Sự cố (ch
     dung(!(await trang.isVisible('#ctaBaoSuCo')) && !(await trang.isVisible('#btnTaoSuCo')), 'không có nút báo sự cố');
     bang(await trang.$$eval('#listSuCoChuaXuLy button', d => d.filter(b => /Tiếp nhận|Điều phối|Đã xong|Chưa xong|Đóng/.test(b.textContent)).length), 0, 'không có nút thao tác');
     bang(await trang.$$eval('#listSuCoChuaXuLy button', d => d.filter(b => /Trao đổi/.test(b.textContent)).length), 0, 'không có nút Trao đổi (chỉ xem)');
-    dung(await trang.isVisible('#fMoiCN'), 'toàn chuỗi → có ô lọc chi nhánh');
+    dung(await trang.isVisible('#fMoiCNNut'), 'toàn chuỗi → có ô lọc chi nhánh');
     await trang.screenshot({ path: join(ANH_CHUP, '21-giamsat-xem-su-co.png') });
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
@@ -713,7 +713,7 @@ kb('Đặt phòng theo quyền: quản lý được cấp xem thêm chi nhánh k
     await trang.click('.tab[data-t="dat-phong"]');
     await trang.waitForSelector('#mdpList .bk', { timeout: 8000 });
     bang(await trang.$$eval('#mdpList .bk', d => d.length), 2, 'thấy đơn 2 chi nhánh');
-    dung(await trang.isVisible('#mdpCN'), 'có ô lọc chi nhánh');
+    dung(await trang.isVisible('#mdpCNNut'), 'có ô lọc chi nhánh');
     const nut = await trang.$$eval('#mdpList .bk', d => d.map(x => ({ ten: x.querySelector('.bk-name').textContent, duyet: [...x.querySelectorAll('button')].some(b => /Duyệt/.test(b.textContent)) })));
     dung(nut.find(x => /Khách Một/.test(x.ten)).duyet, 'đơn chi nhánh mình: có nút Duyệt');
     dung(!nut.find(x => /Khách Hai/.test(x.ten)).duyet, 'đơn chi nhánh được cấp xem: không có nút Duyệt');
@@ -740,13 +740,13 @@ kb('Module Đặt phòng (mod/datphong.js): tải lười 1 lần; lọc, báo c
     await trang.evaluate(() => diToi('dat-phong'));
     await trang.waitForSelector('#mdpList .bk', { timeout: 8000 });
     bang(await trang.$$eval('#mdpList .bk', d => d.length), 3, '3 đơn');
-    dung(await trang.isVisible('#mdpCN'), 'admin: có ô lọc chi nhánh');
+    dung(await trang.isVisible('#mdpCNNut'), 'admin: có ô lọc chi nhánh');
     await trang.fill('#mdpTim', 'khach hai');
     bang(await trang.$$eval('#mdpList .bk', d => d.length), 1, 'tìm không dấu');
     await trang.fill('#mdpTim', '');
-    await trang.selectOption('#mdpCN', { label: 'Nguyễn Văn Tăng' });
+    await trang.evaluate(() => datGiaTriLoc('mdpCN', [[...document.querySelectorAll('#mdpCN option')].find(o => o.textContent.includes('Nguyễn Văn Tăng')).value], true));
     bang(await trang.$$eval('#mdpList .bk', d => d.length), 1, 'lọc chi nhánh');
-    await trang.selectOption('#mdpCN', '');
+    await trang.evaluate(() => datGiaTriLoc('mdpCN', [], true));
     // duyệt
     const ma1 = m.sql(`SELECT ma FROM don_phong WHERE ten_khach='Khách Một'`)[0].ma;
     await trang.click('#mdp-' + ma1 + ' button:has-text("Duyệt")');
@@ -774,10 +774,10 @@ kb('Module Đặt phòng (mod/datphong.js): tải lười 1 lần; lọc, báo c
     await trang.evaluate(() => loadBookings(false, true));
     await trang.waitForFunction(() => [...document.querySelectorAll('#mdpList .bk-name')].some(x => /Khách Bốn/.test(x.textContent)), null, { timeout: 8000 });
     // qua tab khác rồi quay lại: không tải lại file module, bộ lọc giữ nguyên
-    await trang.selectOption('#mdpTT', 'pending');
+    await trang.evaluate(() => datGiaTriLoc('mdpTT', ['pending'], true));
     await trang.evaluate(() => diToi('baotri'));
     await trang.evaluate(() => diToi('dat-phong'));
-    bang(await trang.inputValue('#mdpTT'), 'pending', 'giữ bộ lọc');
+    bang(JSON.stringify(await trang.evaluate(() => giaTriLoc('mdpTT'))), '["pending"]', 'giữ bộ lọc');
     bang(napMod.length, 1, 'module chỉ tải 1 lần');
     await trang.screenshot({ path: join(ANH_CHUP, '23-module-dat-phong.png') });
     // quản lý 1 chi nhánh: không có ô lọc chi nhánh, chỉ đơn chi nhánh mình
@@ -785,7 +785,7 @@ kb('Module Đặt phòng (mod/datphong.js): tải lười 1 lần; lọc, báo c
     await dangNhapUI(trang, 'ql02');
     await trang.evaluate(() => diToi('dat-phong'));
     await trang.waitForSelector('#mdpList .bk', { timeout: 8000 });
-    dung(!(await trang.isVisible('#mdpCN')), 'quản lý: không có ô lọc chi nhánh');
+    dung(!(await trang.isVisible('#mdpCNNut')), 'quản lý: không có ô lọc chi nhánh');
     bang(await trang.$$eval('#mdpList .bk', d => d.length), 2, 'quản lý CN02 thấy 2 đơn của mình');
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
@@ -921,14 +921,14 @@ kb('Báo sự cố theo NHÓM LỖI (10/12/2026): nhóm + mức độ bắt bu�
     await dangNhapUI(b.trang, 'admin');
     await moSuCo(b.trang);
     await b.trang.evaluate(() => toggleBaoTriView('list'));
-    await b.trang.waitForSelector('#fMoiNhom', { state: 'visible' });
-    bang(await b.trang.inputValue('#fMoiNhom'), '', 'admin mặc định Mọi nhóm');
+    await b.trang.waitForSelector('#fMoiNhomNut', { state: 'visible' });
+    bang(JSON.stringify(await b.trang.evaluate(() => giaTriLoc('fMoiNhom'))), '[]', 'admin mặc định Mọi nhóm');
     bang(await b.trang.$$eval('#listSuCoChuaXuLy .sc', d => d.length), 2);
-    await b.trang.selectOption('#fMoiNhom', 'mang');
+    await b.trang.evaluate(() => datGiaTriLoc('fMoiNhom', ['mang'], true));
     bang(await b.trang.$$eval('#listSuCoChuaXuLy .sc', d => d.length), 1, 'lọc nhóm Mạng còn 1');
     dung((await b.trang.textContent('#listSuCoChuaXuLy')).includes('Mạng'), 'thẻ nhóm Mạng');
     await b.trang.screenshot({ path: join(ANH_CHUP, 'admin-loc-nhom.png'), fullPage: false });
-    await b.trang.selectOption('#fMoiNhom', 'dieuhoa');
+    await b.trang.evaluate(() => datGiaTriLoc('fMoiNhom', ['dieuhoa'], true));
     const ma = m.sql(`SELECT ma_su_co FROM su_co WHERE nhom_loi='dieuhoa'`)[0].ma_su_co;
     const hoi = [];
     b.trang.on('dialog', d => { hoi.push(d.message()); d.accept(hoi.length === 1 ? '3' : 'Còn phòng khác bán được'); });
@@ -1002,6 +1002,65 @@ kb('Báo cáo sự cố (08/12/2026): tab hiện theo quyền, dashboard đúng 
     await dangNhapUI(t3.trang, 'kt1');
     dung(!(await t3.trang.$eval('#tabBaoCao', e => getComputedStyle(e).display !== 'none')), 'kỹ thuật không thấy tab Báo cáo');
   } finally { await t3.trinh.close(); }
+});
+
+kb('Lọc nhiều mục (ô thả xuống có tick) + Kanban chọn nhiều thẻ: Tiếp nhận / Giao kỹ thuật / Đóng hàng loạt', async () => {
+  const { m, ma } = await duLieu();
+  const ql = await m.dangNhap('ql01');
+  const d1 = (await m.goi('suco_tao', { nhom: 'dien', mucDo: 1, moTa: 'Mất điện phòng 8', phong: 'P8' }, ql)).maSuCo;
+  const d2 = (await m.goi('suco_tao', { nhom: 'nuoc', mucDo: 2, moTa: 'Nghẹt bồn cầu phòng 9', phong: 'P9' }, ql)).maSuCo;
+  await m.goi('suco_xacnhan', { maSuCo: ma.cx, xong: true }, ql);
+  const tt = x => m.sql('SELECT trang_thai, muc_do FROM su_co WHERE ma_su_co=?', x)[0];
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(trang, 'admin');
+    await moSuCo(trang);
+    await trang.click('#btnBtKanbanView');
+    await trang.waitForSelector('#kb-' + d1);
+    const soThe = () => trang.$$eval('#kanbanCot .kb-the', d => d.length);
+    bang(await soThe(), 6, '6 phiếu đang mở');
+    // ô lọc nhóm: tick 2 nhóm
+    await trang.click('#fKbNhomNut');
+    await trang.click('.ln-pop label:has-text("Điện") input');
+    await trang.click('.ln-pop label:has-text("Cấp thoát nước") input');
+    bang(await soThe(), 2, 'lọc 2 nhóm còn 2 phiếu');
+    dung((await trang.textContent('#fKbNhomNut')).includes('+1'), 'nút ghi "Điện… +1"');
+    await trang.evaluate(() => { const k = document.querySelector('.ln-pop'); k.scrollTop = 0; window.scrollTo(0, 0); });
+    await trang.screenshot({ path: join(ANH_CHUP, 'loc-nhieu-nhom.png'), clip: { x: 256, y: 0, width: 1104, height: 560 } });
+    await trang.click('.ln-pop [data-bo]');
+    bang(await soThe(), 6, 'Bỏ lọc → đủ 6');
+    await trang.click('.ln-pop [data-xong]');
+    bang(await trang.$('.ln-pop'), null, 'Xong → đóng ô');
+    // chọn 2 thẻ Mới → Tiếp nhận hàng loạt (giữ mức chi nhánh chọn)
+    await trang.check('#kb-' + d1 + ' .kb-tick input'); await trang.check('#kb-' + d2 + ' .kb-tick input');
+    dung(await trang.isVisible('#kbHangLoat'), 'hiện thanh hàng loạt');
+    dung((await trang.textContent('#kbHangLoat')).includes('Tiếp nhận (2)'), 'Tiếp nhận (2)');
+    await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, 'kanban-hang-loat.png') });
+    trang.once('dialog', d => d.accept());
+    await trang.click('#kbHangLoat button:has-text("Tiếp nhận")');
+    await trang.waitForFunction(id => document.querySelector('.kb-cot[data-cot="tiepnhan"] #kb-' + id), d2, { timeout: 8000 });
+    bang(tt(d1).trang_thai, 'da_tiep_nhan'); bang(tt(d2).trang_thai, 'da_tiep_nhan');
+    bang(tt(d1).muc_do, 1, 'giữ mức Khẩn'); bang(tt(d2).muc_do, 2, 'giữ mức Cao');
+    bang(await trang.isVisible('#kbHangLoat'), false, 'xong thì thanh tự ẩn');
+    // giao kỹ thuật hàng loạt: chọn cả cột Đã tiếp nhận (3 phiếu)
+    await trang.click('.kb-cot[data-cot="tiepnhan"] .kb-tatca');
+    dung((await trang.textContent('#kbHangLoat')).includes('Giao kỹ thuật (3)'), 'Giao kỹ thuật (3)');
+    await trang.click('#kbHangLoat button:has-text("Giao kỹ thuật")');
+    await trang.waitForSelector('#formDieuPhoi', { state: 'visible' });
+    dung((await trang.textContent('#dpTicketInfo')).includes('3 phiếu'), 'form ghi giao 3 phiếu');
+    await trang.selectOption('#dpKyThuat', 'kt1');
+    await trang.click('#dpSubmit');
+    await trang.waitForFunction(() => !document.querySelector('.kb-cot[data-cot="tiepnhan"] .kb-the'), null, { timeout: 8000 });
+    for (const x of [d1, d2, ma.tn]) bang(tt(x).trang_thai, 'da_dieu_phoi', 'D1: ' + x + ' đã giao');
+    // đóng hàng loạt
+    await trang.check('#kb-' + ma.cx + ' .kb-tick input');
+    trang.once('dialog', d => d.accept());
+    await trang.click('#kbHangLoat button:has-text("Đóng")');
+    await trang.waitForFunction(id => !document.querySelector('#kb-' + id), ma.cx, { timeout: 8000 });
+    bang(tt(ma.cx).trang_thai, 'dong', 'D1: đã đóng');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
 });
 
 await chayTatCa();
