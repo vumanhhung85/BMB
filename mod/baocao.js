@@ -338,7 +338,7 @@
       w3['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 11 }, { wch: 18 }, { wch: 22 }, { wch: 26 }, { wch: 20 }, { wch: 50 }, { wch: 12 }, { wch: 20 }, { wch: 11 }, { wch: 10 }];
       w3['!autofilter'] = { ref: w3['!ref'] }; w3['!rows'] = h3.map(h => h ? { hpx: h } : undefined);
       XL.utils.book_append_sheet(wb, w3, 'Chi tiết ticket');
-      XL.writeFile(wb, 'BMB-BaoCaoSuCo-' + (d.khoang.tu || 'tatca') + '_' + (d.khoang.den || ymd(new Date())) + '.xlsx');
+      XL.writeFile(wb, 'BMB-BaoCaoSuCo-' + (d.khoang.tu || 'tatca') + '_' + (d.khoang.den || ymd(new Date())) + '_xuat-' + dauGioFile() + '.xlsx');
       C.toast('Đã xuất báo cáo dashboard (' + ds.length + ' ticket chi tiết).', 'ok');
     } catch (e) { C.toast('Không xuất được Excel. Kiểm tra mạng rồi thử lại.', 'bad'); }
     finally { nut.disabled = false; }

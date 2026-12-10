@@ -231,7 +231,7 @@
     })).join('\r\n');
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'boom-donphong-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.download = 'boom-donphong-' + dauGioFile() + '.csv';
     a.click(); URL.revokeObjectURL(a.href);
     C.toast('Đã xuất ' + rows.length + ' dòng.', 'ok');
   }

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.10-3">
+<meta name="bmb-phien-ban" content="2026.12.10-4">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -2985,6 +2985,8 @@ async function submitChiNhanh(){
 }
 
 /* ─── xuất / nhập Excel ─── */
+/** Dấu thời gian cho tên file xuất (giờ Việt Nam): 2026-12-10_15h40m22 — xuất nhiều lần không trùng tên (10/12/2026). */
+function dauGioFile(){ const d = new Date(Date.now()+7*3600e3).toISOString(); return d.slice(0,10)+'_'+d.slice(11,13)+'h'+d.slice(14,16)+'m'+d.slice(17,19); }
 function today8(){ const d=new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'); }
 
 async function xuatMauChiNhanh(){
@@ -3025,7 +3027,7 @@ async function xuatChiNhanhHienTai(){
   ws['!cols'] = header.map(()=>({wch:24}));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Chi nhánh');
-  XLSX.writeFile(wb, 'danh-sach-chi-nhanh-'+today8()+'.xlsx');
+  XLSX.writeFile(wb, 'danh-sach-chi-nhanh-'+dauGioFile()+'.xlsx');
 }
 
 async function onFileNhapChiNhanh(ev){

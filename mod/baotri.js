@@ -1024,7 +1024,7 @@ function xuatCSVSuCo(){
   ).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  a.download = 'boom-baotri-' + new Date().toISOString().slice(0,10) + '.csv';
+  a.download = 'boom-baotri-' + dauGioFile() + '.csv';
   a.click(); URL.revokeObjectURL(a.href);
   toast('Đã xuất ' + rows.length + ' dòng.','ok');
 }
@@ -1125,7 +1125,7 @@ async function xuatExcelSuCo(){
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Bao cao su co');
-  XLSX.writeFile(wb, 'BoomMusicBox-BaoTri-' + new Date().toISOString().slice(0,10) + '.xlsx');
+  XLSX.writeFile(wb, 'BoomMusicBox-BaoTri-' + dauGioFile() + '.xlsx');
   toast('Đã xuất ' + rows.length + ' dòng ra Excel.','ok');
 }
 

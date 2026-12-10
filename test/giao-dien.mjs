@@ -768,7 +768,7 @@ kb('Module Đặt phòng (mod/datphong.js): tải lười 1 lần; lọc, báo c
     await trang.click('#mdpXemDs');
     // xuất CSV
     const [tai] = await Promise.all([trang.waitForEvent('download'), trang.click('button:has-text("Xuất Excel")')]);
-    dung(/boom-donphong-.*\.csv/.test(tai.suggestedFilename()), 'tên file CSV');
+    dung(/boom-donphong-\d{4}-\d\d-\d\d_\d\dh\d\dm\d\d\.csv$/.test(tai.suggestedFilename()), 'tên file CSV có giờ phút giây');
     // đơn mới khi đang mở tab → tự hiện (vỏ tải định kỳ → module vẽ lại)
     await dat('CN02', '22:00', 'Khách Bốn', '0912345604');
     await trang.evaluate(() => loadBookings(false, true));
@@ -991,6 +991,7 @@ kb('Báo cáo sự cố (08/12/2026): tab hiện theo quyền, dashboard đúng 
       const [tai] = await Promise.all([trang.waitForEvent('download', { timeout: 20000 }), trang.click('#mbcXuat')]);
       const f = join(ANH_CHUP, 'baocao-dashboard.xlsx'); await tai.saveAs(f);
       dung(existsSync(f), 'có file Excel');
+      dung(/_xuat-\d{4}-\d\d-\d\d_\d\dh\d\dm\d\d\.xlsx$/.test(tai.suggestedFilename()), 'tên file có giờ phút giây: ' + tai.suggestedFilename());
     }
     // phản hồi điện thoại: không tràn ngang
     await trang.setViewportSize({ width: 360, height: 800 }); await trang.waitForTimeout(400);
