@@ -870,6 +870,80 @@ kb('Lưu lượng truy cập: điện thoại 360px không tràn ngang, thanh me
   }
 });
 
+kb('Báo sự cố theo NHÓM LỖI (10/12/2026): nhóm + mức độ bắt buộc, chưa chọn sẵn; loại chỉ hiện loại của nhóm, không tự điền mức; admin lọc theo nhóm, thấy "Nhóm · Loại", đổi mức phải có lý do', async () => {
+  const m = await taoMoiTruong();
+  for (const [ma, ten, md, kt] of [['dieuhoa_nhieu', 'Hỏng điều hoà nhiều phòng', 2, 'chung'], ['mic_phong', 'Hỏng mic 1 phòng', 3, 'chung'], ['mang_1duong', 'Mất 1 trong 2 đường mạng', 2, 'mang']])
+    m.sql('INSERT OR REPLACE INTO loai_su_co (ma, ten, muc_do, loai_kt, hoat_dong) VALUES (?,?,?,?,1)', ma, ten, md, kt);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  const thongBao = async () => (await trang.textContent('#toast').catch(() => '')) || '';
+  try {
+    await dangNhapUI(trang, 'ql01');
+    await trang.click('#ctaBaoSuCo');
+    await trang.waitForSelector('#formTaoSuCo', { state: 'visible' });
+    bang(await trang.inputValue('#scNhom'), '', 'nhóm chưa chọn sẵn');
+    dung(await trang.$eval('#scLoai', e => e.disabled), 'loại khoá khi chưa chọn nhóm');
+    bang(await trang.$$eval('#scMucDoPick .pri-btn', d => d.length), 4, 'luôn có đủ 4 mức');
+    bang(await trang.$$eval('#scMucDoPick .pri-btn.on', d => d.length), 0, 'không mức nào chọn sẵn');
+    await trang.fill('#scMoTa', 'Phòng 7 điều hoà chảy nước, không lạnh');
+    await trang.click('#scSubmit');
+    dung((await thongBao()).includes('nhóm lỗi'), 'thiếu nhóm → nhắc chọn nhóm');
+    await trang.selectOption('#scNhom', 'dieuhoa');
+    const loai = await trang.$$eval('#scLoai option', d => d.map(o => o.value).filter(Boolean));
+    dung(loai.includes('dieuhoa_phong') && loai.includes('dieuhoa_nhieu') && !loai.includes('mic_phong'), 'chỉ loại của nhóm Điều hoà (có loại mới): ' + loai);
+    await trang.selectOption('#scLoai', 'dieuhoa_phong');
+    dung((await trang.textContent('#scMucGoiY')).includes('Cao'), 'gợi ý mức của loại');
+    bang(await trang.$$eval('#scMucDoPick .pri-btn.on', d => d.length), 0, 'chọn loại KHÔNG tự điền mức');
+    await trang.click('#scSubmit');
+    dung((await thongBao()).includes('mức độ'), 'thiếu mức → nhắc chọn mức');
+    dung(await trang.$eval('#scMucHuongDan', e => !e.hidden), 'tự mở bảng cách chọn mức độ');
+    await trang.screenshot({ path: join(ANH_CHUP, 'bao-nhom-loi-390.png'), fullPage: true });
+    await trang.click('#scMucDoPick .pri-btn-2');
+    trang.once('dialog', d => d.accept());   // chưa có ảnh → hỏi xác nhận
+    await trang.click('#scSubmit');
+    await trang.waitForSelector('#formTaoSuCo', { state: 'hidden', timeout: 8000 });
+    const r = m.sql(`SELECT ma_su_co, nhom_loi, nhom_nguon, muc_do, muc_do_bao, loai_loi FROM su_co ORDER BY tao_luc DESC LIMIT 1`)[0];
+    bang(r.nhom_loi, 'dieuhoa'); bang(r.nhom_nguon, 'chon'); bang(r.muc_do_bao, 2); bang(r.loai_loi, 'dieuhoa_phong');
+    // ticket thứ 2: không chọn loại
+    await trang.click('#ctaBaoSuCo');
+    await trang.selectOption('#scNhom', 'mang'); await trang.click('#scMucDoPick .pri-btn-3');
+    await trang.fill('#scMoTa', 'Wifi phòng 2 chập chờn');
+    trang.once('dialog', d => d.accept());
+    await trang.click('#scSubmit');
+    await trang.waitForSelector('#formTaoSuCo', { state: 'hidden', timeout: 8000 });
+    await trang.screenshot({ path: join(ANH_CHUP, 'bao-nhom-loi-ds-390.png'), fullPage: true });
+    dung((await trang.textContent('#listSuCoChuaXuLy')).includes('Điều hoà (HVAC) · Hỏng điều hoà 1 phòng'), 'danh sách hiện Nhóm · Loại');
+    dung(loiJS.length === 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+
+  // Admin: lọc theo nhóm, tiếp nhận đổi mức phải có lý do
+  const b = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(b.trang, 'admin');
+    await moSuCo(b.trang);
+    await b.trang.evaluate(() => toggleBaoTriView('list'));
+    await b.trang.waitForSelector('#fMoiNhom', { state: 'visible' });
+    bang(await b.trang.inputValue('#fMoiNhom'), '', 'admin mặc định Mọi nhóm');
+    bang(await b.trang.$$eval('#listSuCoChuaXuLy .sc', d => d.length), 2);
+    await b.trang.selectOption('#fMoiNhom', 'mang');
+    bang(await b.trang.$$eval('#listSuCoChuaXuLy .sc', d => d.length), 1, 'lọc nhóm Mạng còn 1');
+    dung((await b.trang.textContent('#listSuCoChuaXuLy')).includes('Mạng'), 'thẻ nhóm Mạng');
+    await b.trang.screenshot({ path: join(ANH_CHUP, 'admin-loc-nhom.png'), fullPage: false });
+    await b.trang.selectOption('#fMoiNhom', 'dieuhoa');
+    const ma = m.sql(`SELECT ma_su_co FROM su_co WHERE nhom_loi='dieuhoa'`)[0].ma_su_co;
+    const hoi = [];
+    b.trang.on('dialog', d => { hoi.push(d.message()); d.accept(hoi.length === 1 ? '3' : 'Còn phòng khác bán được'); });
+    await b.trang.click('#listSuCoChuaXuLy .sc .btn-ok');
+    await b.trang.waitForFunction(m2 => true, null);
+    await b.trang.waitForTimeout(800);
+    dung(hoi[0].includes('Chi nhánh chọn: 🟠 Cao'), 'hỏi xác nhận có mức chi nhánh chọn');
+    dung(hoi[1] && hoi[1].includes('lý do'), 'đổi mức hỏi lý do');
+    const ls = m.sql(`SELECT ghi_chu FROM lich_su_xu_ly WHERE ma_su_co=? AND hanh_dong='TIEP_NHAN'`, ma)[0].ghi_chu;
+    dung(ls.includes('Còn phòng khác bán được'), 'lý do vào lịch sử: ' + ls);
+    bang(m.sql('SELECT muc_do FROM su_co WHERE ma_su_co=?', ma)[0].muc_do, 3);
+    dung(b.loiJS.length === 0, 'lỗi JS: ' + b.loiJS.join(' | '));
+  } finally { await b.trinh.close(); }
+});
+
 kb('Báo cáo sự cố (08/12/2026): tab hiện theo quyền, dashboard đúng số, lọc ngày, xuất Excel dashboard 3 sheet; kỹ thuật không thấy', async () => {
   const m = await taoMoiTruong({ caiDat: { sla_m1_xuly_phut: 1440, sla_m2_xuly_phut: 2880, sla_m3_xuly_phut: 21600, sla_m4_xuly_phut: 43200 } });
   const tk = {};

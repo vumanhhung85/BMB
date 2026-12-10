@@ -722,13 +722,100 @@ kb('Nhóm lỗi của loại sự cố: có sẵn ánh xạ mặc định, admin
   const m = await chuanBi(); napLoaiThat(m);
   const ds = (await m.goi('loaisuco_list', {}, m.tk.admin)).data;
   bang(ds.find(x => x.ma === 'mic_phong').nhom, 'amthanh'); bang(ds.find(x => x.ma === 'bon_cau').nhom, 'nuoc'); bang(ds.find(x => x.ma === 'khac').nhom, 'khac');
-  const them = await m.goi('loaisuco_luu', { ten: 'Hỏng điều hoà 1 phòng', mucDo: 3, nhom: 'dieuhoa' }, m.tk.admin);
+  const them = await m.goi('loaisuco_luu', { ten: 'Hỏng quạt hút gió phòng', mucDo: 3, nhom: 'dieuhoa' }, m.tk.admin);
   dung(them.ok, 'thêm: ' + them.error);
   bang((await m.goi('loaisuco_list', {}, m.tk.admin)).data.find(x => x.ma === them.ma).nhom, 'dieuhoa');
   dung((await m.goi('loaisuco_luu', { maCu: 'mic_phong', ten: 'Hỏng mic 1 phòng', mucDo: 3, nhom: 'khac' }, m.tk.admin)).ok);
   bang((await m.goi('loaisuco_list', {}, m.tk.admin)).data.find(x => x.ma === 'mic_phong').nhom, 'khac', 'đổi nhóm có hiệu lực');
   const l2 = await m.goi('loaisuco_luu', { ten: 'Loại không nhóm', mucDo: 3 }, m.tk.admin);
   bang((await m.goi('loaisuco_list', {}, m.tk.admin)).data.find(x => x.ma === l2.ma).nhom, 'khac');
+});
+
+/* ───────── Nhóm lỗi + mức độ BẮT BUỘC khi báo, loại tuỳ chọn (10/12/2026, BMB chốt) ───────── */
+const cotSuCo = (m, ma) => m.sql('SELECT nhom_loi, nhom_nguon, muc_do, muc_do_bao, loai_loi, loai_kt FROM su_co WHERE ma_su_co=?', ma)[0];
+kb('Form báo mới: nhóm + mức độ bắt buộc, loại tuỳ chọn nhưng phải đúng nhóm; lưu nhóm + mức người báo vào ticket', async () => {
+  const m = await chuanBi(); napLoaiThat(m);
+  const bao = b => m.goi('suco_tao', Object.assign({ moTa: 'x' + Math.random(), phong: 'P1' }, b), m.tk.ql01);
+  bang((await bao({ nhom: '', mucDo: 2 })).error, 'CAN_NHOM', 'nhóm trống');
+  bang((await bao({ nhom: 'khong_co', mucDo: 2 })).error, 'CAN_NHOM', 'nhóm lạ');
+  bang((await bao({ nhom: 'dien' })).error, 'CAN_MUC_DO', 'thiếu mức độ');
+  bang((await bao({ nhom: 'dien', mucDo: 7 })).error, 'CAN_MUC_DO', 'mức độ sai');
+  bang((await bao({ nhom: 'dien', loaiLoi: 'mic_phong', mucDo: 3 })).error, 'SAI_NHOM_LOAI', 'loại không thuộc nhóm');
+  const a = await bao({ nhom: 'dieuhoa', mucDo: 2 });                       // không chọn loại
+  dung(a.ok, 'báo không loại: ' + a.error);
+  const ca = cotSuCo(m, a.maSuCo);
+  bang(ca.nhom_loi, 'dieuhoa'); bang(ca.nhom_nguon, 'chon'); bang(ca.muc_do, 2); bang(ca.muc_do_bao, 2); bang(ca.loai_loi, '');
+  const b = await bao({ nhom: 'amthanh', loaiLoi: 'mic_phong', mucDo: 1 });  // có loại: mức theo NGƯỜI BÁO, không theo loại (3)
+  dung(b.ok); bang(cotSuCo(m, b.maSuCo).muc_do, 1, 'không tự điền mức theo loại');
+  const c = await bao({ nhom: 'mang', mucDo: 2 });
+  bang(cotSuCo(m, c.maSuCo).loai_kt, 'mang', 'nhóm Mạng không loại → kỹ thuật mạng');
+  const ds = (await m.goi('suco_list', {}, m.tk.ql01)).data;
+  const x = ds.find(t => t.maSuCo === a.maSuCo);
+  bang(x.nhomLoi, 'dieuhoa'); bang(x.mucDoBao, 2);
+  dung(m.tin('-100nhom').some(t => /Lỗi: Điều hoà \(HVAC\)/.test(t.text)), 'tin Telegram ghi nhóm lỗi');
+  dung(m.tin('-100nhom').some(t => t.text.includes('Âm thanh · Hỏng mic 1 phòng')), 'có loại thì ghi Nhóm · Loại');
+  // sửa (trước tiếp nhận) cũng theo luật mới
+  bang((await m.goi('suco_sua', { maSuCo: a.maSuCo, nhom: '', mucDo: 2, moTa: 'y' }, m.tk.ql01)).error, 'CAN_NHOM');
+  dung((await m.goi('suco_sua', { maSuCo: a.maSuCo, nhom: 'dien', loaiLoi: 'dien_toanbo', mucDo: 1, moTa: 'y' }, m.tk.ql01)).ok);
+  const ca2 = cotSuCo(m, a.maSuCo); bang(ca2.nhom_loi, 'dien'); bang(ca2.muc_do_bao, 1); bang(ca2.loai_loi, 'dien_toanbo');
+});
+kb('admin.html CŨ (không gửi nhóm) vẫn báo được: nhóm tự suy từ loại (nguồn anh_xa), thiếu loại vẫn báo CAN_LOAI như cũ', async () => {
+  const m = await chuanBi(); napLoaiThat(m);
+  const a = await m.goi('suco_tao', { loaiLoi: 'bon_cau', moTa: 'nghẹt', phong: 'P2' }, m.tk.ql01);
+  dung(a.ok, a.error);
+  const ca = cotSuCo(m, a.maSuCo); bang(ca.nhom_loi, 'nuoc'); bang(ca.nhom_nguon, 'anh_xa'); bang(ca.muc_do, 3, 'mức theo loại như cũ');
+  bang((await m.goi('suco_tao', { moTa: 'không loại' }, m.tk.ql01)).error, 'CAN_LOAI');
+});
+kb('Ticket cũ chưa có nhóm: tự điền theo ánh xạ loại → nhóm (loại không còn → Khác), mức giữ nguyên; 11 loại mới thêm đúng 1 lần', async () => {
+  const m = await chuanBi(); napLoaiThat(m);
+  const now = Date.now();
+  for (const [ma, loai, md] of [['SCCU01', 'mic_phong', 3], ['SCCU02', 'mua_dot_ngap_nuoc', 2], ['SCCU03', 'loai_da_xoa', 1]])
+    m.sql(`INSERT INTO su_co (ma_su_co, tao_luc, cap_nhat_luc, chi_nhanh_id, loai_loi, muc_do, mo_ta, trang_thai) VALUES (?,?,?,?,?,?,?,?)`, ma, now, now, 'CN01', loai, md, 'cũ', 'dong');
+  const bc = await m.goi('suco_baocao', {}, m.tk.admin);
+  dung(bc.ok, bc.error);
+  bang(cotSuCo(m, 'SCCU01').nhom_loi, 'amthanh'); bang(cotSuCo(m, 'SCCU02').nhom_loi, 'nuoc'); bang(cotSuCo(m, 'SCCU03').nhom_loi, 'khac');
+  bang(cotSuCo(m, 'SCCU01').nhom_nguon, 'anh_xa'); bang(cotSuCo(m, 'SCCU02').muc_do, 2, 'mức cũ giữ nguyên'); bang(cotSuCo(m, 'SCCU02').muc_do_bao, null);
+  const nh = Object.fromEntries(bc.nhom.map(x => [x.ma, x.tong]));
+  bang(nh.amthanh, 1); bang(nh.nuoc, 1); bang(nh.khac, 1);
+  const ds = (await m.goi('loaisuco_list', {}, m.tk.admin)).data;
+  const dh = ds.find(x => x.ma === 'dieuhoa_phong');
+  dung(dh, 'có loại Hỏng điều hoà 1 phòng'); bang(dh.nhom, 'dieuhoa'); bang(dh.mucDo, 2);
+  bang(ds.filter(x => ['dien_phong','mang_phong','amthanh_phong','dieuhoa_phong','mat_nuoc','ro_ri_ong','pccc','camera','vo_kinh','banghe_hong','tv_phong'].includes(x.ma)).length, 11);
+  bang(ds.find(x => x.ma === 'mang_phong').loaiKT, 'mang');
+  // admin ẩn 1 loại mới → môi trường mới (isolate mới) không thêm lại / không bật lại
+  m.sql(`UPDATE loai_su_co SET hoat_dong=0 WHERE ma='camera'`); m.sql(`DELETE FROM loai_su_co WHERE ma='vo_kinh'`);
+  const m2lai = m.sql(`SELECT gia_tri FROM cai_dat WHERE khoa='loai_moi_10122026'`)[0];
+  bang(m2lai.gia_tri, 'Y', 'đã ghi cờ chạy 1 lần');
+  const mm = await chuanBi(); napLoaiThat(mm);
+  mm.sql(`INSERT INTO loai_su_co (ma, ten, muc_do, loai_kt, hoat_dong) VALUES ('LTUTHEM','Hỏng điều hoà 1 phòng',3,'chung',1)`);
+  const ds2 = (await mm.goi('loaisuco_list', {}, mm.tk.admin)).data;
+  bang(ds2.filter(x => x.ten === 'Hỏng điều hoà 1 phòng').length, 1, 'admin đã tự thêm cùng tên → không thêm trùng');
+  bang(ds2.filter(x => x.ma === 'tv_phong').length, 1);
+});
+kb('Tiếp nhận đổi mức: ghi từ mức nào sang mức nào + lý do; báo cáo % chọn đúng mức; người tiếp nhận đổi nhóm (bỏ loại không hợp)', async () => {
+  const m = await chuanBi(); napLoaiThat(m);
+  const bao = async b => { const r = await m.goi('suco_tao', Object.assign({ moTa: 'x' + Math.random(), phong: 'P1' }, b), m.tk.ql01); dung(r.ok, r.error); return r.maSuCo; };
+  const a = await bao({ nhom: 'amthanh', loaiLoi: 'mic_phong', mucDo: 1 });
+  const b = await bao({ nhom: 'dien', mucDo: 3 });
+  const c = await bao({ nhom: 'nuoc', mucDo: 4 });   // chưa tiếp nhận → không tính
+  dung((await m.goi('suco_tiepnhan', { maSuCo: a, mucDo: 3, lyDo: 'còn mic thay' }, m.tk.admin)).ok);
+  dung((await m.goi('suco_tiepnhan', { maSuCo: b, mucDo: 3 }, m.tk.admin)).ok);
+  const ls = m.sql(`SELECT ghi_chu FROM lich_su_xu_ly WHERE ma_su_co=? AND hanh_dong='TIEP_NHAN'`, a)[0].ghi_chu;
+  dung(/Khẩn cấp → .*Trung bình — Lý do: còn mic thay/.test(ls), 'lịch sử ghi đổi mức: ' + ls);
+  bang(cotSuCo(m, a).muc_do, 3); bang(cotSuCo(m, a).muc_do_bao, 1, 'giữ mức người báo chọn');
+  const bc = await m.goi('suco_baocao', {}, m.tk.admin);
+  bang(bc.chonMuc.tong, 2); bang(bc.chonMuc.dung, 1); bang(bc.chonMuc.caoHon, 1); bang(bc.chonMuc.tyLe, 0.5);
+  bang(bc.chiNhanh.find(x => x.id === 'CN01').chonMuc.tong, 2);
+  // lọc báo cáo theo nhóm
+  const bn = await m.goi('suco_baocao', { nhom: 'dien' }, m.tk.admin);
+  bang(bn.tong.all.tong, 1, 'lọc nhóm Điện'); bang((await m.goi('suco_baocao', { nhom: 'xyz' }, m.tk.admin)).error, 'BAD_INPUT');
+  // đổi nhóm: chỉ người có quyền tiếp nhận; loại không thuộc nhóm mới thì bỏ
+  bang((await m.goi('suco_doinhom', { maSuCo: a, nhom: 'khac' }, m.tk.ql01)).error, 'FORBIDDEN', 'chi nhánh không đổi nhóm khi đã báo');
+  bang((await m.goi('suco_doinhom', { maSuCo: a, nhom: 'abc' }, m.tk.admin)).error, 'CAN_NHOM');
+  dung((await m.goi('suco_doinhom', { maSuCo: a, nhom: 'khac', lyDo: 'chọn nhầm' }, m.tk.admin)).ok);
+  const ca = cotSuCo(m, a); bang(ca.nhom_loi, 'khac'); bang(ca.nhom_nguon, 'sua'); bang(ca.loai_loi, '', 'bỏ loại Hỏng mic (không thuộc Khác)');
+  dung(m.sql(`SELECT ghi_chu FROM lich_su_xu_ly WHERE ma_su_co=? AND hanh_dong='DOI_NHOM'`, a)[0].ghi_chu.includes('Âm thanh → Thiết bị phòng - Khác'));
+  bang((await m.goi('suco_doinhom', { maSuCo: c, nhom: 'nuoc' }, m.tk.admin)).khongDoi, true, 'cùng nhóm thì không ghi gì');
 });
 
 await chayTatCa();

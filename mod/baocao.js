@@ -92,6 +92,7 @@
   function dung() {
     if (!$('mbcCss')) { const st = document.createElement('style'); st.id = 'mbcCss'; st.textContent = CSS; document.head.appendChild(st); }
     const cn = C.chiNhanh();
+    const NHOM = typeof NHOM_LOI !== 'undefined' ? NHOM_LOI : [];   // 8 nhóm lỗi của vỏ admin.html (10/12/2026: lọc báo cáo theo nhóm)
     const nhieuCN = C.qNhieuCN('BAOTRI.XEM');
     K.innerHTML =
       '<div class="mbc">' +
@@ -100,13 +101,14 @@
         '<label>Từ ngày<input type="date" id="mbcTu"></label><label>Đến ngày<input type="date" id="mbcDen"></label>' +
         '<label>Tính theo<select id="mbcTheo"><option value="bao">Ngày báo sự cố</option><option value="dong">Ngày đóng ticket</option></select></label>' +
         (nhieuCN ? '<label>Chi nhánh<select id="mbcCN"><option value="">Tất cả chi nhánh</option>' + cn.map(b => '<option value="' + esc(b.id) + '">' + esc(b.ten) + '</option>').join('') + '</select></label>' : '') +
+        '<label>Nhóm lỗi<select id="mbcNhom"><option value="">Tất cả nhóm lỗi</option>' + NHOM.map(x => '<option value="' + x[0] + '">' + esc(x[1]) + '</option>').join('') + '</select></label>' +
         '<div class="mbc-act"><button class="btn btn-ghost btn-sm" type="button" id="mbcLamMoi">🔄 Làm mới</button>' +
         '<button class="btn btn-y btn-sm" type="button" id="mbcXuat">📥 Xuất Excel dashboard</button></div></div>' +
       '<div class="mbc-nhanh" id="mbcNhanh"><button type="button" data-k="thang">Tháng này</button><button type="button" data-k="thangtruoc">Tháng trước</button>' +
         '<button type="button" data-k="30">30 ngày qua</button><button type="button" data-k="nam">Năm nay</button><button type="button" data-k="tatca">Tất cả</button></div></div>' +
       '<div id="mbcNoiDung"><div class="mbc-trong">⏳ Đang tính báo cáo…</div></div></div>';
     $('mbcNhanh').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) datKhoang(b.dataset.k); });
-    ['mbcTu', 'mbcDen', 'mbcTheo', 'mbcCN'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { tomNhanh(); tai(); }); });
+    ['mbcTu', 'mbcDen', 'mbcTheo', 'mbcCN', 'mbcNhom'].forEach(id => { const e = $(id); if (e) e.addEventListener('change', () => { tomNhanh(); tai(); }); });
     $('mbcLamMoi').addEventListener('click', () => tai(true));
     $('mbcXuat').addEventListener('click', xuatExcel);
     DUNG = true;
@@ -133,7 +135,7 @@
     $('mbcNhanh').dataset.k = on;
     $('mbcNhanh').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === on));
   }
-  const thamSo = () => ({ action: 'suco_baocao', tu: $('mbcTu').value || undefined, den: $('mbcDen').value || undefined, theo: $('mbcTheo').value, chinhanhId: ($('mbcCN') || {}).value || undefined });
+  const thamSo = () => ({ action: 'suco_baocao', tu: $('mbcTu').value || undefined, den: $('mbcDen').value || undefined, theo: $('mbcTheo').value, chinhanhId: ($('mbcCN') || {}).value || undefined, nhom: ($('mbcNhom') || {}).value || undefined });
 
   async function tai(tay) {
     if (!DUNG) return;
@@ -190,9 +192,21 @@
       '</div>' +
       '<div class="mbc-box"><h4>🎯 Theo mức độ ưu tiên <small>tổng quan toàn bộ khoảng đã chọn</small></h4>' + bangMuc(d.tong, 'Phân loại') +
         '<div class="mbc-ghichu">SLA tính theo ngưỡng xử lý trong Cài đặt (Khẩn cấp ' + gioSla(d.sla[1]) + ', Cao ' + gioSla(d.sla[2]) + ', Trung bình ' + gioSla(d.sla[3]) + ', Thấp ' + gioSla(d.sla[4]) + '). Ticket đã xong: đúng SLA nếu xong trong ngưỡng. Ticket còn mở đã quá ngưỡng tính là vi phạm. Ticket từng bị trả về làm rõ tính từ lúc chi nhánh gửi lại.</div></div>' +
-      '<div class="mbc-box"><h4>🧩 Theo nhóm lỗi <small>tỷ trọng = số ticket của nhóm / tổng</small></h4>' + (top ? '<div class="mbc-top"><b>Top 3 nổi trội:</b>' + top + '</div>' : '') + '<div class="mbc-nhom">' + nhomHtml + '</div></div>' +
+      '<div class="mbc-box"><h4>🧩 Theo nhóm lỗi <small>tỷ trọng = số ticket của nhóm / tổng</small></h4>' + (top ? '<div class="mbc-top"><b>Top 3 nổi trội:</b>' + top + '</div>' : '') + '<div class="mbc-nhom">' + nhomHtml + '</div></div>' + chonMucHtml(d) +
       '<div class="mbc-box"><h4>📅 Theo tháng <small>theo ngày báo</small></h4><div class="mbc-cot">' + thangHtml + '</div><div class="mbc-chu"><span><i style="background:var(--ok)"></i>Đã đóng</span><span><i style="background:var(--acc)"></i>Còn tồn đọng</span></div></div>' +
       '<div class="mbc-box"><h4>🏢 Theo chi nhánh <small>bấm vào chi nhánh để xem chi tiết từng mức độ</small></h4>' + cnHtml + '</div>';
+  }
+  /** % chi nhánh chọn đúng mức độ (10/12/2026): ticket đã tiếp nhận có mức người báo chọn — đúng nếu người tiếp nhận giữ nguyên. */
+  function chonMucHtml(d) {
+    const c = d.chonMuc;
+    if (!c) return '';   // Worker cũ chưa có số này
+    if (!c.tong) return '<div class="mbc-box"><h4>🎯 Chi nhánh chọn đúng mức độ <small>tính từ ticket báo theo mẫu mới, đã tiếp nhận</small></h4><div class="mbc-trong">Chưa có ticket nào báo theo mẫu mới được tiếp nhận trong khoảng này.</div></div>';
+    const ds = d.chiNhanh.filter(x => x.chonMuc && x.chonMuc.tong).sort((a, b) => (a.chonMuc.tyLe - b.chonMuc.tyLe) || (b.chonMuc.tong - a.chonMuc.tong));
+    return '<div class="mbc-box"><h4>🎯 Chi nhánh chọn đúng mức độ <small>đúng = người tiếp nhận giữ nguyên mức chi nhánh chọn</small></h4>' +
+      '<div class="mbc-top"><b>' + pct(c.tyLe) + ' đúng</b><span>' + so(c.dung) + '/' + so(c.tong) + ' ticket</span><span>⬆️ chọn cao hơn: ' + so(c.caoHon) + '</span><span>⬇️ chọn thấp hơn: ' + so(c.thapHon) + '</span></div>' +
+      (ds.length ? '<div class="mbc-cuon"><table class="mbc-bang"><thead><tr><th>Chi nhánh</th><th>Đã tiếp nhận</th><th>Chọn đúng</th><th>Chọn cao hơn</th><th>Chọn thấp hơn</th><th>% đúng</th></tr></thead><tbody>' +
+        ds.map(x => { const k = x.chonMuc; return '<tr><td>' + esc(x.ten) + '</td><td>' + so(k.tong) + '</td><td>' + so(k.dung) + '</td><td>' + so(k.caoHon) + '</td><td>' + so(k.thapHon) + '</td><td><span class="mbc-pc ' + lopPct(k.tyLe) + '">' + pct(k.tyLe) + '</span></td></tr>'; }).join('') +
+        '</tbody></table></div>' : '') + '</div>';
   }
   const gioSla = ph => !ph ? 'không SLA' : (ph % 1440 === 0 ? ph / 1440 + ' ngày' : ph % 60 === 0 ? ph / 60 + ' giờ' : ph + ' phút');
 
@@ -217,7 +231,7 @@
       const tron = (r, c1, c2, v, st) => { for (let c = c1; c <= c2; c++) dat(r, c, c === c1 ? v : '', st); if (c2 > c1) merges.push({ s: { r, c: c1 }, e: { r, c: c2 } }); };
       const bang = { font: { bold: true, sz: 20, color: { rgb: VANG } }, fill: { fgColor: { rgb: TIM } }, alignment: { horizontal: 'left', vertical: 'center', indent: 1 } };
       tron(0, 0, NC - 1, '🎤 BOOM MUSIC BOX — BÁO CÁO SỰ CỐ BẢO TRÌ', bang); hangCao[0] = 36;
-      tron(1, 0, NC - 1, 'Thời gian: ' + khoang + (d.khoang.theo === 'dong' ? ' (theo ngày đóng)' : ' (theo ngày báo)') + '  ·  ' + cnTen, { font: { sz: 11, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
+      tron(1, 0, NC - 1, 'Thời gian: ' + khoang + (d.khoang.theo === 'dong' ? ' (theo ngày đóng)' : ' (theo ngày báo)') + '  ·  ' + cnTen + (d.nhomLoc && typeof tenNhomLoi === 'function' ? '  ·  Nhóm lỗi: ' + tenNhomLoi(d.nhomLoc) : ''), { font: { sz: 11, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
       tron(2, 0, NC - 1, 'Xuất lúc ' + d.taoLuc.replace('T', ' ').slice(0, 16) + ' · số liệu từ hệ thống bảo trì BMB', { font: { sz: 9, italic: true, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
       // KPI tiles (5 ô, mỗi ô 2 cột, cột K để trống làm lề)
       const t = d.tong.all, mauNen = v => v == null ? 'EEEEEE' : v >= 0.85 ? 'D5F5E3' : v >= 0.6 ? 'FCF3CF' : 'FADBD8';
@@ -299,7 +313,7 @@
       ds.forEach((x, i) => {
         const rr = i + 1, nen = { fgColor: { rgb: i % 2 ? 'F3EAFB' : 'FFFFFF' } };
         const cs = (wrap, hn) => ({ font: { sz: 10, color: { rgb: '2B1400' } }, fill: nen, alignment: { vertical: 'top', wrapText: wrap, horizontal: hn || 'left' }, border: vien('E4D9F0') });
-        const v = [i + 1, x.ma, dmy(x.taoLuc.slice(0, 10)), x.chiNhanh, x.nhom, x.loai, x.phong || '—', x.moTa || '—', MUC.find(m => m[0] === x.mucDo)[1], x.trangThai, x.dongLuc ? dmy(x.dongLuc.slice(0, 10)) : '', x.sla === 'dung' ? 'Đúng SLA' : x.sla === 'vp' ? 'Vi phạm' : ''];
+        const v = [i + 1, x.ma, dmy(x.taoLuc.slice(0, 10)), x.chiNhanh, x.nhom, x.loai || '—', x.phong || '—', x.moTa || '—', MUC.find(m => m[0] === x.mucDo)[1], x.trangThai, x.dongLuc ? dmy(x.dongLuc.slice(0, 10)) : '', x.sla === 'dung' ? 'Đúng SLA' : x.sla === 'vp' ? 'Vi phạm' : ''];
         v.forEach((val, c) => { w3[XL.utils.encode_cell({ r: rr, c })] = { t: typeof val === 'number' ? 'n' : 's', v: val, s: cs(c === 7 || c === 5 || c === 6, (c === 0 || c === 8 || c === 11) ? 'center' : 'left') }; });
         w3[XL.utils.encode_cell({ r: rr, c: 8 })].s = { font: { bold: true, sz: 10, color: { rgb: CHU_MUC[x.mucDo] } }, fill: { fgColor: { rgb: NEN_MUC[x.mucDo] } }, alignment: { horizontal: 'center', vertical: 'top' }, border: vien('E4D9F0') };
         if (x.sla) w3[XL.utils.encode_cell({ r: rr, c: 11 })].s = { font: { bold: true, sz: 10, color: { rgb: x.sla === 'dung' ? '1E8449' : 'C0392B' } }, fill: { fgColor: { rgb: x.sla === 'dung' ? 'D5F5E3' : 'FADBD8' } }, alignment: { horizontal: 'center', vertical: 'top' }, border: vien('E4D9F0') };

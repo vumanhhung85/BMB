@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.08-4">
+<meta name="bmb-phien-ban" content="2026.12.10-1">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -1675,7 +1675,7 @@ async function loadLoaiSuCo(){
     if(!j.ok) return;
     LOAI_SUCO_LIST = j.data;
     LOAI_LOI = {};
-    LOAI_SUCO_LIST.forEach(l => LOAI_LOI[l.ma] = { ten:l.ten, mucDo:l.mucDo, loaiKT:l.loaiKT });
+    LOAI_SUCO_LIST.forEach(l => LOAI_LOI[l.ma] = { ten:l.ten, mucDo:l.mucDo, loaiKT:l.loaiKT, nhom:l.nhom });
   }catch(e){}
 }
 
@@ -2156,7 +2156,7 @@ function drawTongQuan(){
   $('tqDemCanLam').textContent = viec.length;
   const HIEN = window.matchMedia('(max-width:767px)').matches ? 5 : 8;   // điện thoại: ít dòng hơn cho đỡ dài
   $('tqCanLam').innerHTML = viec.length ? viec.slice(0,HIEN).map(v=>{
-    const t = v.t, loai = (LOAI_LOI[t.loaiLoi]||{ten:'Khác'}).ten;
+    const t = v.t, loai = chuLoiSC(t);
     return '<div class="q-row" data-p="'+t.mucDo+'" onclick="xemLichSu(\''+esc(t.maSuCo)+'\')" title="Bấm để xem lịch sử & trao đổi">'+
       '<div class="t"><b>'+esc(t.chinhanhTen)+(t.phong?' · '+esc(t.phong):'')+' — '+esc(loai)+'</b>'+
       '<span><span class="why '+v.cls+'">'+esc(v.why)+'</span> · '+esc(t.maSuCo)+' · báo '+(fmtKhoangCach(t.taoLuc, isoGioVNHienTai()) ? 'cách đây '+fmtKhoangCach(t.taoLuc, isoGioVNHienTai()) : 'vừa xong')+'</span></div>'+
@@ -2648,7 +2648,7 @@ async function khoiDongDuLieu(){
     if(j.loaiSuCo){
       LOAI_SUCO_LIST = j.loaiSuCo;
       LOAI_LOI = {};
-      LOAI_SUCO_LIST.forEach(l => LOAI_LOI[l.ma] = { ten:l.ten, mucDo:l.mucDo, loaiKT:l.loaiKT });
+      LOAI_SUCO_LIST.forEach(l => LOAI_LOI[l.ma] = { ten:l.ten, mucDo:l.mucDo, loaiKT:l.loaiKT, nhom:l.nhom });
     }
     if(j.kythuat) KYTHUAT = j.kythuat;
     if(j.bookings){ DATA = j.bookings; DON_VER = j.donVer || ''; xuLyDonSauKhiTai(); }
@@ -4429,6 +4429,18 @@ function drawLoaiSuCoList(){
 /** 8 nhóm lỗi của báo cáo BMB (08/12/2026) — khớp NHOM_LOI ở Worker. */
 const NHOM_LOI = [['dien','Điện & Chiếu sáng'],['mang','Mạng'],['amthanh','Âm thanh'],['dieuhoa','Điều hoà (HVAC)'],['nuoc','Cấp thoát nước & Ngập dột'],['antoan','An toàn, Cửa & Khoá'],['noithat','Nội thất, Xây dựng'],['khac','Thiết bị phòng - Khác']];
 const tenNhomLoi = ma => (NHOM_LOI.find(x=>x[0]===ma)||[,''])[1];
+/** Nhóm lỗi của 1 ticket (10/12/2026): cột nhomLoi do máy chủ trả; Worker cũ chưa có cột thì suy từ loại.
+ *  rong = true: không đoán 'khac' khi không suy được (form sửa để người báo tự chọn lại). */
+function nhomCuaSC(t, rong){
+  if(t.nhomLoi && NHOM_LOI.some(x=>x[0]===t.nhomLoi)) return t.nhomLoi;
+  const l = LOAI_LOI[t.loaiLoi];
+  return (l && l.nhom) || (rong ? '' : 'khac');
+}
+/** Chữ hiển thị lỗi của ticket: "Nhóm · Loại" (không chọn loại thì chỉ có nhóm). */
+function chuLoiSC(t){
+  const l = t.loaiLoi ? LOAI_LOI[t.loaiLoi] : null;
+  return tenNhomLoi(nhomCuaSC(t)) + (t.loaiLoi ? ' · ' + (l ? l.ten : 'Khác') : '');
+}
 function veOChonNhomLoi(chon){ $('lscNhom').innerHTML = NHOM_LOI.map(x=>'<option value="'+x[0]+'"'+(x[0]===(chon||'khac')?' selected':'')+'>'+esc(x[1])+'</option>').join(''); }
 let lscMucDoChon = 3, lscMaCu = '';
 function renderLscMucDoPick(){
