@@ -836,4 +836,6 @@ kb('Báo cáo lọc nhiều mục: nhiều chi nhánh / nhóm / mức cùng lúc
   bang((await m.goi('suco_baocao', { chinhanhIds: ['CN01', 'CN02'] }, m.tk.ql01)).error, 'FORBIDDEN');
 });
 
+await import('./kb-thanh-toan.mjs');   // Thanh toán nội bộ (14/12/2026)
+
 await chayTatCa();

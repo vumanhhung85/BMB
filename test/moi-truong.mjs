@@ -121,11 +121,13 @@ export function bang(a, b, moTa) { if (a !== b) throw new Error((moTa || 'khác 
 export async function chayTatCa() {
   let dat = 0;
   const loi = [];
-  for (const { ten, fn } of KQ) {
+  // CHI_CHAY="chuỗi" → chỉ chạy kịch bản có tên chứa chuỗi đó (sửa lỗi nhanh; trước khi giao vẫn chạy đủ)
+  const ds = process.env.CHI_CHAY ? KQ.filter(k => k.ten.includes(process.env.CHI_CHAY)) : KQ;
+  for (const { ten, fn } of ds) {
     try { await fn(); dat++; console.log('  ✅ ' + ten); }
     catch (e) { loi.push(ten); console.log('  ❌ ' + ten + '\n     → ' + (e && e.message || e)); }
   }
-  console.log('\n' + dat + '/' + KQ.length + ' kịch bản đạt' + (loi.length ? ' — HỎNG: ' + loi.join(' | ') : ''));
+  console.log('\n' + dat + '/' + ds.length + ' kịch bản đạt' + (loi.length ? ' — HỎNG: ' + loi.join(' | ') : ''));
   process.exitCode = loi.length ? 1 : 0;
   return loi.length === 0;
 }

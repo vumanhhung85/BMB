@@ -17,6 +17,7 @@ nằm trong `.gitignore`, vẫn dùng được khi chưa có kho riêng).
 node --no-warnings test/kich-ban.mjs      # các kịch bản nghiệp vụ (D1 giả, R2 giả, chặn mọi gọi Telegram)
 node --no-warnings test/kiem-action.mjs   # đối chiếu action admin.html/index.html gọi ↔ action Worker có
 node test/giao-dien.mjs                   # chạy admin.html thật trong Chromium (Playwright), chụp ảnh màn hình
+CHI_CHAY="Thanh toán" node test/giao-dien.mjs   # chỉ chạy kịch bản có tên chứa chuỗi này (sửa lỗi nhanh; trước khi giao vẫn chạy đủ)
 ```
 
 - `kich-ban.mjs` phải xanh hết rồi mới giao file. Thoát mã 1 nếu có kịch bản hỏng.

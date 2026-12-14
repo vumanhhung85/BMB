@@ -20,8 +20,8 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  var NHOM_TEN = { DANHGIA: 'Đánh giá khách hàng', BAOTRI: 'Bảo trì · Sự cố', DATPHONG: 'Đặt phòng', NHANSU: 'Nhân sự', KETOAN: 'Kế toán' };
-  var NHOM_ICO = { DANHGIA: '⭐', BAOTRI: '🛠', DATPHONG: '📅', NHANSU: '👥', KETOAN: '🧾' };
+  var NHOM_TEN = { DANHGIA: 'Đánh giá khách hàng', BAOTRI: 'Bảo trì · Sự cố', DATPHONG: 'Đặt phòng', NHANSU: 'Nhân sự', KETOAN: 'Kế toán', THANHTOAN: 'Thanh toán nội bộ' };
+  var NHOM_ICO = { DANHGIA: '⭐', BAOTRI: '🛠', DATPHONG: '📅', NHANSU: '👥', KETOAN: '🧾', THANHTOAN: '💳' };
   /* Quyền phụ thuộc: có quyền bên trái thì phải có quyền bên phải (ở phạm vi bằng hoặc rộng hơn) mới dùng được */
   var CAN = {
     'DANHGIA.XULY': 'DANHGIA.XEM', 'DANHGIA.XEM_SDT': 'DANHGIA.XEM', 'DANHGIA.XUAT': 'DANHGIA.XEM',
@@ -31,14 +31,22 @@
     'BAOTRI.DIEUPHOI': 'BAOTRI.XEM', 'BAOTRI.DONG': 'BAOTRI.XEM',
     'DATPHONG.DUYET': 'DATPHONG.XEM'
   };
-  var NHAY_CAM = { 'DANHGIA.XEM_SDT': 1, 'DANHGIA.XUAT': 1, 'DATPHONG.XEM': 1 };   // dữ liệu cá nhân của khách (SĐT, tên)
+  var NHAY_CAM = { 'DANHGIA.XEM_SDT': 1, 'DANHGIA.XUAT': 1, 'DATPHONG.XEM': 1, 'THANHTOAN.XEM_STK': 1 };   // dữ liệu cá nhân (SĐT, tên khách, số tài khoản)   // dữ liệu cá nhân của khách (SĐT, tên)
   var MAU = [
     { ten: 'Chỉ xem báo cáo', mo: 'Đánh giá: xem số liệu và phiếu, không gọi được khách', q: ['DANHGIA.XEM'] },
     { ten: 'Xử lý khiếu nại', mo: 'Đánh giá: xem, xem số điện thoại, ghi nhận xử lý', q: ['DANHGIA.XEM', 'DANHGIA.XEM_SDT', 'DANHGIA.XULY'] },
     { ten: 'Toàn quyền nghiệp vụ', mo: 'Đánh giá: như giám sát chất lượng (có xuất Excel, xem mã QR)', q: ['DANHGIA.XEM', 'DANHGIA.XULY', 'DANHGIA.XEM_SDT', 'DANHGIA.XUAT', 'DANHGIA.QR_XEM'] },
     { ten: 'Quản lý vùng', mo: 'Như quản lý chi nhánh: xem, báo, xác nhận sự cố; xem + duyệt đơn', q: ['BAOTRI.XEM', 'BAOTRI.BAO', 'BAOTRI.XACNHAN', 'DATPHONG.XEM', 'DATPHONG.DUYET'] },
     { ten: 'Điều phối bảo trì', mo: 'Tiếp nhận, phân công kỹ thuật, đóng phiếu', q: ['BAOTRI.XEM', 'BAOTRI.TIEPNHAN', 'BAOTRI.DIEUPHOI', 'BAOTRI.DONG'] },
-    { ten: 'Chỉ theo dõi sự cố', mo: 'Xem phiếu và lịch sử xử lý, không thao tác', q: ['BAOTRI.XEM'] }
+    { ten: 'Chỉ theo dõi sự cố', mo: 'Xem phiếu và lịch sử xử lý, không thao tác', q: ['BAOTRI.XEM'] },
+    // Thanh toán nội bộ (14/12/2026) — chọn phạm vi chi nhánh cho người lập / trưởng Vận hành; kế toán thường để Toàn chuỗi
+    { ten: 'Lập đề nghị thanh toán', mo: 'Thanh toán: quản lý cửa hàng lập phiếu hoàn tiền / trả NCC', q: ['THANHTOAN.TAO'] },
+    { ten: 'Trưởng Vận hành', mo: 'Thanh toán: duyệt nhu cầu cho các cửa hàng mình phụ trách', q: ['THANHTOAN.NHU_CAU'] },
+    { ten: 'Kế toán thu chi', mo: 'Thanh toán: kiểm dòng dịch vụ; xem số tài khoản (BMB câu 13)', q: ['THANHTOAN.KT_THUCHI', 'THANHTOAN.XEM_STK'] },
+    { ten: 'Kế toán lưu kho', mo: 'Thanh toán: kiểm dòng hàng nhập kho, ghi số phiếu nhập', q: ['THANHTOAN.KT_KHO'] },
+    { ten: 'Kế toán trưởng', mo: 'Thanh toán: duyệt, trả về, huỷ; danh mục NCC; xem số tài khoản', q: ['THANHTOAN.DUYET', 'THANHTOAN.DANHMUC', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] },
+    { ten: 'Kế toán thanh toán', mo: 'Thanh toán: chi tiền, ghi UNC, xuất file nhập MIS', q: ['THANHTOAN.CHI', 'THANHTOAN.XEM_STK'] },
+    { ten: 'Tổng Giám đốc (thanh toán)', mo: 'Thanh toán: duyệt phiếu trên 20 triệu và nhu cầu lớn; xem số tài khoản, báo cáo', q: ['THANHTOAN.DUYET_CAO', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] }
   ];
   var LOI = {
     FORBIDDEN: 'Chỉ tài khoản quản trị mới được phân quyền.', KHONG_TU_CAP: 'Không thể tự cấp quyền cho chính mình. Hãy nhờ một quản trị khác.',
