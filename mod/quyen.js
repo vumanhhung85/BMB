@@ -43,7 +43,8 @@
     { ten: 'Lập đề nghị thanh toán', mo: 'Thanh toán: quản lý cửa hàng lập phiếu hoàn tiền / trả NCC', q: ['THANHTOAN.TAO'] },
     { ten: 'Trưởng Vận hành', mo: 'Thanh toán: duyệt nhu cầu cho các cửa hàng mình phụ trách', q: ['THANHTOAN.NHU_CAU'] },
     { ten: 'Kế toán thu chi', mo: 'Thanh toán: kiểm dòng dịch vụ; xem số tài khoản (BMB câu 13)', q: ['THANHTOAN.KT_THUCHI', 'THANHTOAN.XEM_STK'] },
-    { ten: 'Kế toán lưu kho', mo: 'Thanh toán: kiểm dòng hàng nhập kho, ghi số phiếu nhập', q: ['THANHTOAN.KT_KHO'] },
+    { ten: 'Mua hàng (mua tập trung)', mo: 'Thanh toán: lập phiếu mua tập trung của văn phòng, giao kho tổng / nhiều chi nhánh (phạm vi toàn chuỗi)', q: ['THANHTOAN.TAO_MUA'] },
+    { ten: 'Kế toán lưu kho', mo: 'Thanh toán: đính phiếu nhập + ghi số phiếu nhập, kiểm dòng hàng nhập kho (trước Trưởng Vận hành)', q: ['THANHTOAN.KT_KHO'] },
     { ten: 'Kế toán trưởng', mo: 'Thanh toán: duyệt, trả về, huỷ; danh mục NCC; xem số tài khoản', q: ['THANHTOAN.DUYET', 'THANHTOAN.DANHMUC', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] },
     { ten: 'Kế toán thanh toán', mo: 'Thanh toán: chi tiền, ghi UNC, xuất file nhập MIS', q: ['THANHTOAN.CHI', 'THANHTOAN.XEM_STK'] },
     { ten: 'Tổng Giám đốc (thanh toán)', mo: 'Thanh toán: duyệt phiếu trên 20 triệu và nhu cầu lớn; xem số tài khoản, báo cáo', q: ['THANHTOAN.DUYET_CAO', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] }
