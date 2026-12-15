@@ -1083,7 +1083,8 @@ kb('Lọc nhiều mục (ô thả xuống có tick) + Kanban chọn nhiều th�
 const TT_VAI = {
   vh1: [['THANHTOAN.NHU_CAU', 'CN01']], ktkho: [['THANHTOAN.KT_KHO', 'TATCA']], ktthuchi: [['THANHTOAN.KT_THUCHI', 'TATCA']],
   ktt: [['THANHTOAN.DUYET', 'TATCA'], ['THANHTOAN.DANHMUC', 'TATCA'], ['THANHTOAN.XEM_STK', 'TATCA']], ktchi: [['THANHTOAN.CHI', 'TATCA'], ['THANHTOAN.XEM_STK', 'TATCA']],
-  muahang: [['THANHTOAN.TAO_MUA', 'TATCA']]
+  muahang: [['THANHTOAN.TAO_MUA', 'TATCA']],
+  ktth: [['THANHTOAN.LAP_LENH', 'TATCA'], ['THANHTOAN.XEM_STK', 'TATCA']], tpkt: [['THANHTOAN.PHAN_QUYEN', 'TATCA']]
 };
 async function ttDuLieu() {
   const m = await taoMoiTruong();
@@ -1126,7 +1127,7 @@ kb('Thanh toán · quản lý lập phiếu 2 dòng (kho + dịch vụ) + chứn
     await trang.click('.mtt-tabs [data-act="lap"]');
     await trang.waitForSelector('.mtt-lop[data-ten="sua"]');
     await trang.fill('[data-f="noiDung"]', 'Chi phí tuần 2 tháng 12');
-    await trang.fill('[data-f="nhanTen"]', 'NGUYEN VAN A'); await trang.fill('[data-f="nhanNganHang"]', 'ACB'); await trang.fill('[data-f="nhanStk"]', '00012345678');
+    await trang.fill('[data-f="nhanTen"]', 'NGUYEN VAN A'); await trang.fill('[data-nh="sua"]', 'ACB'); await trang.fill('[data-f="nhanStk"]', '00012345678');
     await trang.fill('.mtt-sd[data-i="0"] [data-k="noiDung"]', 'Mua 2 bóng đèn LED');
     await trang.click('.mtt-sd[data-i="0"] [data-luong="kho"]');
     await trang.waitForSelector('.mtt-sd[data-i="0"] [data-luong="kho"].on');
@@ -1433,6 +1434,135 @@ kb('Thanh toán · Mua hàng (điện thoại 390px) lập phiếu mua tập tru
     bang(m.sql('SELECT so_phieu_nhap s FROM tt_dong WHERE id=?', dk)[0].s, 'NK-02');
     bang(await tranNgang(trang), 0, 'chi tiết không tràn ngang');
     await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '41-tt-kho-day-lai.png') });
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
+kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / khác NH đúng mẫu, hỏi lại khi lập lần 2; KTT đưa phiếu vào đợt tuần này; trưởng phòng KT uỷ quyền có hạn; ô chọn ngân hàng ra mã', async () => {
+  const m = await ttDuLieu();
+  const tk = {}; for (const u of ['vh1', 'ktkho', 'ktthuchi', 'ktt']) tk[u] = await m.dangNhap(u);
+  const PDFx = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n% pn\n').toString('base64');
+  const toiChi = async ma => {
+    for (let i = 0; i < 6; i++) {
+      const b = m.buocTT(ma);
+      if (b === 'KIEM_KHO') { dung((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', ten: 'pn.pdf', data: PDFx }, tk.ktkho)).ok); for (const d of m.sql(`SELECT id FROM tt_dong WHERE ma_yc=? AND luong='kho'`, ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktkho)).ok); }
+      else if (b === 'NC_VH') dung((await m.goi('tt_duyet', { ma }, tk.vh1)).ok);
+      else if (b === 'KIEM') { for (const d of m.sql(`SELECT id FROM tt_dong WHERE ma_yc=? AND luong<>'kho'`, ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktthuchi)).ok); }
+      else if (b === 'KTT') dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
+    }
+    bang(m.buocTT(ma), 'CHI');
+  };
+  const ma = await m.ttNhanh(); await toiChi(ma);
+  // Phiếu trả NCC ngân hàng khác (VCB, có mã chi nhánh NH)
+  const ql = await m.dangNhap('ql01');
+  const ncc = (await m.goi('tt_ncc_luu', { ten: 'Điện lạnh Phú Hưng', nganHang: 'NH NGOAI THUONG (VCB)', maNh: '211', soTk: '0071000999888', chuTk: 'Trần Phú Hưng' }, tk.ktt)).ma;
+  const t2 = await m.goi('tt_tao', { loai: 'tra_ncc', chiNhanhId: 'CN01' }, ql);
+  dung((await m.goi('tt_sua', { ma: t2.ma, loai: 'tra_ncc', noiDung: 'Thay block máy lạnh P2', dong: [{ noiDung: 'Block máy lạnh', luong: 'dichvu', soTien: 3200000, loaiChungTu: 'phieu_dv', nccMa: ncc }] }, ql)).ok);
+  dung((await m.goi('tt_ct_them', { ma: t2.ma, loai: 'chung_tu', ten: 'hd.pdf', data: PDFx }, ql)).ok);
+  dung((await m.goi('tt_gui', { ma: t2.ma }, ql)).ok); await toiChi(t2.ma);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    const dangXuat = async () => {};
+    const dangNhap = async u => {
+      await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')).catch(() => {}); await dangNhapUI(trang, u);
+      if (u === 'ql01') await trang.click('.tab[data-t="thanhtoan"]');
+      await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
+    };
+    await dangNhap('ktth');
+    await trang.waitForSelector('.mtt-the[data-mo="' + ma + '"] .mtt-toi', { timeout: 8000 });
+    await trang.click('.mtt-the[data-mo="' + ma + '"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="ct"] [data-act="xuatCk1"]');
+    dung(!(await trang.$('.mtt-lop #mttSoUnc')), 'KT tổng hợp không có ô xác nhận chi');
+    dung(await trang.isVisible('.mtt-lop [data-act="traVe"]'), 'KT tổng hợp trả về được');
+    await trang.click('.mtt-lop [data-act="dong"]');
+    await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.selectOption('#mttDot', m.phieuTT(ma).dot_chi);
+    await trang.click('[data-act="chonDot"]');
+    dung(await trang.isChecked('[data-chon="' + t2.ma + '"]'));
+    const tai = [];
+    trang.on('download', d => tai.push(d));
+    await trang.click('[data-act="xuatCk"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="ck"] .mtt-ck-tom', { timeout: 10000 });
+    await trang.waitForTimeout(600);
+    bang(tai.length, 2, 'tải 2 file (ACB + khác ngân hàng)');
+    await trang.screenshot({ path: join(ANH_CHUP, '42-tt-lap-lenh.png') });
+    bang(await tranNgang(trang), 0, 'không tràn ngang 390px');
+    if (process.env.XLSX_BUNDLE) {
+      const XL = createRequire(import.meta.url)(process.env.XLSX_BUNDLE.replace(/xlsx\.bundle\.js$/, '../'));
+      for (const d of tai) {
+        const f = join(ANH_CHUP, d.suggestedFilename()); await d.saveAs(f);
+        dung(/\.xls$/.test(f), 'đuôi .xls như mẫu ACB');
+        const wb = XL.readFile(f), ws = wb.Sheets[wb.SheetNames[0]];
+        dung(/^BOOM THANH TOAN \d\d\/\d\d\/\d{4}$/.test(ws.A1.v), 'dòng tiêu đề');
+        if (/ACB_/.test(f)) {
+          bang(ws.B2.v, 'Tên NV'); bang(ws.B3.v, 'QL TAY HOA'); bang(ws.C3.t, 's', 'STK là chữ'); bang(ws.C3.v, '00012345678', 'giữ số 0 đầu');
+          bang(ws.D3.t, 'n'); bang(ws.D3.v, 1699000); dung(String(ws.E3.v).startsWith('BOOM TAY HOA TT ' + ma), 'nội dung: ' + ws.E3.v);
+        } else {
+          bang(ws.F2.v, 'Mã ngân hàng'); bang(ws.F3.v, 211); bang(ws.G3.v, '0071000999888'); bang(ws.B3.v, 'TRAN PHU HUNG'); bang(ws.E3.v, 3200000);
+        }
+      }
+    } else console.log('     (bỏ qua phần đọc file: chưa đặt XLSX_BUNDLE)');
+    dung(m.phieuTT(ma).lenh_luc && m.phieuTT(t2.ma).lenh_luc, 'đã đánh dấu lập lệnh');
+    await trang.click('.mtt-lop[data-ten="ck"] [data-act="dong"]');
+    // lập lại → hỏi
+    await trang.click('.mtt-the[data-mo="' + ma + '"]');
+    await trang.waitForSelector('.mtt-lop .mtt-lenh');
+    dung(/Đã lập lệnh/.test(await trang.textContent('.mtt-lop .mtt-lenh')), 'chi tiết ghi đã lập lệnh');
+    await trang.click('.mtt-lop [data-act="xuatCk1"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="hoi"]');
+    dung(/2 LẦN/.test(await trang.textContent('.mtt-lop[data-ten="hoi"]')), 'cảnh báo chuyển 2 lần');
+    await trang.click('.mtt-lop[data-ten="hoi"] [data-act="dong"]');
+    bang(tai.length, 2, 'huỷ thì không tải thêm');
+    await trang.click('.mtt-lop[data-ten="ct"] [data-act="dong"]');
+    bang(loiJS.length, 0, 'lỗi JS (KTTH): ' + loiJS.join(' | '));
+    // KTT: đưa phiếu nộp muộn vào đợt tuần này
+    const ma3 = await m.ttNhanh();
+    m.sql('UPDATE tt_yeu_cau SET dot_chi=? WHERE ma=?', '2027-01-07', ma3);
+    await dangXuat(); await dangNhap('ktt');
+    await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.click('.mtt-the[data-mo="' + ma3 + '"]');
+    await trang.waitForSelector('.mtt-lop [data-act="doiDot"]');
+    await trang.waitForTimeout(500); await trang.screenshot({ path: join(ANH_CHUP, '43-tt-dua-vao-dot.png') });
+    await trang.click('.mtt-lop [data-act="doiDot"]');
+    await trang.waitForFunction(() => !document.querySelector('.mtt-lop [data-act="doiDot"]'), null, { timeout: 8000 });
+    dung(m.phieuTT(ma3).dot_chi < '2027-01-07', 'đã đưa về đợt tuần này: ' + m.phieuTT(ma3).dot_chi);
+    await trang.click('.mtt-lop[data-ten="ct"] [data-act="dong"]');
+    // Trưởng phòng KT uỷ quyền
+    await dangXuat(); await dangNhap('tpkt');
+    await trang.click('#mttTabs [data-tab="uq"]');
+    await trang.waitForSelector('#mttUqTk');
+    await trang.selectOption('#mttUqTk', 'ktthuchi');
+    await trang.check('[data-uqq="THANHTOAN.DUYET"]');
+    await trang.fill('#mttUqLy', 'Chị Xuân nghỉ phép');
+    await trang.click('[data-act="uqCap"]');
+    await trang.waitForFunction(() => /Chị Xuân nghỉ phép/.test(document.querySelector('#mttNoi').textContent), null, { timeout: 8000 });
+    const q = m.sql(`SELECT * FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0];
+    dung(q && q.den_luc && q.nguoi_cap === 'tpkt', 'đã uỷ quyền có hạn');
+    await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, '44-tt-uy-quyen.png') });
+    bang(await tranNgang(trang), 0, 'uỷ quyền không tràn 390px');
+    await trang.click(`[data-act="uqThu"][data-id="${q.id}"]`);
+    await trang.click('.mtt-lop[data-ten="hoi"] #mttHoiOk');
+    await trang.waitForTimeout(700);
+    dung(m.sql('SELECT thu_hoi_luc FROM quyen_cap WHERE id=?', q.id)[0].thu_hoi_luc, 'đã thu hồi');
+    // Người lập: ô chọn ngân hàng ra mã ngân hàng
+    await dangXuat(); await dangNhap('ql01');
+    await trang.click('[data-act="lap"]');
+    await trang.waitForSelector('.mtt-lop [data-nh="sua"]');
+    await trang.waitForFunction(() => document.querySelectorAll('#mttNhDl option').length > 50, null, { timeout: 8000 });
+    await trang.fill('.mtt-lop [data-f="nhanTen"]', 'Nguyễn Thị Quản Lý');
+    await trang.fill('.mtt-lop [data-nh="sua"]', 'NH NGOAI THUONG (VCB)'); await trang.dispatchEvent('.mtt-lop [data-nh="sua"]', 'change');
+    dung(!(await trang.isDisabled('.mtt-lop [data-nhcn="sua"]')), 'chọn NH xong thì mở ô chi nhánh');
+    const opt = await trang.evaluate(() => document.querySelector('#mttNhCnDl_sua option').value);
+    await trang.fill('.mtt-lop [data-nhcn="sua"]', opt); await trang.dispatchEvent('.mtt-lop [data-nhcn="sua"]', 'change');
+    dung(/^\d+$/.test(await trang.inputValue('.mtt-lop [data-manh="sua"]')), 'ra mã ngân hàng');
+    await trang.fill('.mtt-lop [data-f="nhanStk"]', '0071000111222');
+    await trang.fill('.mtt-lop [data-k="noiDung"]', 'Mua nước rửa kính'); await trang.fill('.mtt-lop [data-k="soTien"]', '50000');
+    await trang.screenshot({ path: join(ANH_CHUP, '45-tt-chon-ngan-hang.png') });
+    await trang.click('.mtt-lop [data-act="luuNhap"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="ct"]', { timeout: 8000 });
+    const p = m.sql(`SELECT nhan_ngan_hang, nhan_ma_nh FROM tt_yeu_cau WHERE nguoi_tao='ql01' ORDER BY tao_luc DESC LIMIT 1`)[0];
+    bang(p.nhan_ngan_hang, 'NH NGOAI THUONG (VCB)'); dung(/^\d+$/.test(p.nhan_ma_nh), 'lưu mã ngân hàng');
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
