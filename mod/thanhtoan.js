@@ -11,6 +11,7 @@
   'use strict';
   let KIEM_LAI = new Set();
   let C = null, K = null, DM = null, DS = [], TAB = 'cho', DANG_TAI = false, LOP = [], CT = null, SUA = null, CHON = new Set(), NHIP = 0;
+  let VIEW = (function () { try { return localStorage.getItem('bmb_tt_view') === 'ds' ? 'ds' : 'kb'; } catch (e) { return 'kb'; } })();
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tien = n => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -26,6 +27,8 @@
   const mocTxt = s => s ? s.slice(11, 16) + ' ' + dotTxt(s, true) : '';
   const tuLuc = s => { if (!s) return ''; const ph = Math.round((Date.now() - new Date(s)) / 60000); return ph < 60 ? ph + ' phút' : ph < 1440 ? Math.round(ph / 60) + ' giờ' : Math.round(ph / 1440) + ' ngày'; };
   const coQ = k => !!(DM && DM.quyen && DM.quyen[k]);
+  let MO_LAN_DAU = true;
+  const coThayNhieu = () => ['XEM', 'NC', 'NC_QC', 'KT_THUCHI', 'KT_KHO', 'KTT', 'TGD', 'CHI', 'LAP_LENH', 'BC'].some(coQ);   // quyền thấy phiếu của người khác
   const coLap = () => coQ('TAO') || coQ('MUA');   // lập phiếu chi nhánh hoặc phiếu mua tập trung (BMB 15/12)
   const toanChuoi = k => !!(DM && DM.quyen && DM.quyen[k] === 'TATCA');
   const tenCN = id => { const c = (C.chiNhanh() || []).find(x => x.id === id); return c ? c.ten : id; };
@@ -47,7 +50,7 @@
     CAN_QUYEN_STK: 'File chuyển khoản có số tài khoản: cần quyền xem số tài khoản.', PHIEU_GAP: 'Phiếu chi gấp không xếp đợt.',
     DA_TRONG_DOT: 'Phiếu đã ở đợt chi tuần này.', CAN_NGAY_HET_HAN: 'Chọn ngày hết hạn (hoặc chọn Cố định).',
     NGAY_HET_HAN_KHONG_HOP_LE: 'Ngày hết hạn phải sau hôm nay và không quá {maxNgay} ngày.', QUYEN_KHONG_HOP_LE: 'Chọn quyền Thanh toán cần uỷ quyền.',
-    KHONG_TU_CAP: 'Không tự cấp quyền cho chính mình.', KHONG_CO_TAI_KHOAN: 'Chọn người được cấp quyền.', DA_CO_QUYEN_NAY: 'Người này đã có các quyền đó (đến ngày bằng hoặc sau hơn).',
+    KHONG_TU_CAP: 'Không tự cấp quyền cho chính mình.', KHONG_CO_TAI_KHOAN: 'Chọn người được cấp quyền.', KHONG_THAY_DOI: 'Chưa có thay đổi nào so với quyền hiện tại.', DA_CO_QUYEN_NAY: 'Người này đã có các quyền đó (đến ngày bằng hoặc sau hơn).',
     LECH_CHUNG_TU: 'Dòng {dong}: số tiền lệch chứng từ từ {lamTron}đ trở lên.', BAD_TIEN: 'Dòng {dong}: số tiền không hợp lệ.',
     CAN_NOI_DUNG: 'Dòng {dong}: nhập nội dung.', CAN_NCC: 'Dòng {dong}: phiếu trả nhà cung cấp phải chọn nhà cung cấp.',
     NCC_KHONG_CO: 'Dòng {dong}: nhà cung cấp đã ngừng dùng.', QUA_NHIEU_DONG: 'Tối đa 60 dòng / phiếu.',
@@ -112,6 +115,24 @@
 .mtt-gap-o{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1.5px dashed #DC2626;cursor:pointer;font-weight:700;color:#DC2626;grid-column:1/-1}
 .mtt-gap-o input{width:20px;height:20px;accent-color:#DC2626}
 @media (prefers-reduced-motion: reduce){.mtt-dot,.mtt-gap{animation:none}}
+.mtt-kb{display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x proximity}
+.mtt-kbc{flex:0 0 272px;scroll-snap-align:start;background:color-mix(in srgb,var(--mau) 7%,var(--surface));border:1.5px solid color-mix(in srgb,var(--mau) 30%,var(--line));border-top:5px solid var(--mau);border-radius:16px;padding:0 10px 10px;animation:mttLen .3s both}
+.mtt-kbc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 2px 8px;font-weight:800;font-size:13.5px}
+.mtt-kbc>summary::-webkit-details-marker{display:none}
+.mtt-kbc>summary .sl{margin-left:auto;background:var(--mau);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px}
+.mtt-kbc>summary .tg{flex-basis:100%;font-size:12px;font-weight:700;color:var(--mau)}
+.mtt-kbt{position:relative;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--mau);border-radius:12px;padding:9px 10px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .15s,box-shadow .15s}
+.mtt-kbt:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.mtt-kbt .ma{font-weight:800;font-size:12.5px}
+.mtt-kbt .nd{font-size:13px;margin:3px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mtt-kbt .h1{font-size:11.5px;color:var(--muted)}
+.mtt-kbt .tien{font-weight:800;font-size:14px;margin-top:4px}
+.mtt-kbt .mtt-chon{position:absolute;right:8px;top:8px}
+.mtt-kbn{font-size:12px;color:var(--muted);text-align:center;padding:6px}
+.mtt-view{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.mtt-view button{border:0;background:var(--surface);padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted)}
+.mtt-view button.on{background:var(--pri);color:#fff}
+@media(max-width:700px){.mtt-kb{flex-direction:column;overflow:visible}.mtt-kbc{flex:none;width:100%}}
 .mtt-chon{width:22px;height:22px;accent-color:var(--pri);align-self:center;flex:none}
 .mtt-cham{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .mtt-cham span{height:6px;width:26px;border-radius:9px;background:var(--line)}
@@ -240,6 +261,47 @@
       ['cho', qh, 'Quá hạn ở bước của tôi', qh > 0]
     ].map(k => `<button type="button" data-tab="${k[0] === 'bosung' ? 'cua' : k[0]}" class="${k[3] ? 'nong' : ''}"><b>${k[1]}</b><small>${k[2]}</small></button>`).join('');
   }
+  /** Kanban: cột theo bước của quy trình (không kéo thả — phiếu phải đi đúng bước, đúng người). */
+  const KB_COT = [
+    ['nhap', 'Nháp', '#8C7BA6', p => p.trangThai === 'nhap'],
+    ['bosung', 'Cần bổ sung', '#E8892B', p => p.trangThai === 'can_bo_sung'],
+    ['KIEM_KHO', 'Kho kiểm', '#0E7490', p => p.buocHienTai === 'KIEM_KHO'],
+    ['NC', 'Duyệt nhu cầu', '#7C3AED', p => /^NC_/.test(p.buocHienTai || '')],
+    ['KIEM', 'KT kiểm dịch vụ', '#2563EB', p => p.buocHienTai === 'KIEM'],
+    ['KTT', 'Kế toán trưởng', '#C026D3', p => p.buocHienTai === 'KTT'],
+    ['TGD', 'Tổng Giám đốc', '#BE123C', p => p.buocHienTai === 'TGD'],
+    ['CHI', 'Lập lệnh và chi tiền', '#0EA5A4', p => p.buocHienTai === 'CHI'],
+    ['da_dong', 'Đã chi', '#15803D', p => p.trangThai === 'da_dong'],
+    ['da_huy', 'Đã huỷ', '#DC3B40', p => p.trangThai === 'da_huy']
+  ];
+  function kanbanHtml(ds, hienHuy, xuatDuoc) {
+    const mobile = window.matchMedia && window.matchMedia('(max-width:700px)').matches;
+    const cot = KB_COT.filter(c => c[0] !== 'da_huy' || hienHuy).map(c => {
+      let ps = ds.filter(c[3]);
+      if (c[0] === 'da_dong') ps.sort((a, b) => String(b.buocLuc || b.ma).localeCompare(String(a.buocLuc || a.ma)));
+      else ps.sort((a, b) => (b.gap - a.gap) || (b.quaHan - a.quaHan) || String(a.buocLuc || '').localeCompare(String(b.buocLuc || '')));
+      return { k: c[0], ten: c[1], mau: c[2], ps };
+    }).filter(c => c.ps.length || ['bosung', 'KIEM_KHO', 'NC', 'KIEM', 'KTT', 'CHI'].includes(c.k) && ds.length);
+    if (!ds.length) return '<div class="mtt-trong"><div class="big">🗂</div>Chưa có phiếu nào.</div>';
+    return '<div class="mtt-kb">' + cot.map((c, i) => {
+      const hien = c.ps.slice(0, c.k === 'da_dong' || c.k === 'da_huy' ? 15 : 60), tong = c.ps.reduce((a, p) => a + (p.tongTien || 0), 0);
+      const qh = c.ps.filter(p => p.quaHan).length;
+      return `<details class="mtt-kbc" style="--mau:${c.mau};animation-delay:${Math.min(i, 10) * 30}ms" ${mobile && (c.k === 'da_dong' || !c.ps.length) ? '' : 'open'}>
+        <summary>${esc(c.ten)}<span class="sl">${c.ps.length}</span><span class="tg">${tien(tong)}${qh ? ' · ⏰ ' + qh + ' quá hạn' : ''}</span></summary>
+        ${hien.map(p => {
+          const m = TT_MAU[p.trangThai] || TT_MAU.nhap;
+          return `<div class="mtt-kbt" data-mo="${esc(p.ma)}" style="--mau:${p.quaHan ? '#DC3B40' : c.mau}">
+            ${xuatDuoc(p) ? `<input type="checkbox" class="mtt-chon" data-chon="${esc(p.ma)}" ${CHON.has(p.ma) ? 'checked' : ''} aria-label="Chọn để xuất UNC">` : ''}
+            <div><span class="ma">${esc(p.ma)}</span> ${p.gap ? '<span class="mtt-pill mtt-gap">⚡ GẤP</span>' : ''}${p.toiLam ? '<span class="mtt-pill mtt-toi">👉 Tới lượt bạn</span>' : ''}${p.quaHan ? '<span class="mtt-pill mtt-qh">⏰ Quá hạn</span>' : ''}</div>
+            <div class="nd">${esc(p.noiDung || (DM.loai[p.loai] || ''))}</div>
+            <div class="h1">🏠 ${esc(p.chiNhanhTen)} · 👤 ${esc(p.tenNguoiTao)}</div>
+            <div class="h1">${p.buocHienTai ? '⏱ ở bước này ' + esc(tuLuc(p.buocLuc)) + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : esc(m[2] + ' ' + m[1])}${p.dotChi && p.trangThai !== 'da_huy' ? ' · 📅 ' + dotTxt(p.dotChi) : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? ' · 🏦 Đã lập lệnh' : ''}</div>
+            <div class="tien">${tien(p.tongTien)}</div></div>`;
+        }).join('') || '<div class="mtt-kbn">Không có phiếu</div>'}
+        ${c.ps.length > hien.length ? `<div class="mtt-kbn">+ ${c.ps.length - hien.length} phiếu cũ hơn (xem ở chế độ Danh sách)</div>` : ''}
+      </details>`;
+    }).join('') + '</div>';
+  }
   async function taiDS(imLang) {
     if (DANG_TAI) return; DANG_TAI = true;
     try {
@@ -263,6 +325,7 @@
         <select id="mttTT"><option value="">Mọi trạng thái</option>${Object.entries(TT_MAU).map(([k, v]) => `<option value="${k}">${v[2]} ${v[1]}</option>`).join('')}</select>
         <select id="mttCN"></select>
         <select id="mttDot" aria-label="Đợt chi"></select>
+        <span class="mtt-view" id="mttView" style="display:none"><button type="button" data-act="kbView" data-v="kb">🗂 Kanban</button><button type="button" data-act="kbView" data-v="ds">☰ Danh sách</button></span>
         <button type="button" class="btn btn-ghost btn-sm" data-act="taiLai">🔄 Làm mới</button>
       </div><div id="mttDotGoi"></div><div class="mtt-ds" id="mttDs"></div><div id="mttXuat"></div>`;
     }
@@ -282,7 +345,9 @@
       $('mttDotGoi').innerHTML = `<div class="mtt-dot-goi">📅 <b>Đợt chi ${dotTxt(daLoc.dot, true)}</b> · ${trong.length} phiếu · ${tien(tong)} · <b>${choChi.length}</b> phiếu chờ chi
         ${coXuat && choChi.length ? `<button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="chonDot" data-dot="${daLoc.dot}">☑️ Chọn ${choChi.length} phiếu chờ chi để lập lệnh / xuất UNC</button>` : ''}</div>`;
     } else $('mttDotGoi').innerHTML = '';
-    $('mttDs').innerHTML = ds.length ? ds.map((p, i) => {
+    $('mttView').style.display = TAB === 'tat' ? '' : 'none';
+    $('mttView').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === VIEW));
+    $('mttDs').innerHTML = (TAB === 'tat' && VIEW === 'kb') ? kanbanHtml(ds, daLoc.tt === 'da_huy', xuatDuoc) : ds.length ? ds.map((p, i) => {
       const m = TT_MAU[p.trangThai] || TT_MAU.nhap;
       const cham = (p.loTrinh || []).map((c, k) => `<span title="${esc(tenBuoc(c))}" class="${p.trangThai === 'da_dong' || k < p.buoc ? 'xong' : (p.trangThai === 'cho_duyet' && k === p.buoc ? 'nay' : '')}"></span>`).join('');
       return `<div class="mtt-the" style="--mau:${m[0]};animation-delay:${Math.min(i, 12) * 25}ms" data-mo="${esc(p.ma)}">
@@ -863,37 +928,82 @@
     const mai = new Date(Date.now() + 7 * 3600e3 + 7 * 86400e3).toISOString().slice(0, 10), max = new Date(Date.now() + 7 * 3600e3 + UQ.maxNgay * 86400e3).toISOString().slice(0, 10);
     const theo = new Map(); UQ.dangCo.forEach(r => { if (!theo.has(r.taiKhoan)) theo.set(r.taiKhoan, []); theo.get(r.taiKhoan).push(r); });
     noi.innerHTML = `<div class="mtt-box" style="border-color:#7C3AED"><h5>🔑 Phân quyền Thanh toán</h5>
-      <div class="mtt-nho" style="margin-bottom:8px">Cấp hoặc thu quyền Thanh toán cho tài khoản đã có, không cần nhờ admin. Chọn <b>Cố định</b> cho người làm lâu dài, <b>Có hạn</b> khi uỷ quyền người làm thay (tối đa ${UQ.maxNgay} ngày, hết hạn quyền tự mất). Người được cấp nhận tin Telegram. Tạo tài khoản mới vẫn nhờ admin.</div>
+      <div class="mtt-nho" style="margin-bottom:8px">Chọn người và phạm vi: các ô <b>đã tick</b> là quyền người đó đang có. Tick thêm để cấp, bỏ tick để thu hồi, rồi bấm <b>Lưu thay đổi</b>. Chọn <b>Cố định</b> cho người làm lâu dài, <b>Có hạn</b> khi uỷ quyền người làm thay (tối đa ${UQ.maxNgay} ngày). Mọi thay đổi đều lưu lịch sử. Tạo tài khoản mới vẫn nhờ admin.</div>
       <div class="mtt-hai">
         <label class="mtt-truong">Người được cấp *<select id="mttUqTk"><option value="">— Chọn —</option>${UQ.taiKhoan.filter(t => t.username !== UQ.toi).map(t => `<option value="${esc(t.username)}">${esc(t.hoTen)}${t.chiNhanh ? ' · ' + esc(t.chiNhanh) : ''} (${esc(t.username)})</option>`).join('')}</select></label>
         <label class="mtt-truong">Phạm vi<select id="mttUqPv">${UQ.phamVi.map(p => `<option value="${esc(p.id)}">${esc(p.ten)}</option>`).join('')}</select></label>
-        <label class="mtt-truong">Thời hạn<select id="mttUqKieu"><option value="co_dinh">Cố định (làm lâu dài)</option><option value="co_han">Có hạn (uỷ quyền làm thay)</option></select></label>
+        <label class="mtt-truong">Thời hạn (áp cho quyền mới tick)<select id="mttUqKieu"><option value="co_dinh">Cố định (làm lâu dài)</option><option value="co_han">Có hạn (uỷ quyền làm thay)</option></select></label>
         <label class="mtt-truong" id="mttUqDenO" style="display:none">Đến hết ngày *<input id="mttUqDen" type="date" value="${mai}" min="${homNay()}" max="${max}"></label>
-        <label class="mtt-truong">Lý do<input id="mttUqLy" maxlength="200" placeholder="vd: nghỉ phép 3 ngày / chạy thử chi nhánh"></label>
+        <label class="mtt-truong">Lý do<input id="mttUqLy" maxlength="200" placeholder="vd: nghỉ phép 3 ngày / đổi việc"></label>
       </div>
+      <div id="mttUqHienCo" class="mtt-nho" style="margin:4px 0"></div>
       <div class="mtt-uq-q">${Object.entries(UQ.quyenDuocCap).map(([k, v]) => `<label><input type="checkbox" data-uqq="${esc(k)}"><span>${esc(v)}</span></label>`).join('')}</div>
-      <button type="button" class="btn btn-y" data-act="uqCap">🔑 Cấp quyền</button></div>
+      <div id="mttUqDoi" class="mtt-nho" style="margin:0 0 8px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-y" data-act="uqCap">💾 Lưu thay đổi</button>
+      <button type="button" class="btn btn-ghost" data-act="uqXem">🔄 Xem quyền hiện tại</button>
+      <button type="button" class="btn btn-ghost" data-act="uqLs">📜 Lịch sử thay đổi</button></div></div>
+      <div id="mttUqLsBox"></div>
       <div class="mtt-box"><h5>👥 Đang có quyền Thanh toán <span class="mtt-nho">(${theo.size} người)</span></h5>
       ${[...theo.entries()].map(([u, ds], i) => `<div class="mtt-uq-the" style="animation-delay:${Math.min(i, 12) * 25}ms"><div class="gt"><b>${esc(ds[0].hoTen)}</b> <span class="mtt-nho">${esc(u)}</span>
         ${ds.map(r => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="mtt-pill" style="--mau:${r.denLuc ? '#7C3AED' : '#15803D'}">${esc(r.quyenTen)}</span><span class="mtt-nho">${esc(r.phamViTen)}${r.denLuc ? ' · đến ' + dmy(r.denLuc) : ' · cố định'} · cấp bởi ${esc(r.nguoiCap)}${r.lyDo ? ' · ' + esc(r.lyDo) : ''}</span>
           <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="uqThu" data-id="${r.id}" data-ten="${esc(ds[0].hoTen + ': ' + r.quyenTen)}">Thu hồi</button></div>`).join('')}</div></div>`).join('') || '<div class="mtt-nho">Chưa ai có quyền.</div>'}</div>`;
   }
-  document.addEventListener('change', e => { if (e.target && e.target.id === 'mttUqKieu' && $('mttUqDenO')) $('mttUqDenO').style.display = e.target.value === 'co_han' ? '' : 'none'; });
+  /** Tick sẵn các quyền người đang chọn ĐANG CÓ trong phạm vi đang chọn (lấy từ danh sách vừa tải). */
+  function uqTickHienCo() {
+    if (!UQ || !$('mttUqTk')) return;
+    const u = $('mttUqTk').value, pv = $('mttUqPv').value;
+    const cua = UQ.dangCo.filter(r => r.taiKhoan === u);
+    const trong = new Set(cua.filter(r => r.phamVi === (pv === 'TATCA' ? 'TATCA' : 'CN:' + pv)).map(r => r.quyen));
+    document.querySelectorAll('[data-uqq]').forEach(x => { x.checked = trong.has(x.dataset.uqq); });
+    $('mttUqHienCo').innerHTML = !u ? '' : (cua.length
+      ? '<b>Hiện có:</b> ' + cua.map(r => esc(r.quyenTen.split(':')[0]) + ' (' + esc(r.phamViTen) + (r.denLuc ? ', đến ' + dmy(r.denLuc) : '') + ')').join(' · ')
+      : 'Người này chưa có quyền Thanh toán nào.');
+    uqTomTat();
+  }
+  function uqTomTat() {
+    if (!UQ || !$('mttUqDoi') || !$('mttUqTk').value) { if ($('mttUqDoi')) $('mttUqDoi').textContent = ''; return; }
+    const u = $('mttUqTk').value, pv = $('mttUqPv').value, tenPv = pv === 'TATCA' ? 'TATCA' : 'CN:' + pv;
+    const cu = new Set(UQ.dangCo.filter(r => r.taiKhoan === u && r.phamVi === tenPv).map(r => r.quyen));
+    const moi = new Set([...document.querySelectorAll('[data-uqq]:checked')].map(x => x.dataset.uqq));
+    const ten = k => (UQ.quyenDuocCap[k] || k).split(':')[0];
+    const them = [...moi].filter(k => !cu.has(k)), bo = [...cu].filter(k => !moi.has(k));
+    $('mttUqDoi').innerHTML = them.length || bo.length
+      ? '<b>Sẽ lưu:</b> ' + (them.length ? '<span style="color:#15803D">cấp thêm ' + them.map(ten).map(esc).join(', ') + '</span>' : '') + (them.length && bo.length ? ' · ' : '') + (bo.length ? '<span style="color:var(--bad)">thu hồi ' + bo.map(ten).map(esc).join(', ') + '</span>' : '')
+      : 'Chưa có thay đổi nào so với quyền hiện tại.';
+  }
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t) return;
+    if (t.id === 'mttUqTk' || t.id === 'mttUqPv') uqTickHienCo();
+    else if (t.id === 'mttUqKieu' && $('mttUqDenO')) $('mttUqDenO').style.display = t.value === 'co_han' ? '' : 'none';
+    else if (t.matches && t.matches('[data-uqq]')) uqTomTat();
+  });
   async function uqCap(nut) {
     const quyen = [...document.querySelectorAll('[data-uqq]:checked')].map(x => x.dataset.uqq);
     if (!$('mttUqTk').value) return C.toast(LOI.KHONG_CO_TAI_KHOAN, 'bad');
-    if (!quyen.length) return C.toast(LOI.QUYEN_KHONG_HOP_LE, 'bad');
     if ($('mttUqKieu').value === 'co_han' && !$('mttUqDen').value) return C.toast(LOI.CAN_NGAY_HET_HAN, 'bad');
+    const tk = $('mttUqTk').value, pv = $('mttUqPv').value;
     await lamRoi(async () => {
-      const j = await goi('tt_uq_cap', { taikhoan: $('mttUqTk').value, quyen, phamVi: $('mttUqPv').value, den: $('mttUqKieu').value === 'co_han' ? $('mttUqDen').value : '', lyDo: $('mttUqLy').value.trim() });
-      C.toast('Đã cấp ' + j.n + ' quyền' + (j.boQua ? ' (' + j.boQua + ' quyền đã có sẵn)' : '') + '.', 'ok');
-      veUyQuyen();
+      const j = await goi('tt_uq_dat', { taikhoan: tk, quyen, phamVi: pv, den: $('mttUqKieu').value === 'co_han' ? $('mttUqDen').value : '', lyDo: $('mttUqLy').value.trim() });
+      C.toast('Đã lưu: cấp ' + j.them + ', thu hồi ' + j.bo + ' quyền.', 'ok');
+      await veUyQuyen();
+      $('mttUqTk').value = tk; $('mttUqPv').value = pv; uqTickHienCo();
+    }, nut);
+  }
+  async function uqLichSu(nut) {
+    const tk = $('mttUqTk') ? $('mttUqTk').value : '';
+    await lamRoi(async () => {
+      const j = await goi('tt_uq_lichsu', { taikhoan: tk });
+      const mau = { cap: '#15803D', thu: '#DC2626', het_han: '#6B7280' }, nhan = { cap: '➕ Cấp', thu: '➖ Thu hồi', het_han: '⌛ Hết hạn' };
+      const gio = v => { const d = new Date(new Date(v).getTime() + 7 * 3600e3); return isNaN(d) ? '' : d.toISOString().slice(8, 10) + '/' + d.toISOString().slice(5, 7) + '/' + d.toISOString().slice(0, 4) + ' ' + d.toISOString().slice(11, 16); };
+      $('mttUqLsBox').innerHTML = `<div class="mtt-box"><h5>📜 Lịch sử thay đổi quyền ${tk ? 'của ' + esc((UQ.taiKhoan.find(t => t.username === tk) || {}).hoTen || tk) : '(tất cả)'} <span class="mtt-nho">(${j.ds.length} dòng, mới nhất trước)</span></h5>
+        ${j.ds.map(r => `<div class="mtt-nho" style="padding:5px 0;border-bottom:1px dashed var(--line)"><b style="color:${mau[r.kieu]}">${nhan[r.kieu]}</b> · ${gio(r.luc)} · <b>${esc(r.hoTen)}</b> · ${esc(r.quyenTen)} · ${esc(r.phamViTen)}${r.kieu === 'cap' && r.den ? ' · đến ' + dmy(r.den) : ''}${r.nguoi ? ' · bởi ' + esc(r.nguoi) : ''}${r.lyDo ? ' · ' + esc(r.lyDo) : ''}</div>`).join('') || '<div class="mtt-nho">Chưa có thay đổi nào.</div>'}</div>`;
+      $('mttUqLsBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, nut);
   }
   async function uqThu(nut) {
     const ly = await hoi('Thu hồi quyền', nut.dataset.ten + ' — ghi chú (không bắt buộc)', false);
     if (ly == null) return;
-    await lamRoi(async () => { await goi('tt_uq_thu', { id: +nut.dataset.id }); C.toast('Đã thu hồi.', 'ok'); veUyQuyen(); }, nut);
+    await lamRoi(async () => { await goi('tt_uq_thu', { id: +nut.dataset.id, lyDo: ly }); C.toast('Đã thu hồi.', 'ok'); veUyQuyen(); }, nut);
   }
 
   /* ───────── sự kiện chung ───────── */
@@ -910,6 +1020,7 @@
     if (act === 'dong') { const l = a.closest('.mtt-lop'); if (l && LOP[LOP.length - 1] === l) dongLop(); return; }
     if (act === 'lap') return moSua(null);
     if (act === 'taiLai') return taiDS();
+    if (act === 'kbView') { VIEW = a.dataset.v === 'ds' ? 'ds' : 'kb'; try { localStorage.setItem('bmb_tt_view', VIEW); } catch (e2) {} return veDS(); }
     if (act === 'boChon') { CHON.clear(); return veDS(); }
     if (act === 'chonDot') { DS.filter(p => p.dotChi === a.dataset.dot && p.buocHienTai === 'CHI').forEach(p => CHON.add(p.ma)); return veDS(); }
     if (act === 'xuatUnc') return xuatUnc(a);
@@ -918,6 +1029,8 @@
     if (act === 'doiDot') return lamRoi(async () => { const j = await goi('tt_doi_dot', { ma: CT.ma }); await sauThaoTac('Đã đưa ' + CT.ma + ' vào đợt chi ' + dotTxt(j.dotChi, true) + '.'); }, a);
     if (act === 'uqCap') return uqCap(a);
     if (act === 'uqThu') return uqThu(a);
+    if (act === 'uqXem') { UQ && uqTickHienCo(); return C.toast('Đã nạp lại quyền hiện tại.', 'ok'); }
+    if (act === 'uqLs') return uqLichSu(a);
     if (act === 'sua') return moSua(CT);
     if (act === 'gui') return lamRoi(async () => { const g = await goi('tt_gui', { ma: CT.ma }); if (g.trung && (g.trung.hoaDon.length || g.trung.file.length)) C.toast('⚠️ Có dấu hiệu trùng — kế toán sẽ kiểm tra.', 'bad'); await sauThaoTac('Đã gửi → ' + tenBuoc(g.buoc)); }, a);
     if (act === 'duyet') return lamRoi(async () => { await goi('tt_duyet', { ma: CT.ma, buoc: CT.buocHienTai }); await sauThaoTac('Đã duyệt ' + CT.ma); }, a);
@@ -1050,6 +1163,9 @@
       const v = String(view || '');
       if (['cho', 'cua', 'tat', 'dm', 'cd'].includes(v)) TAB = v;
       if (TAB === 'cua' && !coLap()) TAB = 'cho';
+      // Lần mở đầu: ai thấy được phiếu của nhiều người (kế toán, duyệt, chi, xem…) vào thẳng Kanban Tất cả (anh Hưng 16/12); người chỉ lập phiếu vẫn vào như cũ
+      if (MO_LAN_DAU && !['cho', 'cua', 'tat', 'dm', 'cd'].includes(v) && !v.startsWith('tt:') && coThayNhieu()) TAB = 'tat';
+      MO_LAN_DAU = false;
       veTrang();
       await taiDS(true);
       if (TAB === 'cho' && !DS.some(p => p.toiLam) && coLap()) { TAB = 'cua'; veTabs(); veDS(); }

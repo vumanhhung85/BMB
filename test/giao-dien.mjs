@@ -1164,7 +1164,7 @@ kb('Thanh toán · tài khoản Nghiệp vụ (điện thoại 390px) vào thẳ
   const vao = async u => {
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')).catch(() => {}); await dangNhapUI(trang, u);
     if (u === 'ql01') await trang.click('.tab[data-t="thanhtoan"]');   // quản lý chi nhánh mở đầu ở Sự cố; tài khoản Nghiệp vụ vào thẳng Thanh toán
-    await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
+    await trang.waitForSelector('.mtt-hero', { timeout: 8000 }); await trang.click('#mttTabs [data-tab="cho"]');
   };
   try {
     // kế toán kho: chỉ có nút kiểm ở dòng kho
@@ -1245,7 +1245,7 @@ kb('Thanh toán · kế toán thanh toán: mở từ nút Telegram (?tt=), xuấ
     const dot = m.phieuTT(ma).dot_chi;
     dung(/^\d{4}-\d{2}-\d{2}$/.test(dot), 'phiếu có đợt chi');
     dung(await trang.isVisible('.mtt-the[data-mo="' + ma + '"] .mtt-dot'), 'thẻ có chip đợt chi');
-    await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.click('#mttTabs [data-tab="tat"]'); await trang.click('#mttView [data-v="ds"]');
     await trang.selectOption('#mttDot', dot);
     await trang.waitForSelector('[data-act="chonDot"]');
     await trang.click('[data-act="chonDot"]');
@@ -1422,8 +1422,8 @@ kb('Thanh toán · Mua hàng (điện thoại 390px) lập phiếu mua tập tru
     bang(m.buocTT(p.ma), 'KTT');
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')).catch(() => {});
     await dangNhapUI(trang, 'ktkho');
-    await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
-    await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.waitForSelector('.mtt-hero', { timeout: 8000 }); await trang.click('#mttTabs [data-tab="cho"]');
+    await trang.click('#mttTabs [data-tab="tat"]'); await trang.click('#mttView [data-v="ds"]');
     await trang.click('.mtt-the[data-mo="' + p.ma + '"]');
     await trang.waitForSelector('.mtt-lop[data-ten="ct"] .mtt-gap-bao');
     dung((await trang.textContent('.mtt-lop[data-ten="ct"]')).includes('Nhận tại Kho tổng'), 'chi tiết có nơi nhận');
@@ -1435,6 +1435,39 @@ kb('Thanh toán · Mua hàng (điện thoại 390px) lập phiếu mua tập tru
     bang(await tranNgang(trang), 0, 'chi tiết không tràn ngang');
     await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '41-tt-kho-day-lai.png') });
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
+kb('Thanh toán · Kanban (tab Tất cả): cột theo bước, tổng tiền mỗi cột, bấm thẻ mở chi tiết, đổi sang Danh sách và nhớ lựa chọn; không tràn ngang 390px', async () => {
+  const m = await ttDuLieu();
+  const ma = await m.ttNhanh();
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')).catch(() => {}); await dangNhapUI(trang, 'ktt');
+    await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
+    dung(await trang.$eval('#mttTabs [data-tab="tat"]', el => el.classList.contains('on')), 'KT trưởng đăng nhập là vào thẳng tab Tất cả (Kanban)');
+    await trang.waitForSelector('.mtt-kb .mtt-kbt[data-mo="' + ma + '"]', { timeout: 8000 });
+    dung((await trang.$$('.mtt-kbc')).length >= 3, 'có nhiều cột theo bước');
+    const cot = await trang.$eval('.mtt-kbt[data-mo="' + ma + '"]', el => el.closest('.mtt-kbc').querySelector('summary').textContent);
+    dung(/\d/.test(cot) && /đ/.test(cot), 'đầu cột có số phiếu và tổng tiền: ' + cot);
+    dung(await trang.isVisible('#mttView'), 'có nút đổi Kanban / Danh sách ở tab Tất cả');
+    bang(await tranNgang(trang), 0, 'Kanban không tràn ngang 390px');
+    await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, '46-tt-kanban-390.png') });
+    await trang.click('.mtt-kbt[data-mo="' + ma + '"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="ct"]');
+    await trang.click('.mtt-lop[data-ten="ct"] [data-act="dong"]');
+    await trang.click('#mttView [data-v="ds"]');
+    await trang.waitForSelector('.mtt-the[data-mo="' + ma + '"]');
+    dung(!(await trang.$('.mtt-kb')), 'chế độ Danh sách không còn cột');
+    dung((await trang.evaluate(() => localStorage.getItem('bmb_tt_view'))) === 'ds', 'nhớ lựa chọn');
+    await trang.click('#mttView [data-v="kb"]');
+    await trang.waitForSelector('.mtt-kb');
+    await trang.setViewportSize({ width: 1280, height: 800 });
+    await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, '47-tt-kanban-1280.png') });
+    dung(await trang.evaluate(() => { const k = document.querySelector('.mtt-kb'); return k.scrollWidth >= k.clientWidth && getComputedStyle(k).overflowX === 'auto'; }), 'màn rộng: cột cuộn ngang trong khung');
+    dung(!loiJS.length, 'không lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
 
@@ -1466,7 +1499,7 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     const dangNhap = async u => {
       await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')).catch(() => {}); await dangNhapUI(trang, u);
       if (u === 'ql01') await trang.click('.tab[data-t="thanhtoan"]');
-      await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
+      await trang.waitForSelector('.mtt-hero', { timeout: 8000 }); await trang.click('#mttTabs [data-tab="cho"]');
     };
     await dangNhap('ktth');
     await trang.waitForSelector('.mtt-the[data-mo="' + ma + '"] .mtt-toi', { timeout: 8000 });
@@ -1475,7 +1508,7 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     dung(!(await trang.$('.mtt-lop #mttSoUnc')), 'KT tổng hợp không có ô xác nhận chi');
     dung(await trang.isVisible('.mtt-lop [data-act="traVe"]'), 'KT tổng hợp trả về được');
     await trang.click('.mtt-lop [data-act="dong"]');
-    await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.click('#mttTabs [data-tab="tat"]'); await trang.click('#mttView [data-v="ds"]');
     await trang.selectOption('#mttDot', m.phieuTT(ma).dot_chi);
     await trang.click('[data-act="chonDot"]');
     dung(await trang.isChecked('[data-chon="' + t2.ma + '"]'));
@@ -1519,7 +1552,7 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     const ma3 = await m.ttNhanh();
     m.sql('UPDATE tt_yeu_cau SET dot_chi=? WHERE ma=?', '2027-01-07', ma3);
     await dangXuat(); await dangNhap('ktt');
-    await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.click('#mttTabs [data-tab="tat"]'); await trang.click('#mttView [data-v="ds"]');
     await trang.click('.mtt-the[data-mo="' + ma3 + '"]');
     await trang.waitForSelector('.mtt-lop [data-act="doiDot"]');
     await trang.waitForTimeout(500); await trang.screenshot({ path: join(ANH_CHUP, '43-tt-dua-vao-dot.png') });
@@ -1532,6 +1565,12 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     await trang.click('#mttTabs [data-tab="uq"]');
     await trang.waitForSelector('#mttUqTk');
     await trang.selectOption('#mttUqTk', 'ktthuchi');
+    dung(await trang.isChecked('[data-uqq="THANHTOAN.KT_THUCHI"]'), 'chọn người → ô quyền đang có đã tick sẵn');
+    dung(!(await trang.isChecked('[data-uqq="THANHTOAN.DUYET"]')), 'quyền chưa có thì không tick');
+    await trang.check('[data-uqq="THANHTOAN.DUYET"]');
+    dung(/cấp thêm/.test(await trang.textContent('#mttUqDoi')), 'dòng tóm tắt "sẽ lưu" hiện cấp thêm');
+    await trang.uncheck('[data-uqq="THANHTOAN.DUYET"]'); await trang.click('[data-act="uqXem"]');
+    dung(!(await trang.isChecked('[data-uqq="THANHTOAN.DUYET"]')) && /Chưa có thay đổi/.test(await trang.textContent('#mttUqDoi')), 'nút Xem quyền hiện tại đưa về đúng quyền đang có');
     await trang.check('[data-uqq="THANHTOAN.DUYET"]');
     dung(await trang.isHidden('#mttUqDenO'), 'mặc định Cố định: ẩn ô ngày');
     await trang.selectOption('#mttUqKieu', 'co_han');
@@ -1541,6 +1580,11 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     await trang.waitForFunction(() => /Chị Xuân nghỉ phép/.test(document.querySelector('#mttNoi').textContent), null, { timeout: 8000 });
     const q = m.sql(`SELECT * FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0];
     dung(q && q.den_luc && q.nguoi_cap === 'tpkt', 'đã uỷ quyền có hạn');
+    await trang.selectOption('#mttUqTk', 'ktthuchi');
+    dung(await trang.isChecked('[data-uqq="THANHTOAN.DUYET"]'), 'sau khi lưu chọn lại → quyền mới đã tick');
+    await trang.click('[data-act="uqLs"]');
+    await trang.waitForFunction(() => /Lịch sử thay đổi quyền/.test(document.querySelector('#mttUqLsBox').textContent), null, { timeout: 8000 });
+    dung(/➕ Cấp/.test(await trang.textContent('#mttUqLsBox')), 'lịch sử có dòng Cấp');
     await trang.waitForTimeout(400);
     await trang.screenshot({ path: join(ANH_CHUP, '44-tt-uy-quyen.png') });
     bang(await tranNgang(trang), 0, 'uỷ quyền không tràn 390px');
