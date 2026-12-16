@@ -45,9 +45,9 @@
     CAN_FILE_PHIEU_NHAP: 'Dòng {dong}: đính file phiếu nhập kho (ảnh hoặc PDF từ MIS) trước khi bấm Đạt.',
     CAN_LY_DO_GAP: 'Phiếu chi gấp: ghi lý do gấp.',
     CAN_QUYEN_STK: 'File chuyển khoản có số tài khoản: cần quyền xem số tài khoản.', PHIEU_GAP: 'Phiếu chi gấp không xếp đợt.',
-    DA_TRONG_DOT: 'Phiếu đã ở đợt chi tuần này.', CAN_NGAY_HET_HAN: 'Uỷ quyền phải có ngày hết hạn.',
+    DA_TRONG_DOT: 'Phiếu đã ở đợt chi tuần này.', CAN_NGAY_HET_HAN: 'Chọn ngày hết hạn (hoặc chọn Cố định).',
     NGAY_HET_HAN_KHONG_HOP_LE: 'Ngày hết hạn phải sau hôm nay và không quá {maxNgay} ngày.', QUYEN_KHONG_HOP_LE: 'Chọn quyền Thanh toán cần uỷ quyền.',
-    KHONG_TU_CAP: 'Không tự uỷ quyền cho chính mình.', KHONG_CO_TAI_KHOAN: 'Chọn người được uỷ quyền.', DA_CO_QUYEN_NAY: 'Người này đã có các quyền đó (đến ngày bằng hoặc sau hơn).',
+    KHONG_TU_CAP: 'Không tự cấp quyền cho chính mình.', KHONG_CO_TAI_KHOAN: 'Chọn người được cấp quyền.', DA_CO_QUYEN_NAY: 'Người này đã có các quyền đó (đến ngày bằng hoặc sau hơn).',
     LECH_CHUNG_TU: 'Dòng {dong}: số tiền lệch chứng từ từ {lamTron}đ trở lên.', BAD_TIEN: 'Dòng {dong}: số tiền không hợp lệ.',
     CAN_NOI_DUNG: 'Dòng {dong}: nhập nội dung.', CAN_NCC: 'Dòng {dong}: phiếu trả nhà cung cấp phải chọn nhà cung cấp.',
     NCC_KHONG_CO: 'Dòng {dong}: nhà cung cấp đã ngừng dùng.', QUA_NHIEU_DONG: 'Tối đa 60 dòng / phiếu.',
@@ -228,7 +228,7 @@
     if (coLap()) tabs.push(['cua', '🧾 Phiếu của tôi', n('bosung') ? n('bosung') : 0]);
     tabs.push(['tat', '🗂 Tất cả', 0]);
     if (coQ('DM') || coQ('CHI')) tabs.push(['dm', '📚 Danh mục', 0]);
-    if (coQ('PQ')) tabs.push(['uq', '🔑 Uỷ quyền', 0]);
+    if (coQ('PQ')) tabs.push(['uq', '🔑 Phân quyền', 0]);
     if (toanChuoi('KTT') || toanChuoi('DM')) tabs.push(['cd', '⚙️ Cài đặt', 0]);
     $('mttTabs').innerHTML = tabs.map(t => `<button type="button" data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}${t[2] ? '<i>' + t[2] + '</i>' : ''}</button>`).join('') +
       (coLap() ? '<button type="button" class="mtt-cong" data-act="lap" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Lập đề nghị</button>' : '');
@@ -774,6 +774,7 @@
       ${yn('tt_nhac_nop', 'Sáng ngày hạn nộp nhắc người còn phiếu chưa gửi')}
       ${o('tt_sla_gio', 'Phiếu vào bước sau hạn của đợt: cho thêm (giờ)', 'không nhắc trong giờ yên lặng ban đêm')}
       ${yn('tt_tach_nhiem_vu', 'Tách nhiệm vụ (1 người không làm 2 bước của cùng phiếu)')}
+      ${yn('tt_kiem_chi_cung_nguoi', 'Cho phép một người vừa kiểm dịch vụ vừa chi tiền (KT thu chi kiêm KT thanh toán)')}
       <label class="mtt-truong">Tài khoản Nợ khi xuất UNC<input data-cd="tt_tk_no" value="${esc(c.tt_tk_no)}" maxlength="20" data-chu="1"></label>
       <label class="mtt-truong">Tài khoản Có khi xuất UNC<input data-cd="tt_tk_co" value="${esc(c.tt_tk_co)}" maxlength="20" data-chu="1"></label>
       </div><button type="button" class="btn btn-y" data-act="luuCd" style="margin-top:12px">💾 Lưu cài đặt</button></div>`;
@@ -861,28 +862,31 @@
     try { UQ = await goi('tt_uq_list', {}); } catch (e) { noi.innerHTML = ''; return baoLoi(e); }
     const mai = new Date(Date.now() + 7 * 3600e3 + 7 * 86400e3).toISOString().slice(0, 10), max = new Date(Date.now() + 7 * 3600e3 + UQ.maxNgay * 86400e3).toISOString().slice(0, 10);
     const theo = new Map(); UQ.dangCo.forEach(r => { if (!theo.has(r.taiKhoan)) theo.set(r.taiKhoan, []); theo.get(r.taiKhoan).push(r); });
-    noi.innerHTML = `<div class="mtt-box" style="border-color:#7C3AED"><h5>🔑 Uỷ quyền khi vắng mặt</h5>
-      <div class="mtt-nho" style="margin-bottom:8px">Cấp quyền Thanh toán cho người làm thay, có ngày hết hạn (tối đa ${UQ.maxNgay} ngày). Hết hạn quyền tự mất. Người được uỷ quyền nhận tin Telegram. Quyền cố định lâu dài vẫn nhờ admin tick.</div>
+    noi.innerHTML = `<div class="mtt-box" style="border-color:#7C3AED"><h5>🔑 Phân quyền Thanh toán</h5>
+      <div class="mtt-nho" style="margin-bottom:8px">Cấp hoặc thu quyền Thanh toán cho tài khoản đã có, không cần nhờ admin. Chọn <b>Cố định</b> cho người làm lâu dài, <b>Có hạn</b> khi uỷ quyền người làm thay (tối đa ${UQ.maxNgay} ngày, hết hạn quyền tự mất). Người được cấp nhận tin Telegram. Tạo tài khoản mới vẫn nhờ admin.</div>
       <div class="mtt-hai">
-        <label class="mtt-truong">Người được uỷ quyền *<select id="mttUqTk"><option value="">— Chọn —</option>${UQ.taiKhoan.filter(t => t.username !== UQ.toi).map(t => `<option value="${esc(t.username)}">${esc(t.hoTen)}${t.chiNhanh ? ' · ' + esc(t.chiNhanh) : ''} (${esc(t.username)})</option>`).join('')}</select></label>
+        <label class="mtt-truong">Người được cấp *<select id="mttUqTk"><option value="">— Chọn —</option>${UQ.taiKhoan.filter(t => t.username !== UQ.toi).map(t => `<option value="${esc(t.username)}">${esc(t.hoTen)}${t.chiNhanh ? ' · ' + esc(t.chiNhanh) : ''} (${esc(t.username)})</option>`).join('')}</select></label>
         <label class="mtt-truong">Phạm vi<select id="mttUqPv">${UQ.phamVi.map(p => `<option value="${esc(p.id)}">${esc(p.ten)}</option>`).join('')}</select></label>
-        <label class="mtt-truong">Đến hết ngày *<input id="mttUqDen" type="date" value="${mai}" min="${homNay()}" max="${max}"></label>
-        <label class="mtt-truong">Lý do<input id="mttUqLy" maxlength="200" placeholder="vd: chị Xuân nghỉ phép 3 ngày"></label>
+        <label class="mtt-truong">Thời hạn<select id="mttUqKieu"><option value="co_dinh">Cố định (làm lâu dài)</option><option value="co_han">Có hạn (uỷ quyền làm thay)</option></select></label>
+        <label class="mtt-truong" id="mttUqDenO" style="display:none">Đến hết ngày *<input id="mttUqDen" type="date" value="${mai}" min="${homNay()}" max="${max}"></label>
+        <label class="mtt-truong">Lý do<input id="mttUqLy" maxlength="200" placeholder="vd: nghỉ phép 3 ngày / chạy thử chi nhánh"></label>
       </div>
       <div class="mtt-uq-q">${Object.entries(UQ.quyenDuocCap).map(([k, v]) => `<label><input type="checkbox" data-uqq="${esc(k)}"><span>${esc(v)}</span></label>`).join('')}</div>
-      <button type="button" class="btn btn-y" data-act="uqCap">🔑 Uỷ quyền</button></div>
+      <button type="button" class="btn btn-y" data-act="uqCap">🔑 Cấp quyền</button></div>
       <div class="mtt-box"><h5>👥 Đang có quyền Thanh toán <span class="mtt-nho">(${theo.size} người)</span></h5>
       ${[...theo.entries()].map(([u, ds], i) => `<div class="mtt-uq-the" style="animation-delay:${Math.min(i, 12) * 25}ms"><div class="gt"><b>${esc(ds[0].hoTen)}</b> <span class="mtt-nho">${esc(u)}</span>
         ${ds.map(r => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="mtt-pill" style="--mau:${r.denLuc ? '#7C3AED' : '#15803D'}">${esc(r.quyenTen)}</span><span class="mtt-nho">${esc(r.phamViTen)}${r.denLuc ? ' · đến ' + dmy(r.denLuc) : ' · cố định'} · cấp bởi ${esc(r.nguoiCap)}${r.lyDo ? ' · ' + esc(r.lyDo) : ''}</span>
           <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="uqThu" data-id="${r.id}" data-ten="${esc(ds[0].hoTen + ': ' + r.quyenTen)}">Thu hồi</button></div>`).join('')}</div></div>`).join('') || '<div class="mtt-nho">Chưa ai có quyền.</div>'}</div>`;
   }
+  document.addEventListener('change', e => { if (e.target && e.target.id === 'mttUqKieu' && $('mttUqDenO')) $('mttUqDenO').style.display = e.target.value === 'co_han' ? '' : 'none'; });
   async function uqCap(nut) {
     const quyen = [...document.querySelectorAll('[data-uqq]:checked')].map(x => x.dataset.uqq);
     if (!$('mttUqTk').value) return C.toast(LOI.KHONG_CO_TAI_KHOAN, 'bad');
     if (!quyen.length) return C.toast(LOI.QUYEN_KHONG_HOP_LE, 'bad');
+    if ($('mttUqKieu').value === 'co_han' && !$('mttUqDen').value) return C.toast(LOI.CAN_NGAY_HET_HAN, 'bad');
     await lamRoi(async () => {
-      const j = await goi('tt_uq_cap', { taikhoan: $('mttUqTk').value, quyen, phamVi: $('mttUqPv').value, den: $('mttUqDen').value, lyDo: $('mttUqLy').value.trim() });
-      C.toast('Đã uỷ quyền ' + j.n + ' quyền' + (j.boQua ? ' (' + j.boQua + ' quyền đã có sẵn)' : '') + '.', 'ok');
+      const j = await goi('tt_uq_cap', { taikhoan: $('mttUqTk').value, quyen, phamVi: $('mttUqPv').value, den: $('mttUqKieu').value === 'co_han' ? $('mttUqDen').value : '', lyDo: $('mttUqLy').value.trim() });
+      C.toast('Đã cấp ' + j.n + ' quyền' + (j.boQua ? ' (' + j.boQua + ' quyền đã có sẵn)' : '') + '.', 'ok');
       veUyQuyen();
     }, nut);
   }

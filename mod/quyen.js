@@ -48,7 +48,7 @@
     { ten: 'Kế toán trưởng', mo: 'Thanh toán: duyệt, trả về, huỷ; danh mục NCC; xem số tài khoản', q: ['THANHTOAN.DUYET', 'THANHTOAN.DANHMUC', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] },
     { ten: 'Kế toán thanh toán', mo: 'Thanh toán: chi tiền, ghi UNC, xuất file nhập MIS', q: ['THANHTOAN.CHI', 'THANHTOAN.XEM_STK'] },
     { ten: 'Kế toán tổng hợp', mo: 'Thanh toán: kiểm soát chứng từ ở bước chi, lập lệnh chuyển tiền (file ACB), xem số tài khoản; làm song song kế toán thanh toán', q: ['THANHTOAN.LAP_LENH', 'THANHTOAN.XEM_STK'] },
-    { ten: 'Trưởng phòng kế toán (uỷ quyền)', mo: 'Thanh toán: tự uỷ quyền các quyền Thanh toán có hạn cho người làm thay, không cần admin', q: ['THANHTOAN.PHAN_QUYEN'] },
+    { ten: 'Phân quyền Thanh toán (kế toán trưởng)', mo: 'Thanh toán: tự cấp/thu các quyền Thanh toán (cố định hoặc có hạn) cho tài khoản đã có, không cần admin', q: ['THANHTOAN.PHAN_QUYEN'] },
     { ten: 'Tổng Giám đốc (thanh toán)', mo: 'Thanh toán: duyệt phiếu trên 20 triệu và nhu cầu lớn; xem số tài khoản, báo cáo', q: ['THANHTOAN.DUYET_CAO', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] }
   ];
   var LOI = {

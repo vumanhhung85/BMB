@@ -192,6 +192,39 @@ kb('Thanh toán · tách nhiệm vụ: người lập không tự duyệt; ngư�
   dung((await m.goi('tt_duyet', { ma }, m.tk.ktt)).ok);
 });
 
+kb('Thanh toán · KT thu chi kiêm KT thanh toán: được vừa kiểm dịch vụ vừa chi (công tắc, mặc định bật); kiểm + duyệt KTT, kho + chi vẫn chặn', async () => {
+  const m = await ttChuanBi();
+  // Ở BMB một người làm cả kế toán thu chi lẫn kế toán thanh toán
+  for (const q of ['THANHTOAN.CHI', 'THANHTOAN.XEM_STK']) dung((await m.goi('quyen_cap', { taikhoan: 'ktthuchi', quyen: q, phamVi: 'TATCA' }, m.tk.admin)).ok);
+  const chiBoi = async (ma, u) => {
+    dung((await m.goi('tt_ct_them', { ma, loai: 'unc', ten: 'unc.pdf', data: PDF }, m.tk[u])).ok, 'thêm UNC');
+    return m.goi('tt_chi', { ma, soUnc: 'UNC-' + ma, ngayChi: '2026-12-15' }, m.tk[u]);
+  };
+  const dv = [{ noiDung: 'Công sửa máy lạnh', luong: 'dichvu', soTien: 1500000, loaiChungTu: 'bien_nhan_tay' }];
+  const ma = await m.lapPhieu({ dong: dv });
+  await m.gui(ma); await m.kiemHet(ma);
+  dung((await m.goi('tt_duyet', { ma }, m.tk.ktt)).ok);
+  bang(m.buoc(ma), 'CHI');
+  const ct = await m.goi('tt_chi_tiet', { ma }, m.tk.ktthuchi);
+  bang(ct.data.loiBuoc || '', '', 'mặc định bật → người đã kiểm vẫn chi được');
+  const r = await chiBoi(ma, 'ktthuchi');
+  dung(r.ok, 'chi: ' + r.error); bang(m.buoc(ma), 'da_dong');
+  // Kế toán kho có quyền chi: đã kiểm kho thì vẫn KHÔNG được chi (chỉ miễn cặp kiểm dịch vụ ↔ chi)
+  dung((await m.goi('quyen_cap', { taikhoan: 'ktkho', quyen: 'THANHTOAN.CHI', phamVi: 'TATCA' }, m.tk.admin)).ok);
+  const ma2 = await m.lapPhieu({ dong: [{ noiDung: 'Bóng đèn', luong: 'kho', soTien: 199000, loaiChungTu: 'ban_le', soPhieuNhap: 'PN-9' }] });
+  await m.gui(ma2); await m.kiemHet(ma2);
+  dung((await m.goi('tt_duyet', { ma: ma2 }, m.tk.ktt)).ok);
+  bang((await chiBoi(ma2, 'ktkho')).error, 'DA_LAM_BUOC_KHAC', 'kho kiểm rồi không chi');
+  // Tắt công tắc → người đã kiểm dịch vụ không chi được nữa
+  dung((await m.goi('tt_caidat_luu', { caiDat: { tt_kiem_chi_cung_nguoi: 'N' } }, m.tk.ktt)).ok);
+  bang(m.sql(`SELECT gia_tri g FROM cai_dat WHERE khoa='tt_kiem_chi_cung_nguoi'`)[0].g, 'N');
+  const ma3 = await m.lapPhieu({ dong: dv });
+  await m.gui(ma3); await m.kiemHet(ma3);
+  dung((await m.goi('tt_duyet', { ma: ma3 }, m.tk.ktt)).ok);
+  bang((await chiBoi(ma3, 'ktthuchi')).error, 'DA_LAM_BUOC_KHAC', 'tắt → chặn');
+  dung((await chiBoi(ma3, 'ktchi')).ok, 'người khác chi được');
+});
+
 kb('Thanh toán · lộ trình theo ngưỡng: Vận hành ≥5tr → TGĐ duyệt nhu cầu; >20tr thêm TGĐ sau KTT; QC theo dòng 5tr / tổng 20tr', async () => {
   const m = await ttChuanBi();
   const d1 = so => [{ noiDung: 'Hàng', luong: 'dichvu', soTien: so, loaiChungTu: 'hddt' }];
@@ -742,7 +775,7 @@ kb('Thanh toán · kế toán tổng hợp lập lệnh ACB song song KT thanh t
   dung((await m.goi('tt_xuat_unc', { ma: [ncc2] }, tk.ktth)).ok);
 });
 
-kb('Thanh toán · uỷ quyền: trưởng phòng kế toán cấp/thu quyền THANHTOAN.* có hạn, không cần admin; không tự cấp, không cấp quyền phân quyền, đúng phạm vi', async () => {
+kb('Thanh toán · phân quyền: kế toán trưởng cấp/thu quyền THANHTOAN.* cố định hoặc có hạn, không cần admin; không tự cấp, không cấp quyền phân quyền, đúng phạm vi', async () => {
   const m = await ttChuanBi();
   const tk = m.tk;
   const ngay = n => new Date(Date.now() + 7 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
@@ -753,7 +786,7 @@ kb('Thanh toán · uỷ quyền: trưởng phòng kế toán cấp/thu quyền T
   dung(l.dangCo.some(r => r.taiKhoan === 'ktt' && r.quyen === 'THANHTOAN.DUYET'), 'thấy ai đang có quyền gì');
   dung(l.taiKhoan.some(t => t.username === 'ktthuchi'));
   const cap = o => m.goi('tt_uq_cap', Object.assign({ taikhoan: 'ktthuchi', quyen: ['THANHTOAN.DUYET', 'THANHTOAN.XEM_STK'], phamVi: 'TATCA', den: ngay(3), lyDo: 'Chị Xuân nghỉ phép' }, o), tk.tpkt);
-  bang((await cap({ den: '' })).error, 'CAN_NGAY_HET_HAN');
+  bang((await cap({ den: 'abc' })).error, 'NGAY_HET_HAN_KHONG_HOP_LE');
   bang((await cap({ den: ngay(200) })).error, 'NGAY_HET_HAN_KHONG_HOP_LE');
   dung((await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.XEM'], den: ngay(180) })).ok, '6 tháng (nghỉ thai sản) được');
   bang((await cap({ quyen: ['THANHTOAN.PHAN_QUYEN'] })).error, 'QUYEN_KHONG_HOP_LE');
@@ -762,7 +795,7 @@ kb('Thanh toán · uỷ quyền: trưởng phòng kế toán cấp/thu quyền T
   m.xoaTin();
   const r = await cap({});
   dung(r.ok, r.error); bang(r.n, 2);
-  dung(m.tin(m.chat('ktthuchi')).some(x => x.text.includes('uỷ quyền') && x.text.includes('Chị Xuân nghỉ phép')), 'người được uỷ quyền nhận Telegram');
+  dung(m.tin(m.chat('ktthuchi')).some(x => x.text.includes('cấp quyền') && x.text.includes('Chị Xuân nghỉ phép')), 'người được uỷ quyền nhận Telegram');
   const q = await m.goi('quyen_cua_toi', {}, tk.ktthuchi);
   dung(q.quyen['THANHTOAN.DUYET'] && q.quyen['THANHTOAN.DUYET'].tatCa, 'có quyền ngay');
   bang((await cap({})).error, 'DA_CO_QUYEN_NAY');
@@ -770,6 +803,13 @@ kb('Thanh toán · uỷ quyền: trưởng phòng kế toán cấp/thu quyền T
   // Hết hạn thì tự mất
   const sau = await voiGio(Date.now() + 5 * 86400e3, () => m.goi('quyen_cua_toi', {}, tk.ktthuchi));
   dung(!sau.quyen['THANHTOAN.DUYET'], 'quá hạn → mất quyền');
+  // Cố định (bỏ trống ngày): kế toán trưởng phân quyền lâu dài, không cần admin (anh 16/12)
+  const cd = await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.DUYET'], den: '' });
+  dung(cd.ok, cd.error);
+  bang(m.sql(`SELECT den_luc d, nguoi_cap n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0].d, null, 'cố định');
+  dung((await m.goi('quyen_cua_toi', {}, tk.vh2)).quyen['THANHTOAN.DUYET'], 'có quyền ngay');
+  dung(m.tin(m.chat('vh2')).some(x => x.text.includes('(cố định)')), 'tin báo ghi cố định');
+  bang((await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.DUYET'], den: ngay(3) })).error, 'DA_CO_QUYEN_NAY', 'đã cố định thì cấp có hạn là thừa');
   // Phạm vi 1 chi nhánh
   bang((await m.goi('tt_uq_cap', { taikhoan: 'vh2', quyen: ['THANHTOAN.TAO'], phamVi: 'TATCA', den: ngay(3) }, tk.pqcn)).error, 'FORBIDDEN');
   bang((await m.goi('tt_uq_cap', { taikhoan: 'vh2', quyen: ['THANHTOAN.TAO'], phamVi: 'CN02', den: ngay(3) }, tk.pqcn)).error, 'FORBIDDEN');

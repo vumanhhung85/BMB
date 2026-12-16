@@ -1533,6 +1533,9 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     await trang.waitForSelector('#mttUqTk');
     await trang.selectOption('#mttUqTk', 'ktthuchi');
     await trang.check('[data-uqq="THANHTOAN.DUYET"]');
+    dung(await trang.isHidden('#mttUqDenO'), 'mặc định Cố định: ẩn ô ngày');
+    await trang.selectOption('#mttUqKieu', 'co_han');
+    dung(await trang.isVisible('#mttUqDen'), 'chọn Có hạn → hiện ô ngày');
     await trang.fill('#mttUqLy', 'Chị Xuân nghỉ phép');
     await trang.click('[data-act="uqCap"]');
     await trang.waitForFunction(() => /Chị Xuân nghỉ phép/.test(document.querySelector('#mttNoi').textContent), null, { timeout: 8000 });
