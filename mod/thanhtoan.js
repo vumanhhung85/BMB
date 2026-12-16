@@ -115,6 +115,7 @@
 .mtt-gap-o{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1.5px dashed #DC2626;cursor:pointer;font-weight:700;color:#DC2626;grid-column:1/-1}
 .mtt-gap-o input{width:20px;height:20px;accent-color:#DC2626}
 @media (prefers-reduced-motion: reduce){.mtt-dot,.mtt-gap{animation:none}}
+.mtt-qr{text-align:center}.mtt-qr img{width:240px;max-width:100%;height:auto;background:#fff;padding:10px;border-radius:14px;border:1px solid var(--line)}
 .mtt-kb{display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x proximity}
 .mtt-kbc{flex:0 0 272px;scroll-snap-align:start;background:color-mix(in srgb,var(--mau) 7%,var(--surface));border:1.5px solid color-mix(in srgb,var(--mau) 30%,var(--line));border-top:5px solid var(--mau);border-radius:16px;padding:0 10px 10px;animation:mttLen .3s both}
 .mtt-kbc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 2px 8px;font-weight:800;font-size:13.5px}
@@ -422,8 +423,8 @@
         </div></div>`;
     }).join('');
     const nhan = d.loai === 'hoan_tien'
-      ? `<div><small>Người nhận</small>${esc(d.nhanTen || '—')}</div><div><small>Ngân hàng</small>${esc(d.nhanNganHang || '—')}</div><div><small>Số tài khoản</small>${esc(d.nhanStk || '—')}</div>`
-      : (d.ncc || []).map(n => `<div><small>🏪 ${esc(n.ten)}</small>${esc(n.nganHang || '—')} · ${esc(n.soTk || '—')}${n.maKeToan ? ' · MIS ' + esc(n.maKeToan) : ''}</div>`).join('');
+      ? `<div><small>Người nhận</small>${esc(d.nhanTen || '—')}</div><div><small>Ngân hàng</small>${esc(d.nhanNganHang || '—')}</div><div><small>Số tài khoản</small>${esc(d.nhanStk || '—')}${nutQR(d.nhanNganHang, d.nhanStk, d.nhanTen)}</div>`
+      : (d.ncc || []).map(n => `<div><small>🏪 ${esc(n.ten)}</small>${esc(n.nganHang || '—')} · ${esc(n.soTk || '—')}${nutQR(n.nganHang, n.soTk, n.chuTk || n.ten)}${n.maKeToan ? ' · MIS ' + esc(n.maKeToan) : ''}</div>`).join('');
     const file = (d.chungTu || []).map(f => `<span style="display:inline-flex;gap:2px"><button type="button" class="f ${f.an ? 'an' : ''}" data-act="xemFile" data-id="${f.id}" title="${esc(f.ten)}">${f.mime === 'application/pdf' ? '📄' : '🖼'} <span>${esc(DM.loaiFile[f.loai] || '')} · ${esc(f.ten)}</span></button>${!f.an && f.taiBoi === DM.toi && (d.coTheSua || d.toiLam) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="anFile" data-id="${f.id}" aria-label="Ẩn file" title="Ẩn file">✕</button>` : ''}</span>`).join('') || '<span class="mtt-nho">Chưa có file.</span>';
     const trung = d.trung && (d.trung.hoaDon.length || d.trung.file.length)
       ? `<div class="mtt-canh">⚠️ <b>Có thể trùng:</b> ${d.trung.hoaDon.map(t => 'số HĐ ' + esc(t.soHoaDon) + ' đã có ở <a href="#" data-mo2="' + esc(t.ma) + '">' + esc(t.ma) + '</a>').join('; ')}${d.trung.hoaDon.length && d.trung.file.length ? '; ' : ''}${d.trung.file.length ? 'file chứng từ giống phiếu ' + d.trung.file.map(x => '<a href="#" data-mo2="' + esc(x) + '">' + esc(x) + '</a>').join(', ') : ''}. Kiểm tra trước khi duyệt.</div>` : '';
@@ -585,6 +586,67 @@
     }
     return { k, nganHang: oNh.value.trim(), maNh: oMa.value };
   }
+
+  /* ───────── QR kiểm tra tài khoản (VietQR / chuyển nhanh Napas 247, 16/12) ─────────
+     Chỉ để người nhập tự kiểm: quét bằng app ngân hàng, app hiện TÊN CHỦ TÀI KHOẢN → đối chiếu với tên đã điền. Không có số tiền.
+     Mã QR vẽ ngay trên máy (không gọi dịch vụ ngoài) nên số tài khoản không rời khỏi trình duyệt. Mã ngân hàng theo danh sách BIN Napas. */
+  const NH_BIN = [
+    [/\bACB\b|A CHAU/, '970416'], [/HDBANK|HD BANK|PHAT TRIEN TP/, '970437'], [/SAIGON ?BANK|SAI GON CONG THUONG|\bSGB\b/, '970400'],
+    [/VIETINBANK|^NH CONG THUONG|\bICB\b/, '970415'], [/BIDV|DAU TU VA PHAT TRIEN/, '970418'], [/VCBNEO|CBBANK|MOT THANH VIEN NGOAI THUONG/, '970444'],
+    [/\bVCB\b|VIETCOMBANK|NGOAI THUONG/, '970436'], [/AGRIBANK|NONG NGHIEP/, '970405'], [/TECHCOMBANK|KY THUONG|\bTCB\b/, '970407'],
+    [/SACOMBANK|SAI GON THUONG TIN|\bSTB\b/, '970403'], [/EXIMBANK|XUAT NHAP KHAU/, '970431'], [/ABBANK|AN BINH/, '970425'], [/VIKKI/, '963311'],
+    [/\bMSB\b|HANG HAI|MARITIME/, '970426'], [/\bOCB\b|PHUONG DONG/, '970448'], [/\bMBV\b|VIET NAM HIEN DAI|OCEANBANK/, '970414'],
+    [/\(MB\)|QUAN DOI|MB BANK|^MB$|MBBANK/, '970422'], [/\bVIB\b/, '970441'], [/\bSHB\b|SAI GON - HA NOI|SAI GON HA NOI/, '970443'],
+    [/STANDARD CHARTERED/, '970410'], [/\bSCB\b|\(SCB\)/, '970429'], [/PG ?BANK|THINH VUONG VA PHAT TRIEN/, '970430'],
+    [/VPBANK|\bVPB\b|VIET NAM THINH VUONG/, '970432'], [/VIETABANK|VIET A\b/, '970427'], [/VIETBANK|VIET NAM THUONG TIN/, '970433'],
+    [/BAC A\b|BACABANK/, '970409'], [/BAN VIET|VIET CAPITAL|BVBANK/, '970454'], [/BAO VIET/, '970438'], [/PVCOMBANK|DAI CHUNG/, '970412'],
+    [/GP\.? ?BANK|DAU KHI TOAN CAU/, '970408'], [/SEA ?BANK|DONG NAM A/, '970440'], [/KIEN ?LONG|\bKLB\b/, '970452'],
+    [/LPBANK|LOC PHAT/, '970449'], [/NAM A\b|NAMABANK/, '970428'], [/\bNCB\b|QUOC DAN/, '970419'], [/TPBANK|TIEN PHONG/, '970423'],
+    [/DONG A BANK|DONGABANK/, '970406'], [/HONG LEONG/, '970442'], [/WOORI/, '970457'], [/PUBLIC BANK/, '970439'], [/SHINHAN/, '970424'],
+    [/INDOVINA/, '970434'], [/UNITED OVERSEAS|\bUOB\b/, '970458'], [/CIMB/, '422589'], [/\bDBS\b/, '796500'], [/HSBC/, '458761'],
+    [/HOP TAC|CO-?OP ?BANK/, '970446'], [/CHINH SACH XA HOI|\bVBSP\b/, '999888'], [/KASIKORN/, '668888'], [/BNP PARIBAS/, '963666'],
+    [/CITI ?BANK/, '533948'], [/CATHAY/, '168999'], [/BANK OF CHINA \(HONG KONG\)/, '963688']
+  ];
+  const nhBin = t => { const c = nhChuan(t); for (const [re, bin] of NH_BIN) if (re.test(c)) return bin; return ''; };
+  function crc16(str) { let c = 0xFFFF; for (let i = 0; i < str.length; i++) { c ^= str.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); }
+  /** Chuỗi VietQR tĩnh (không số tiền) theo chuẩn EMVCo: ngân hàng thụ hưởng + số tài khoản, dịch vụ QRIBFTTA (chuyển nhanh đến tài khoản). */
+  function vietQrChuoi(bin, stk) {
+    const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+    const nd = f('00', 'A000000727') + f('01', f('00', bin) + f('01', stk)) + f('02', 'QRIBFTTA');
+    const st = '000201010211' + f('38', nd) + '5303704' + '5802VN' + '6304';
+    return st + crc16(st);
+  }
+  let QR_TAI = null;
+  const napQR = () => window.qrcode ? Promise.resolve() : (QR_TAI = QR_TAI || new Promise((ok, loi) => {
+    const sc = document.createElement('script'); sc.src = 'dg/qrcode.js?v=' + encodeURIComponent((document.querySelector('meta[name="bmb-phien-ban"]') || {}).content || '');
+    sc.onload = () => ok(); sc.onerror = () => { QR_TAI = null; loi(new Error('QR_LIB')); }; document.head.appendChild(sc);
+  }));
+  async function moQR(nganHang, stk, ten) {
+    await napNH();
+    const so = String(stk || '').replace(/[\s.\-]/g, ''), bin = nhBin(nganHang);
+    let thanThan;
+    if (!String(nganHang || '').trim()) thanThan = '<div class="mtt-trong">Chưa chọn ngân hàng. Chọn ngân hàng rồi bấm lại.</div>';
+    else if (!/^[0-9A-Za-z]{4,19}$/.test(so)) thanThan = '<div class="mtt-trong">' + (/[•*]/.test(so) ? 'Số tài khoản đang bị ẩn (chỉ hiện vài số cuối). Nhập lại đủ số để tạo QR.' : 'Chưa có số tài khoản hợp lệ (4–19 ký tự chữ/số, không dấu). Nhập số tài khoản rồi bấm lại.') + '</div>';
+    else if (!bin) thanThan = '<div class="mtt-trong">Ngân hàng này chưa hỗ trợ QR kiểm tra (QR chỉ dùng cho ngân hàng trong mạng chuyển nhanh Napas). Hãy kiểm tra số tài khoản bằng cách khác.</div>';
+    else {
+      try { await napQR(); } catch (e) { return C.toast('Không tải được thư viện QR. Thử lại.', 'bad'); }
+      const q = window.qrcode(0, 'M'); q.addData(vietQrChuoi(bin, so.toUpperCase())); q.make();
+      thanThan = `<div class="mtt-qr"><img alt="QR kiểm tra tài khoản" src="${q.createDataURL(6, 10)}">
+        <div style="margin:8px 0;font-size:14px"><b>${esc(nganHang)}</b><br>Số tài khoản: <b>${esc(so)}</b>${ten ? '<br>Chủ tài khoản đã điền: <b>' + esc(ten) + '</b>' : ''}</div>
+        <ol class="mtt-nho" style="text-align:left;margin:6px 0 0;padding-left:20px;line-height:1.5"><li>Mở app ngân hàng của bạn, chọn <b>Quét QR</b>.</li><li>Quét mã này: app sẽ hiện <b>tên chủ tài khoản</b> thật.</li>
+          <li>So với tên đã điền${ten ? ' (' + esc(ten) + ')' : ''}. <b>Khớp</b> là nhập đúng; <b>lệch</b> thì quay lại sửa số tài khoản hoặc ngân hàng.</li><li>Không cần chuyển tiền, thoát ra là xong. Mã này không có số tiền.</li></ol></div>`;
+    }
+    moLop(`<div class="mtt-dau"><h4>📷 QR kiểm tra tài khoản</h4><button type="button" data-act="dong">✕</button></div><div class="mtt-than" style="padding-bottom:16px">${thanThan}</div>`, 'qr');
+  }
+  /** Nút trong form: đọc ngân hàng / số tài khoản / tên chủ trong cùng khung đang mở. */
+  function qrTuForm(nut) {
+    const sc = nut.closest('.mtt-tam') || document;
+    const v = sel => { const e = sc.querySelector(sel); return e ? e.value.trim() : ''; };
+    return moQR(v('[data-nh]'), v('[data-f="nhanStk"], #mttNStk, [data-n="soTk"]'), v('[data-f="nhanTen"], #mttNChu, [data-n="chuTk"]'));
+  }
+  const nutQR = (nh, stk, ten) => /^[0-9A-Za-z]{4,19}$/.test(String(stk || '').replace(/[\s.\-]/g, '')) && nh
+    ? ` <button type="button" class="btn btn-ghost btn-sm" data-act="qrXem" data-nh="${esc(nh)}" data-stk="${esc(stk)}" data-ten="${esc(ten || '')}" title="QR kiểm tra tài khoản">📷 QR</button>` : '';
+  const nutQRForm = '<button type="button" class="btn btn-ghost btn-sm" data-act="qrForm" style="grid-column:1/-1;justify-self:start">📷 Tạo QR kiểm tra</button>';
   function cnTao() {
     const q = DM.quyen.TAO; const ds = C.chiNhanh() || [];
     if (!q) return [];
@@ -643,7 +705,7 @@
         ${s.loai === 'hoan_tien' ? `<div class="mtt-box"><h5>🏦 Tài khoản nhận tiền hoàn</h5><div class="mtt-hai">
           <label class="mtt-truong">Tên chủ tài khoản *<input data-f="nhanTen" value="${esc(s.nhanTen)}" maxlength="80"></label>
           ${nhHtml('sua', s.nhanNganHang, s.nhanMaNh, true)}
-          <label class="mtt-truong">Số tài khoản *<input data-f="nhanStk" value="${esc(s.nhanStk)}" maxlength="30" inputmode="numeric"></label></div>
+          <label class="mtt-truong">Số tài khoản *<input data-f="nhanStk" value="${esc(s.nhanStk)}" maxlength="30" inputmode="numeric"></label>${nutQRForm}</div>
           <div class="mtt-nho" style="margin-top:6px">Lần sau app tự điền lại tài khoản này.</div></div>` : ''}
         <div class="mtt-tong"><span>Tổng đề nghị</span><b id="mttTong">0đ</b></div>
         ${dongHtml}
@@ -665,7 +727,7 @@
       <label class="mtt-truong">Số điện thoại<input id="mttNSdt" maxlength="20" inputmode="tel"></label>
  ${nhHtml('nhanh', '', '')}
       <label class="mtt-truong">Số tài khoản<input id="mttNStk" maxlength="30" inputmode="numeric"></label>
-      <label class="mtt-truong">Chủ tài khoản<input id="mttNChu" maxlength="80"></label></div>
+      <label class="mtt-truong">Chủ tài khoản<input id="mttNChu" maxlength="80"></label>${nutQRForm}</div>
       <div class="mtt-nho" style="margin:8px 0">Kế toán sẽ gắn mã nhà cung cấp bên MIS sau.</div>
       <button type="button" class="btn btn-y" id="mttNOk">Lưu nhà cung cấp</button></div>`, 'ncc');
     d.querySelector('#mttNOk').onclick = () => lamRoi(async () => {
@@ -732,7 +794,10 @@
       ${[['ten', 'Tên *', 120], ['mst', 'Mã số thuế', 20], ['diaChi', 'Địa chỉ', 200], ['sdt', 'Số điện thoại', 20]]
         .map(f => `<label class="mtt-truong">${f[1]}<input data-n="${f[0]}" value="${esc(n[f[0]])}" maxlength="${f[2]}"></label>`).join('')}
       ${nhHtml('dm', n.nganHang, n.maNh)}
-      ${[['soTk', 'Số tài khoản', 30], ['chuTk', 'Chủ tài khoản (đúng tên ngân hàng)', 80], ['maKeToan', 'Mã NCC bên MIS', 40], ['ghiChu', 'Ghi chú', 200]]
+      ${[['soTk', 'Số tài khoản', 30], ['chuTk', 'Chủ tài khoản (đúng tên ngân hàng)', 80]]
+        .map(f => `<label class="mtt-truong">${f[1]}<input data-n="${f[0]}" value="${esc(n[f[0]])}" maxlength="${f[2]}"></label>`).join('')}
+      ${nutQRForm}
+      ${[['maKeToan', 'Mã NCC bên MIS', 40], ['ghiChu', 'Ghi chú', 200]]
         .map(f => `<label class="mtt-truong">${f[1]}<input data-n="${f[0]}" value="${esc(n[f[0]])}" maxlength="${f[2]}"></label>`).join('')}
       <label class="mtt-truong" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-n="hoatDong" ${n.hoatDong ? 'checked' : ''} style="width:20px;min-height:20px"> Đang dùng</label></div>
       <button type="button" class="btn btn-y" id="mttNccOk" style="margin-top:12px">Lưu</button></div>`, 'nccdm');
@@ -1029,6 +1094,8 @@
     if (act === 'doiDot') return lamRoi(async () => { const j = await goi('tt_doi_dot', { ma: CT.ma }); await sauThaoTac('Đã đưa ' + CT.ma + ' vào đợt chi ' + dotTxt(j.dotChi, true) + '.'); }, a);
     if (act === 'uqCap') return uqCap(a);
     if (act === 'uqThu') return uqThu(a);
+    if (act === 'qrForm') return qrTuForm(a);
+    if (act === 'qrXem') return moQR(a.dataset.nh, a.dataset.stk, a.dataset.ten);
     if (act === 'uqXem') { UQ && uqTickHienCo(); return C.toast('Đã nạp lại quyền hiện tại.', 'ok'); }
     if (act === 'uqLs') return uqLichSu(a);
     if (act === 'sua') return moSua(CT);

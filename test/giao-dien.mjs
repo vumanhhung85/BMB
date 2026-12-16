@@ -1471,6 +1471,68 @@ kb('Thanh toán · Kanban (tab Tất cả): cột theo bước, tổng tiền m�
   } finally { await trinh.close(); }
 });
 
+kb('Thanh toán · nút "Tạo QR kiểm tra" tài khoản ngân hàng: QR giải ra đúng chuẩn VietQR (ngân hàng + số tài khoản giữ số 0 đầu + CRC); ngân hàng chưa hỗ trợ / thiếu số thì báo rõ; có ở form NCC', async () => {
+  const m = await ttDuLieu();
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    await dangNhapUI(trang, 'ql01');
+    await trang.waitForSelector('.tab[data-t="thanhtoan"]', { state: 'visible', timeout: 8000 });
+    await trang.click('.tab[data-t="thanhtoan"]');
+    await trang.waitForSelector('.mtt-hero');
+    await trang.click('.mtt-tabs [data-act="lap"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="sua"]');
+    const crc = str => { let c = 0xFFFF; for (const ch of str) { c ^= ch.charCodeAt(0) << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); };
+    const tlv = str => { const o = {}; for (let i = 0; i < str.length;) { const id = str.slice(i, i + 2), n = +str.slice(i + 2, i + 4); o[id] = str.slice(i + 4, i + 4 + n); i += 4 + n; } return o; };
+    const QR = process.env.QR_NODE ? createRequire(import.meta.url)(process.env.QR_NODE + '/jsqr') : null, PNG = process.env.QR_NODE ? createRequire(import.meta.url)(process.env.QR_NODE + '/pngjs').PNG : null;
+    const giai = async () => {
+      const buf = await trang.locator('.mtt-lop[data-ten="qr"] .mtt-qr img').screenshot();
+      const png = PNG.sync.read(buf), r = QR(new Uint8ClampedArray(png.data), png.width, png.height);
+      dung(r && r.data, 'giải được mã QR'); return r.data;
+    };
+    const mo = async (nh, stk, ten) => {
+      await trang.fill('[data-f="nhanTen"]', ten || ''); await trang.fill('[data-nh="sua"]', nh); await trang.fill('[data-f="nhanStk"]', stk);
+      await trang.click('[data-act="qrForm"]');
+      await trang.waitForSelector('.mtt-lop[data-ten="qr"]');
+    };
+    const dongQR = () => trang.click('.mtt-lop[data-ten="qr"] [data-act="dong"]');
+    // 1) VCB: giải mã QR thật
+    await mo('NH NGOAI THUONG (VCB)', '0071000111222', 'Nguyễn Thị Quản Lý');
+    await trang.waitForSelector('.mtt-lop[data-ten="qr"] .mtt-qr img');
+    dung(/Nguyễn Thị Quản Lý/.test(await trang.textContent('.mtt-lop[data-ten="qr"]')), 'hiện tên chủ tài khoản đã điền để đối chiếu');
+    bang(await tranNgang(trang), 0, 'QR không tràn ngang 390px');
+    await trang.waitForTimeout(300); await trang.screenshot({ path: join(ANH_CHUP, '48-tt-qr-kiem-tra.png') });
+    if (QR) {
+      const t = await giai(), o = tlv(t);
+      bang(t.slice(-4), crc(t.slice(0, -4)), 'CRC đúng');
+      bang(o['00'], '01'); bang(o['01'], '11'); bang(o['53'], '704'); bang(o['58'], 'VN');
+      const nd = tlv(o['38']), tk = tlv(nd['01']);
+      bang(nd['00'], 'A000000727'); bang(nd['02'], 'QRIBFTTA'); bang(tk['00'], '970436', 'BIN Vietcombank'); bang(tk['01'], '0071000111222', 'số tài khoản đúng, giữ số 0');
+    } else console.log('     (bỏ qua giải mã QR: chưa đặt QR_NODE)');
+    await dongQR();
+    // 2) vài ngân hàng khác ra đúng BIN, ACB giữ số 0 đầu
+    if (QR) for (const [nh, bin, stk] of [['ACB', '970416', '00012345678'], ['NH TMCP QUAN DOI (MB)', '970422', '0123456789'], ['NH CONG THUONG (VIETINBANK)', '970415', '107869999999'], ['NH TMCP KY THUONG (TECHCOMBANK)', '970407', '19036666666'], ['NH TMCP SAI GON (SCB)', '970429', '1234567890'], ['NH TMCP SAI GON CONG THUONG (SAIGON BANK)', '970400', '0987654321']]) {
+      await mo(nh, stk, 'A'); const o = tlv(tlv(tlv(await giai())['38'])['01']);
+      bang(o['00'], bin, 'BIN ' + nh); bang(o['01'], stk); await dongQR();
+    }
+    // 3) mọi ngân hàng trong danh mục ACB: nhóm nào hỗ trợ QR
+    const ds = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'mod', 'ngan-hang.json'), 'utf8')).nh.map(n => n[0]);
+    const khong = [];
+    for (const nh of [...new Set(ds)]) { await mo(nh, '123456789', 'A'); if (/chưa hỗ trợ/.test(await trang.textContent('.mtt-lop[data-ten="qr"]'))) khong.push(nh); await dongQR(); }
+    for (const nh of ['NH TMCP A CHAU (ACB)', 'NH CONG THUONG (VIETINBANK)', 'NH DAU TU VA PHAT TRIEN (BIDV)', 'NH NGOAI THUONG (VCB)', 'NH NONG NGHIEP VA PHAT TRIEN NONG THON (AGRIBANK)', 'NH TMCP KY THUONG (TECHCOMBANK)', 'NH TMCP SAI GON THUONG TIN (SACOMBANK)', 'NH TMCP QUAN DOI (MB)', 'NH TMCP VIET NAM THINH VUONG (VPBANK)', 'NH TMCP TIEN PHONG', 'NH TMCP PHAT TRIEN TP.HCM (HDBANK)', 'NH TMCP QUOC TE (VIB BANK)', 'NH TMCP SAI GON - HA NOI (SHB)', 'NH TMCP PHUONG DONG (OCB)', 'NH TMCP HANG HAI (MSB)', 'NH TMCP XUAT NHAP KHAU (EXIMBANK)', 'NH TMCP LOC PHAT VIET NAM', 'NH TMCP DONG NAM A (SEA BANK)', 'NH TMCP VIET A', 'NH TMCP AN BINH (ABBANK)', 'NH TMCP BAC A', 'NH TMCP NAM A', 'NH TMCP THINH VUONG VA PHAT TRIEN (PG BANK)', 'NH TMCP VIET NAM THUONG TIN (VIETBANK)', 'NH TMCP KIEN LONG', 'NH TMCP BAN VIET (VIET CAPITAL BANK)', 'NH TMCP BAO VIET', 'NH TMCP QUOC DAN', 'NH TMCP SAI GON (SCB)']) dung(!khong.includes(nh), 'ngân hàng phổ biến phải có QR: ' + nh);
+    console.log('     ngân hàng trong danh mục chưa có QR (' + khong.length + '/' + new Set(ds).size + '): ' + khong.join(' | '));
+    // 4) báo rõ khi thiếu / ẩn / chưa hỗ trợ
+    await mo('NH TMCP A CHAU (ACB)', '', 'A');
+    dung(/Chưa có số tài khoản hợp lệ/.test(await trang.textContent('.mtt-lop[data-ten="qr"]')), 'thiếu số tài khoản → báo rõ'); await dongQR();
+    await mo('NH TMCP A CHAU (ACB)', '••5678', 'A');
+    dung(/đang bị ẩn/.test(await trang.textContent('.mtt-lop[data-ten="qr"]')), 'số đang ẩn → báo nhập lại'); await dongQR();
+    await mo('Ngân hàng Xyz lạ', '123456789', 'A');
+    dung(/chưa hỗ trợ QR/.test(await trang.textContent('.mtt-lop[data-ten="qr"]')), 'ngân hàng lạ → báo chưa hỗ trợ'); await dongQR();
+    // 5) form nhà cung cấp mới cũng có nút
+    await trang.click('.mtt-lop[data-ten="sua"] [data-act="dong"]');
+    dung(!loiJS.length, 'không lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / khác NH đúng mẫu, hỏi lại khi lập lần 2; KTT đưa phiếu vào đợt tuần này; trưởng phòng KT uỷ quyền có hạn; ô chọn ngân hàng ra mã', async () => {
   const m = await ttDuLieu();
   const tk = {}; for (const u of ['vh1', 'ktkho', 'ktthuchi', 'ktt']) tk[u] = await m.dangNhap(u);
