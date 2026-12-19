@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.19-3">
+<meta name="bmb-phien-ban" content="2026.12.19-4">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -705,6 +705,7 @@ select.ln-goc{display:none!important}
   <nav class="nav-g" aria-label="Danh mục"><small>Danh mục</small>
       <button class="nav-i" data-go="cd:chinhanh" onclick="diToi('cd:chinhanh')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1M14 10h1M9 14h1M14 14h1M10 21v-3h4v3"/></svg><span>Chi nhánh</span></button>
       <button class="nav-i" data-go="cd:taikhoan" onclick="diToi('cd:taikhoan')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 3.13a4 4 0 0 1 0 7.75M22 21a7 7 0 0 0-5-6.7"/></svg><span>Tài khoản</span></button>
+      <button class="nav-i" id="sideNhanSu" data-go="nhansu" onclick="diToi('nhansu')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20a6 6 0 0 1 12 0M14.5 20a4.5 4.5 0 0 1 7.5-3.4"/></svg><span>Nhân sự &amp; phân công</span></button>
       <button class="nav-i" id="sideQrDG" data-go="danhgia:qr" onclick="diToi('danhgia','qr')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M17 20h4v-3"/></svg><span>Mã QR đánh giá</span></button>
       <button class="nav-i" data-go="cd:loaisuco" onclick="diToi('cd:loaisuco')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg><span>Loại sự cố</span></button>
   </nav>
@@ -749,6 +750,7 @@ select.ln-goc{display:none!important}
       <button class="tab" role="tab" aria-selected="false" data-t="danhgia" id="tabDanhGia" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span><span class="tl">Đánh giá</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="baocao" id="tabBaoCao" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span class="tl">Báo cáo</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="thanhtoan" id="tabThanhToan" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20M6 15h4"/></svg></span><span class="tl">Thanh toán</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-t="nhansu" id="tabNhanSu" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20a6 6 0 0 1 12 0M14.5 20a4.5 4.5 0 0 1 7.5-3.4"/></svg></span><span class="tl">Nhân sự</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="caidat"   onclick="bamTabCaiDat(this)" id="tabCaiDat"><span class="ti" id="tiCaiDat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="tl" id="tlCaiDat">Tài khoản</span></button>
     </div>
   </div>
@@ -793,6 +795,7 @@ select.ln-goc{display:none!important}
   <div id="mod_danhgia" class="mod-khung" style="display:none"></div>
   <div id="mod_baocao" class="mod-khung" style="display:none"></div>   <!-- Báo cáo sự cố (mod/baocao.js, 08/12/2026) -->
   <div id="mod_thanhtoan" class="mod-khung" style="display:none"></div>   <!-- Thanh toán nội bộ (mod/thanhtoan.js, 14/12/2026) -->
+  <div id="mod_nhansu" class="mod-khung" style="display:none"></div>   <!-- Nhân sự & phân công quản lý chi nhánh (mod/nhansu.js, 19/12/2026) -->
 
   <div id="mod_dat-phong" class="mod-khung" style="display:none"></div>   <!-- Đặt phòng (mod/datphong.js, 24/11/2026) -->
 
@@ -1866,7 +1869,7 @@ try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{
 let CD_LOC = '';   // mục Cài đặt admin đang mở (data-nhom), '' = hiện tất cả
 const TEN_MUC_CD = {chinhanh:'Chi nhánh', taikhoan:'Tài khoản', loaisuco:'Loại sự cố', quytac:'Quy tắc vận hành',
   ketnoi:'Telegram & app', baomat:'Đăng nhập & phiên', luuluong:'Lưu lượng truy cập', canhan:'Tài khoản của tôi'};
-const TEN_TRANG = {tongquan:'Tổng quan', baotri:'Sự cố', 'dat-phong':'Đặt phòng', caidat:'Cài đặt', danhgia:'Đánh giá khách hàng', baocao:'Báo cáo sự cố', thanhtoan:'Thanh toán nội bộ'};
+const TEN_TRANG = {tongquan:'Tổng quan', baotri:'Sự cố', 'dat-phong':'Đặt phòng', caidat:'Cài đặt', danhgia:'Đánh giá khách hàng', baocao:'Báo cáo sự cố', thanhtoan:'Thanh toán nội bộ', nhansu:'Nhân sự & phân công'};
 function moMenu(){ $('sideNav').classList.add('open'); }
 function dongMenu(){ $('sideNav').classList.remove('open'); }
 /** Đi tới 1 trang: 'tongquan' | 'baotri' | 'dat-phong' | 'cd:<mục cài đặt>'; view = view con của Bảo trì. */
@@ -1907,7 +1910,8 @@ const MODULES = {
   danhgia: { src:'mod/danhgia.js', ten:'Đánh giá khách hàng' },
   baocao: { src:'mod/baocao.js', ten:'Báo cáo sự cố' },   // 08/12/2026: báo cáo tổng hợp + xuất Excel dashboard
   'dat-phong': { src:'mod/datphong.js', ten:'Đặt phòng' },
-  thanhtoan: { src:'mod/thanhtoan.js', ten:'Thanh toán nội bộ' },   // 14/12/2026: đề nghị thanh toán + duyệt + UNC; chỉ hiện khi được tick quyền THANHTOAN.*   // 24/11/2026: giao diện Đặt phòng; DỮ LIỆU đơn + thông báo vẫn ở vỏ
+  thanhtoan: { src:'mod/thanhtoan.js', ten:'Thanh toán nội bộ' },
+  nhansu: { src:'mod/nhansu.js', ten:'Nhân sự & phân công' },   // 19/12/2026: nhân viên, giao quản lý chi nhánh (1 chi nhánh 1 quản lý), trực thay, vùng — quyền NHANSU.PHANCONG   // 14/12/2026: đề nghị thanh toán + duyệt + UNC; chỉ hiện khi được tick quyền THANHTOAN.*   // 24/11/2026: giao diện Đặt phòng; DỮ LIỆU đơn + thông báo vẫn ở vỏ
 };
 let MOD_VIEW_CHO = '', MOD_VIEW_HIEN = '';   // view con được yêu cầu / đang hiện (để tô thanh bên + tiêu đề)
 const _napMod = {};
@@ -2010,7 +2014,7 @@ function quyenMacDinhVaiTro(){
   if(!SESSION) return q;
   const toan = k => { q[k] = {tatCa:true, chiNhanh:[]}; };
   const cn = k => { q[k] = {tatCa:false, chiNhanh:[{id:SESSION.branchId, ten:SESSION.branchName||SESSION.branchId}]}; };
-  if(SESSION.role==='admin') ['BAOTRI.XEM','BAOTRI.BAO','BAOTRI.XACNHAN','BAOTRI.TIEPNHAN','BAOTRI.DIEUPHOI','BAOTRI.DONG','DATPHONG.XEM','DATPHONG.DUYET','DANHGIA.QR_XEM','DANHGIA.QR_QUANLY'].forEach(toan);
+  if(SESSION.role==='admin') ['BAOTRI.XEM','BAOTRI.BAO','BAOTRI.XACNHAN','BAOTRI.TIEPNHAN','BAOTRI.DIEUPHOI','BAOTRI.DONG','DATPHONG.XEM','DATPHONG.DUYET','DANHGIA.QR_XEM','DANHGIA.QR_QUANLY','NHANSU.PHANCONG'].forEach(toan);
   else if(SESSION.role==='manager' && SESSION.branchId) ['BAOTRI.XEM','BAOTRI.BAO','BAOTRI.XACNHAN','DATPHONG.XEM','DATPHONG.DUYET','DANHGIA.XEM','DANHGIA.XULY','DANHGIA.XEM_SDT','DANHGIA.XUAT','DANHGIA.QR_XEM'].forEach(cn);
   else if(SESSION.role==='giamsat') ['DANHGIA.XEM','DANHGIA.XULY','DANHGIA.XEM_SDT','DANHGIA.XUAT','DANHGIA.QR_XEM'].forEach(toan);
   return q;
@@ -2050,6 +2054,10 @@ function apDungQuyenGiaoDien(){
   $('tabBaoCao').style.display = coBC ? '' : 'none'; $('sideBaoCao').style.display = coBC ? '' : 'none';
   if(!coBC && TAB==='baocao') switchTab(document.querySelector('.tab[data-t="baotri"]'));
   capNhatTabThanhToan();
+  capNhatTabNhanSu();
+  // Tài khoản theo người (không gắn chi nhánh) mà được phân công chi nhánh → tiêu đề ghi đúng chi nhánh thay vì "Toàn hệ thống"
+  if(!SESSION.branchId && SESSION.role !== 'admin'){ const e = QUYEN['BAOTRI.BAO'] || QUYEN['BAOTRI.XEM'];
+    if(e && !e.tatCa && (e.chiNhanh||[]).length) $('hBranch').textContent = e.chiNhanh.length === 1 ? (e.chiNhanh[0].ten || e.chiNhanh[0].id) : e.chiNhanh.length + ' chi nhánh: ' + e.chiNhanh.map(c => c.ten || c.id).join(', '); }
   // Vừa được cấp quyền xem Bảo trì trong phiên (vd giám sát được cấp thêm) → nạp module rồi dựng lại
   if(coBt && !coModBaoTri()){ napBaoTri().then(ok => { if(ok) apDungQuyenGiaoDien(); }); }
   capNhatHienTabDatPhong(DA_CO_CAI_DAT);
@@ -2067,12 +2075,26 @@ function capNhatTabThanhToan(){
   $('tabThanhToan').style.display = co ? '' : 'none'; $('sideThanhToan').style.display = co ? '' : 'none';
   if(!co && TAB==='thanhtoan') switchTab(document.querySelector('.tab[data-t="caidat"]'));
 }
+/* ─── NHÂN SỰ & PHÂN CÔNG (19/12/2026): tab chỉ hiện khi có quyền NHANSU.PHANCONG (mặc định admin) ─── */
+function capNhatTabNhanSu(){
+  const co = !!SESSION && coQ('NHANSU.PHANCONG');
+  $('tabNhanSu').style.display = co ? '' : 'none'; $('sideNhanSu').style.display = co ? '' : 'none';
+  if(!co && TAB==='nhansu') switchTab(document.querySelector('.tab[data-t="caidat"]'));
+}
 /** Mở thẳng phiếu thanh toán từ nút Telegram (?tt=<mã>) hoặc #thanhtoan; tài khoản Nghiệp vụ vào thẳng tab Thanh toán. */
 function moThanhToanTuLink(){
   const qs = new URLSearchParams(location.search), ma = qs.get('tt'), coHash = /^#thanhtoan/.test(location.hash || '');
-  if(!coThanhToan()){ if(ma) toast('Tài khoản này chưa có quyền xem phiếu thanh toán '+ma+'.','bad'); return; }
+  // Quản lý chi nhánh theo người (vai Nghiệp vụ + phân công, 19/12/2026): việc hằng ngày là Bảo trì → mở Bảo trì
+  const quanLyTheoNguoi = SESSION.role === 'nghiepvu' && coQ('BAOTRI.XEM') && !coQ('BAOTRI.TIEPNHAN');
+  if(!coThanhToan()){
+    if(ma) toast('Tài khoản này chưa có quyền xem phiếu thanh toán '+ma+'.','bad');
+    if(!ma && !coHash && quanLyTheoNguoi && TAB === 'caidat') diToi('baotri');
+    return;
+  }
   if(coHash) history.replaceState(history.state, '', location.pathname + location.search);
-  if(ma || coHash || SESSION.role === 'nghiepvu') diToi('thanhtoan', ma ? 'tt:'+ma : '');
+  if(ma || coHash) diToi('thanhtoan', ma ? 'tt:'+ma : '');
+  else if(quanLyTheoNguoi) { if(TAB === 'caidat') diToi('baotri'); }
+  else if(SESSION.role === 'nghiepvu') diToi('thanhtoan');
 }
 function moTabDanhGia(){ diToi('danhgia'); }   // giữ tên cũ cho chỗ nào còn gọi
 async function napQuyenDanhGia(){

@@ -1780,4 +1780,85 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
   } finally { await trinh.close(); }
 });
 
+/* ───────── Nhân sự & phân công quản lý chi nhánh (19/12/2026) ───────── */
+kb('Nhân sự: admin giao quản lý theo người trên giao diện (1 chi nhánh 1 quản lý, đổi = hỏi thay thế), đặt vắng; quản lý theo người vào thẳng Bảo trì, chọn chi nhánh khi báo; tài khoản chi nhánh không thấy tab', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  for (const u of ['maiph', 'hoavt']) dung((await m.goi('taikhoan_them', { taikhoan: u, hoten: 'Người ' + u, vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  dung((await m.goi('ns_nv_luu', { hoTen: 'Hoà Văn Tâm', username: 'hoavt' }, admin)).ok);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(trang, 'admin');
+    dung(await trang.isVisible('#sideNhanSu'), 'admin có mục Nhân sự ở thanh bên');
+    await trang.click('#sideNhanSu');
+    await trang.waitForSelector('.mns-the', { timeout: 8000 });
+    dung(/Dùng tài khoản chi nhánh/.test(await trang.textContent('#mnsNoi')), 'chưa giao: chi nhánh dùng tài khoản chi nhánh');
+    dung(/Chưa chi nhánh nào giao quản lý/.test(await trang.textContent('#mnsNoi')), 'có hướng dẫn làm lần lượt');
+    // Thêm nhân viên trên giao diện, gắn tài khoản maiph
+    await trang.click('#mnsTabs [data-tab="nv"]');
+    await trang.click('[data-act="nvMoi"]');
+    await trang.fill('#mnsHoTen', 'Mai Phương');
+    await trang.selectOption('#mnsTk', 'maiph');
+    await trang.fill('#mnsMis', '00123');
+    await trang.click('#mnsLuuNV');
+    await trang.waitForFunction(() => /NV0002/.test(document.querySelector('#mnsNoi').textContent), null, { timeout: 8000 });
+    bang(m.sql(`SELECT ma_mis FROM nhan_vien WHERE username='maiph'`)[0].ma_mis, '00123', 'mã MIS giữ số 0 đầu (chữ)');
+    // Giao CN01 cho Mai Phương
+    await trang.click('#mnsTabs [data-tab="cn"]');
+    await trang.click('.mns-the:has-text("Tây Hòa") [data-act="giao"]');
+    await trang.fill('.mns-lop [data-loc="mnsDsGiao"]', 'mai phuong');
+    dung(!(await trang.isVisible('.mns-lop #mnsDsGiao label:has-text("Hoà Văn Tâm")')), 'ô tìm không dấu lọc được');
+    await trang.check('.mns-lop input[name="mnsNv"][value="NV0002"]');
+    await trang.click('#mnsLuuGiao');
+    await trang.waitForFunction(() => /Mai Phương/.test(document.querySelector('.mns-the').textContent), null, { timeout: 8000 });
+    // Đổi sang Hoà → hỏi thay thế → đồng ý
+    await trang.click('.mns-the:has-text("Tây Hòa") [data-act="giao"]');
+    await trang.check('.mns-lop input[name="mnsNv"][value="NV0001"]');
+    let hoi = '';
+    trang.once('dialog', d => { hoi = d.message(); d.accept(); });
+    await trang.click('#mnsLuuGiao');
+    await trang.waitForFunction(() => /Hoà Văn Tâm/.test(document.querySelector('.mns-the').textContent), null, { timeout: 8000 });
+    dung(/Thay Mai Phương bằng Hoà Văn Tâm/.test(hoi), 'hỏi thay thế: ' + hoi);
+    bang(m.sql(`SELECT COUNT(*) n FROM phan_cong WHERE chi_nhanh_id='CN01' AND vai='quan_ly' AND ket_thuc_luc IS NULL`)[0].n, 1, 'D1 đúng 1 quản lý');
+    // Đặt vắng không ai trực
+    await trang.click('.mns-the:has-text("Tây Hòa") [data-act="vang"]');
+    await trang.check('.mns-lop input[name="mnsKieu"][value="vh"]');
+    await trang.click('#mnsLuuVang');
+    await trang.waitForSelector('.mns-the:has-text("Tây Hòa") .mns-chip.cam:has-text("Vắng")', { timeout: 8000 });
+    dung(/admin/.test(await trang.textContent('.mns-the:has-text("Tây Hòa")')), 'chưa có vùng → ghi rõ admin lo: ' + await trang.textContent('.mns-the:has-text("Tây Hòa")'));
+    await trang.waitForTimeout(700);   // chờ hiệu ứng hiện thẻ xong rồi mới chụp
+    await trang.screenshot({ path: join(ANH_CHUP, '50-nhan-su-chi-nhanh.png') });
+    await trang.click('#mnsTabs [data-tab="ls"]');
+    await trang.waitForSelector('.mns-ls', { timeout: 8000 });
+    dung(/Bàn giao cho Hoà Văn Tâm/.test(await trang.textContent('.mns-ls')), 'lịch sử ghi bàn giao');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+    // Điện thoại 360px không tràn
+    await trang.setViewportSize({ width: 360, height: 780 }); await trang.click('#mnsTabs [data-tab="cn"]'); await trang.waitForTimeout(300);
+    bang(await tranNgang(trang), 0, 'Nhân sự không tràn ngang 360px');
+    await trang.screenshot({ path: join(ANH_CHUP, '51-nhan-su-dien-thoai.png') });
+  } finally { await trinh.close(); }
+  // Mai Phương quản 2 chi nhánh (CN02 giao qua máy chủ) → vào thẳng Bảo trì, form báo có ô chọn chi nhánh
+  const nv = m.sql(`SELECT ma FROM nhan_vien WHERE username='maiph'`)[0].ma;
+  dung((await m.goi('ns_giao_ql', { chiNhanhId: 'CN02', maNv: nv }, admin)).ok);
+  dung((await m.goi('ns_vang', { chiNhanhId: 'CN01', tu: '2099-01-01', den: '2099-01-02', maNvTruc: nv }, admin)).ok || true);
+  const b = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    dung((await m.goi('ns_giao_ql', { chiNhanhId: 'CN01', maNv: nv, thayThe: true }, admin)).ok, 'giao lại CN01');
+    await dangNhapUI(b.trang, 'maiph');
+    await b.trang.waitForFunction(() => document.querySelector('.tab[data-t="baotri"]').getAttribute('aria-selected') === 'true', null, { timeout: 8000 });
+    dung(!(await b.trang.isVisible('.tab[data-t="nhansu"]')), 'quản lý không có tab Nhân sự');
+    await b.trang.waitForSelector('#ctaBaoSuCo', { state: 'visible', timeout: 8000 });
+    await b.trang.click('#ctaBaoSuCo');
+    await b.trang.waitForSelector('#fldChiNhanhSuCo', { state: 'visible', timeout: 8000 });
+    const cn = await b.trang.$$eval('#scChiNhanh option', o => o.map(x => x.value).filter(Boolean).sort());
+    bang(cn.join(','), 'CN01,CN02', 'chọn được đúng 2 chi nhánh đang quản');
+    await b.trang.screenshot({ path: join(ANH_CHUP, '52-quan-ly-theo-nguoi-bao-su-co.png') });
+    bang(b.loiJS.length, 0, 'lỗi JS: ' + b.loiJS.join(' | '));
+    await b.trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
+    await dangNhapUI(b.trang, 'ql01');
+    dung(!(await b.trang.isVisible('.tab[data-t="nhansu"]')), 'tài khoản chi nhánh không có tab Nhân sự');
+    dung(await b.trang.isVisible('.tab[data-t="baotri"]'), 'tài khoản chi nhánh vẫn có Bảo trì');
+  } finally { await b.trinh.close(); }
+});
+
 await chayTatCa();

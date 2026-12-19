@@ -837,5 +837,6 @@ kb('Báo cáo lọc nhiều mục: nhiều chi nhánh / nhóm / mức cùng lúc
 });
 
 await import('./kb-thanh-toan.mjs');   // Thanh toán nội bộ (14/12/2026)
+await import('./kb-nhan-su.mjs');   // Nhân sự & phân công quản lý chi nhánh (19/12/2026)
 
 await chayTatCa();

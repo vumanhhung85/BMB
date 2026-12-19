@@ -30,6 +30,8 @@
   let MO_LAN_DAU = true;
   const coThayNhieu = () => ['XEM', 'NC', 'NC_QC', 'KT_THUCHI', 'KT_KHO', 'KTT', 'TGD', 'CHI', 'LAP_LENH', 'BC'].some(coQ);   // quyền thấy phiếu của người khác
   const coLap = () => coQ('TAO') || coQ('MUA');   // lập phiếu chi nhánh hoặc phiếu mua tập trung (BMB 15/12)
+  // Còn phiếu dở của chính mình mà đã hết quyền lập (chuyển chi nhánh / đổi việc, 19/12/2026) → vẫn có tab Phiếu của tôi để tự bổ sung
+  const coCua = () => coLap() || coQ('RIENG');
   const toanChuoi = k => !!(DM && DM.quyen && DM.quyen[k] === 'TATCA');
   const tenCN = id => { const c = (C.chiNhanh() || []).find(x => x.id === id); return c ? c.ten : id; };
   const tenBuoc = c => (DM && DM.buoc && DM.buoc[c]) || c;
@@ -267,7 +269,7 @@
   function veTabs() {
     const n = k => DS.filter(loc[k]).length;
     const tabs = [['cho', '📥 Chờ tôi xử lý', n('cho')]];
-    if (coLap()) tabs.push(['cua', '🧾 Phiếu của tôi', n('bosung') ? n('bosung') : 0]);
+    if (coCua()) tabs.push(['cua', '🧾 Phiếu của tôi', n('bosung') ? n('bosung') : 0]);
     tabs.push(['tat', '🗂 Tất cả', 0]);
     if (coQ('DM') || coQ('CHI')) tabs.push(['dm', '📚 Danh mục', 0]);
     if (coQ('PQ')) tabs.push(['uq', '🔑 Phân quyền', 0]);
@@ -1500,13 +1502,13 @@
       } catch (e) { $('mttNoi').innerHTML = '<div class="mtt-trong"><div class="big">📡</div>' + esc(loiTxt(e)) + '</div>'; return; }
       const v = String(view || '');
       if (['cho', 'cua', 'tat', 'dm', 'cd'].includes(v)) TAB = v;
-      if (TAB === 'cua' && !coLap()) TAB = 'cho';
+      if (TAB === 'cua' && !coCua()) TAB = 'cho';
       // Lần mở đầu: ai thấy được phiếu của nhiều người (kế toán, duyệt, chi, xem…) vào thẳng Kanban Tất cả (anh Hưng 16/12); người chỉ lập phiếu vẫn vào như cũ
       if (MO_LAN_DAU && !['cho', 'cua', 'tat', 'dm', 'cd'].includes(v) && !v.startsWith('tt:') && coThayNhieu()) TAB = 'tat';
       MO_LAN_DAU = false;
       veTrang();
       await taiDS(true);
-      if (TAB === 'cho' && !DS.some(p => p.toiLam) && coLap()) { TAB = 'cua'; veTabs(); veDS(); }
+      if (TAB === 'cho' && !DS.some(p => p.toiLam) && coCua()) { TAB = 'cua'; veTabs(); veDS(); }
       if (v.startsWith('tt:')) moChiTiet(v.slice(3));
       clearInterval(NHIP);
       NHIP = setInterval(() => { if (document.hidden || !K.isConnected || K.style.display === 'none' || K.offsetParent === null || LOP.length) return; if (['cho', 'cua', 'tat'].includes(TAB)) taiDS(true); }, 60000);
