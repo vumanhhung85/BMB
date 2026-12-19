@@ -50,7 +50,7 @@
     CAN_QUYEN_STK: 'File chuyển khoản có số tài khoản: cần quyền xem số tài khoản.', PHIEU_GAP: 'Phiếu chi gấp không xếp đợt.',
     DA_TRONG_DOT: 'Phiếu đã ở đợt chi tuần này.', CAN_NGAY_HET_HAN: 'Chọn ngày hết hạn (hoặc chọn Cố định).',
     NGAY_HET_HAN_KHONG_HOP_LE: 'Ngày hết hạn phải sau hôm nay và không quá {maxNgay} ngày.', QUYEN_KHONG_HOP_LE: 'Chọn quyền Thanh toán cần uỷ quyền.',
-    KHONG_TU_CAP: 'Không tự cấp quyền cho chính mình.', KHONG_CO_TAI_KHOAN: 'Chọn người được cấp quyền.', KHONG_THAY_DOI: 'Chưa có thay đổi nào so với quyền hiện tại.', DA_CO_QUYEN_NAY: 'Người này đã có các quyền đó (đến ngày bằng hoặc sau hơn).',
+    KHONG_TU_CAP: 'Không tự cấp quyền cho chính mình.', KHONG_CO_TAI_KHOAN: 'Chọn người được cấp quyền.', KHONG_THAY_DOI: 'Chưa có thay đổi nào so với quyền hiện tại.', MOC_KHONG_HOP_LE: 'Mốc thời gian không hợp lệ (chỉ khôi phục được trong 90 ngày gần đây).', DOI_KHAC_XEM_TRUOC: 'Quyền vừa thay đổi so với bản xem trước. Bấm Xem trước lại.', QUA_NHIEU_THAY_DOI: 'Quá nhiều thay đổi một lần (tối đa 400).', DA_CO_QUYEN_NAY: 'Người này đã có các quyền đó (đến ngày bằng hoặc sau hơn).',
     LECH_CHUNG_TU: 'Dòng {dong}: số tiền lệch chứng từ từ {lamTron}đ trở lên.', BAD_TIEN: 'Dòng {dong}: số tiền không hợp lệ.',
     CAN_NOI_DUNG: 'Dòng {dong}: nhập nội dung.', CAN_NCC: 'Dòng {dong}: phiếu trả nhà cung cấp phải chọn nhà cung cấp.',
     NCC_KHONG_CO: 'Dòng {dong}: nhà cung cấp đã ngừng dùng.', QUA_NHIEU_DONG: 'Tối đa 60 dòng / phiếu.',
@@ -202,6 +202,10 @@
 .mtt-uq-q label.is-them{border-color:#15803D;background:rgba(21,128,61,.18);box-shadow:0 0 0 2px rgba(21,128,61,.25)}.mtt-uq-q label.is-bo{border-color:#DC2626;background:rgba(220,38,38,.10);box-shadow:0 0 0 2px rgba(220,38,38,.22)}
 .mtt-uq-lenh{display:flex;gap:6px;flex-wrap:wrap}.mtt-uq-chips{display:flex;gap:6px;flex-wrap:wrap}
 .mtt-uq-chip{border:1.5px solid #7C3AED;background:rgba(124,58,237,.08);color:#5B21B6;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.mtt-uq-loc{margin-bottom:8px}.mtt-uq-gd{margin-top:6px}.mtt-uq-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.mtt-uq-the{flex-direction:column;align-items:stretch;gap:6px}.mtt-uq-the .gt{width:100%}
+.mtt-uq-hd{display:flex;gap:6px;flex-wrap:wrap}.mtt-uq-the .mtt-pill.hit{box-shadow:0 0 0 2px #FDE047}
+.mtt-uq-x{border:0;background:rgba(255,255,255,.28);color:inherit;border-radius:50%;width:18px;min-width:18px;flex:none;height:18px;margin-left:6px;cursor:pointer;font-size:11px;line-height:18px;padding:0}
 .mtt-uq-kh{display:inline-block;margin-right:10px;font-weight:700}
 .mtt-uq-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin:6px 0 10px}
 .mtt-uq-q label{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;font-size:13px;cursor:pointer}
@@ -1004,8 +1008,10 @@
   let UQ = null;
   async function veUyQuyen() {
     const noi = $('mttNoi');
+    const dangO = !!noi.querySelector('#mttUqDoi');   // đang ở sẵn tab Phân quyền (vd vừa lưu) hay mới chuyển sang: phải xét TRƯỚC khi xoá nội dung
     noi.innerHTML = '<div class="mtt-trong">⏳ Đang tải…</div>';
     try { UQ = await goi('tt_uq_list', {}); } catch (e) { noi.innerHTML = ''; return baoLoi(e); }
+    if (!dangO || UQ_MO_LUC == null) UQ_MO_LUC = UQ.luc;
     const mai = new Date(Date.now() + 7 * 3600e3 + 7 * 86400e3).toISOString().slice(0, 10), max = new Date(Date.now() + 7 * 3600e3 + UQ.maxNgay * 86400e3).toISOString().slice(0, 10);
     const theo = new Map(); UQ.dangCo.forEach(r => { if (!theo.has(r.taiKhoan)) theo.set(r.taiKhoan, []); theo.get(r.taiKhoan).push(r); });
     const bloc = (ten, mau, ds) => `<div class="mtt-uq-nhom" style="--mau:${mau}"><div class="mtt-uq-nt">${ten}</div><div class="mtt-uq-q">${ds.map(k => `<label><input type="checkbox" data-uqq="${esc(k)}"><span>${esc(UQ.quyenDuocCap[k])}<em class="mtt-uq-dem" data-dem="${esc(k)}"></em></span></label>`).join('')}</div></div>`;
@@ -1040,12 +1046,21 @@
       <div id="mttUqDoi" class="mtt-nho" style="margin:8px 0"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-y" data-act="uqCap">💾 Lưu thay đổi</button>
       <button type="button" class="btn btn-ghost" data-act="uqXem">🔄 Xem quyền hiện tại</button>
-      <button type="button" class="btn btn-ghost" data-act="uqLs">📜 Lịch sử thay đổi</button></div></div></div>
+      <button type="button" class="btn btn-ghost" data-act="uqLs">📜 Lịch sử thay đổi</button>
+      <button type="button" class="btn btn-ghost" data-act="uqKp">🛟 Khôi phục về mốc cũ…</button>
+      <button type="button" class="btn btn-ghost" data-act="uqXls">📥 Tải Excel danh sách quyền</button></div></div></div>
       <div id="mttUqLsBox"></div>
-      <div class="mtt-box"><h5>👥 Đang có quyền Thanh toán <span class="mtt-nho">(${theo.size} người)</span></h5>
-      ${[...theo.entries()].map(([u, ds], i) => `<div class="mtt-uq-the" style="animation-delay:${Math.min(i, 12) * 25}ms"><div class="gt"><b>${esc(ds[0].hoTen)}</b> <span class="mtt-nho">${esc(u)}</span>
-        ${ds.map(r => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="mtt-pill" style="--mau:${r.denLuc ? '#7C3AED' : '#15803D'}">${esc(r.quyenTen)}</span><span class="mtt-nho">${esc(r.phamViTen)}${r.denLuc ? ' · đến ' + dmy(r.denLuc) : ' · cố định'} · cấp bởi ${esc(r.nguoiCap)}${r.lyDo ? ' · ' + esc(r.lyDo) : ''}</span>
-          <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="uqThu" data-id="${r.id}" data-ten="${esc(ds[0].hoTen + ': ' + r.quyenTen)}">Thu hồi</button></div>`).join('')}</div></div>`).join('') || '<div class="mtt-nho">Chưa ai có quyền.</div>'}</div>`;
+      <div id="mttUqKpBox"></div>
+      <div class="mtt-box" id="mttUqDsBox"><h5>👥 Đang có quyền Thanh toán <span class="mtt-nho" id="mttUqDsDem"></span></h5>
+        <div class="mtt-hai mtt-uq-loc">
+          <label class="mtt-truong">Tìm họ tên / tài khoản<input id="mttUqLQ" type="search" value="${esc(UQ_L.q)}" placeholder="🔎 vd: mai phuong" autocomplete="off"></label>
+          <label class="mtt-truong">Phạm vi<input id="mttUqLPv" type="search" list="mttUqLPvDl" value="${esc(UQ_L.pv)}" placeholder="🔎 Toàn chuỗi hoặc tên chi nhánh" autocomplete="off"><datalist id="mttUqLPvDl">${UQ.phamVi.map(p => `<option value="${esc(p.ten)}">`).join('')}</datalist></label>
+          <label class="mtt-truong">Thời hạn<select id="mttUqLHan"><option value="">Tất cả</option><option value="co_dinh">Cố định</option><option value="co_han">Có hạn</option><option value="sap_het">Có hạn, sắp hết (30 ngày)</option></select></label>
+          <label class="mtt-truong">Quyền<select id="mttUqLQuyen"><option value="">Tất cả quyền</option><option value="NHAY">⚠️ Quyền nhạy cảm (chi tiền, lập lệnh, xem STK, Tổng GĐ)</option>${Object.entries(UQ.quyenDuocCap).map(([k, v]) => `<option value="${esc(k)}">${esc(v.split(':')[0])}</option>`).join('')}</select></label>
+        </div>
+        <div id="mttUqDsList"></div></div>`;
+    $('mttUqLHan').value = UQ_L.han; $('mttUqLQuyen').value = UQ_L.quyen;
+    uqVeDs();
     uqTickHienCo();
   }
   const UQ_NHOM = [
@@ -1182,6 +1197,124 @@
       uqTickHienCo();
     }, nut);
   }
+  /* ───── danh sách "Đang có quyền": gom theo người, lọc, xem thêm ───── */
+  let UQ_L = { q: '', pv: '', han: '', quyen: '', hien: 5 }, UQ_MO_LUC = null, UQ_KP = null;
+  const UQ_NHAY = new Set(['THANHTOAN.CHI', 'THANHTOAN.LAP_LENH', 'THANHTOAN.XEM_STK', 'THANHTOAN.DUYET_CAO']);
+  const uqLocBat = () => !!(UQ_L.pv || UQ_L.han || UQ_L.quyen);
+  function uqHopLoc(r) {
+    const L = UQ_L;
+    if (L.pv && !norm(r.phamViTen).includes(norm(L.pv))) return false;
+    if (L.han === 'co_dinh' && r.denLuc) return false;
+    if (L.han === 'co_han' && !r.denLuc) return false;
+    if (L.han === 'sap_het' && !(r.denLuc && Date.parse(r.denLuc) - UQ.luc <= 30 * 86400e3)) return false;
+    if (L.quyen === 'NHAY' ? !UQ_NHAY.has(r.quyen) : (L.quyen && r.quyen !== L.quyen)) return false;
+    return true;
+  }
+  function uqVeDs() {
+    const lst = $('mttUqDsList'); if (!lst || !UQ) return;
+    const theo = new Map(); UQ.dangCo.forEach(r => { if (!theo.has(r.taiKhoan)) theo.set(r.taiKhoan, []); theo.get(r.taiKhoan).push(r); });
+    const L = UQ_L, kq = [...theo.entries()].filter(([u, ds]) => (!L.q || norm(ds[0].hoTen + ' ' + u).includes(norm(L.q))) && (!uqLocBat() || ds.some(uqHopLoc)));
+    const thay = kq.slice(0, L.hien);
+    const gom = ds => { const g = new Map(); ds.forEach(r => { const k = r.phamVi + '|' + (r.denLuc || ''); if (!g.has(k)) g.set(k, []); g.get(k).push(r); }); return [...g.values()]; };
+    const the = ([u, ds], i) => `<div class="mtt-uq-the" style="animation-delay:${Math.min(i, 8) * 25}ms"><div class="gt"><div><b>${esc(ds[0].hoTen)}</b> <span class="mtt-nho">${esc(u)}</span></div>
+      ${gom(ds).map(g => `<div class="mtt-uq-gd"><div class="mtt-nho">📍 ${esc(g[0].phamViTen)} · ${g[0].denLuc ? '⏳ đến ' + dmy(g[0].denLuc) : '🔒 cố định'} · cấp bởi ${esc([...new Set(g.map(x => x.nguoiCap))].join(', '))}</div>
+        <div class="mtt-uq-pills">${g.map(r => `<span class="mtt-pill${uqLocBat() && uqHopLoc(r) ? ' hit' : ''}" style="--mau:${UQ_NHAY.has(r.quyen) ? '#EA580C' : r.denLuc ? '#7C3AED' : '#15803D'}" title="${esc(r.lyDo || '')}">${UQ_NHAY.has(r.quyen) ? '⚠️ ' : ''}${esc(r.quyenTen.split(':')[0])}<button type="button" class="mtt-uq-x" data-act="uqThu" data-id="${r.id}" data-ten="${esc(r.hoTen + ': ' + r.quyenTen)}" title="Thu hồi quyền này">✕</button></span>`).join('')}</div></div>`).join('')}</div>
+      <div class="mtt-uq-hd"><button type="button" class="btn btn-ghost btn-sm" data-act="uqSua" data-u="${esc(u)}">✏️ Sửa quyền</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="uqThuHet" data-u="${esc(u)}">🗑 Thu hồi hết</button></div></div>`;
+    $('mttUqDsDem').textContent = '(' + (kq.length === theo.size ? theo.size + ' người' : kq.length + '/' + theo.size + ' người khớp bộ lọc') + ')';
+    lst.innerHTML = (thay.map(the).join('') || '<div class="mtt-nho">' + (theo.size ? 'Không có ai khớp bộ lọc.' : 'Chưa ai có quyền.') + '</div>')
+      + (kq.length > thay.length ? `<button type="button" class="btn btn-ghost" data-act="uqLXem">⬇️ Xem thêm (còn ${kq.length - thay.length} người)</button>` : '')
+      + (L.hien > 5 && kq.length > 5 ? ' <button type="button" class="btn btn-ghost" data-act="uqLGon">⬆️ Thu gọn</button>' : '');
+  }
+  document.addEventListener('input', e => {
+    const t = e.target; if (!t) return;
+    if (t.id === 'mttUqLQ') { UQ_L.q = t.value; UQ_L.hien = 5; uqVeDs(); }
+    else if (t.id === 'mttUqLPv') { UQ_L.pv = t.value; UQ_L.hien = 5; uqVeDs(); }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target; if (!t) return;
+    if (t.id === 'mttUqLHan') { UQ_L.han = t.value; UQ_L.hien = 5; uqVeDs(); }
+    else if (t.id === 'mttUqLQuyen') { UQ_L.quyen = t.value; UQ_L.hien = 5; uqVeDs(); }
+  });
+  /** "Sửa quyền": chọn sẵn người đó và các phạm vi họ đang có ở bước ①, rồi cuộn lên. */
+  function uqSua(a) {
+    const u = a.dataset.u, ds = UQ.dangCo.filter(r => r.taiKhoan === u), pvs = new Set(ds.map(r => r.phamVi === 'TATCA' ? 'TATCA' : r.phamVi.replace(/^CN:/, '')));
+    document.querySelectorAll('[data-uqtk]').forEach(x => { x.checked = x.dataset.uqtk === u; });
+    document.querySelectorAll('[data-uqpv]').forEach(x => { x.checked = pvs.has(x.dataset.uqpv); });
+    $('mttUqTkTim').value = ''; $('mttUqPvTim').value = ''; uqLoc('', $('mttUqTkDs')); uqLoc('', $('mttUqPvDs'));
+    uqTickHienCo();
+    $('mttUqTkTim').closest('.mtt-uq-b').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    C.toast('Đã chọn ' + ((ds[0] || {}).hoTen || u) + ' (' + pvs.size + ' phạm vi). Tick quyền ở bước ② rồi bấm Lưu thay đổi.', 'ok');
+  }
+  async function uqThuHet(a) {
+    const u = a.dataset.u, ds = UQ.dangCo.filter(r => r.taiKhoan === u); if (!ds.length) return;
+    const pvs = [...new Set(ds.map(r => r.phamVi))];
+    const ly = await hoi('Thu hồi HẾT quyền Thanh toán', ds[0].hoTen + ': thu hồi ' + ds.length + ' quyền ở ' + pvs.length + ' phạm vi. Ghi chú (không bắt buộc):', false);
+    if (ly == null) return;
+    await lamRoi(async () => {
+      let bo = 0;
+      for (const pv of pvs) { const j = await goi('tt_uq_dat', { taikhoan: u, quyen: [], phamVi: pv === 'TATCA' ? 'TATCA' : pv.replace(/^CN:/, ''), lyDo: ly || 'Thu hồi hết' }); bo += j.bo; }
+      C.toast('Đã thu hồi ' + bo + ' quyền của ' + ds[0].hoTen + '.', 'ok');
+      await veUyQuyen();
+    }, a);
+  }
+  /* ───── khôi phục về một mốc (dựng lại từ lịch sử, xem trước rồi mới áp dụng) ───── */
+  const uqGio = ms => { const d = new Date(ms + 7 * 3600e3).toISOString(); return d.slice(8, 10) + '/' + d.slice(5, 7) + ' ' + d.slice(11, 16); };
+  async function uqKp(nut) {
+    await lamRoi(async () => {
+      const j = await goi('tt_uq_moc', {});
+      const dauNgay = Math.floor((UQ.luc + 7 * 3600e3) / 86400e3) * 86400e3 - 7 * 3600e3;
+      const mocs = [[UQ_MO_LUC, 'Lúc mở tab Phân quyền (' + uqGio(UQ_MO_LUC || 0) + ')'], [dauNgay, 'Đầu ngày hôm nay (00:00)']].filter(x => x[0] && x[0] < UQ.luc - 1000)
+        .concat(j.ds.map(x => [x.luc, 'Trước lần lưu lúc ' + uqGio(Date.parse(x.thoiDiem)) + ' của ' + (x.nguoi || '?') + ' (cấp ' + x.cap + ', thu ' + x.thu + ')']));
+      UQ_KP = null;
+      $('mttUqKpBox').innerHTML = `<div class="mtt-box" style="border-color:#0D9488"><h5>🛟 Khôi phục quyền về một mốc cũ</h5>
+        <div class="mtt-nho" style="margin-bottom:8px">Chọn mốc, bấm <b>Xem trước</b> để biết sẽ cấp lại và thu hồi những quyền nào. Chỉ khi bấm <b>Áp dụng</b> mới đổi. Việc khôi phục có ghi lịch sử và hoàn tác được bằng cách khôi phục về mốc ngay trước đó. Không bao giờ động tới quyền Phân quyền. Chỉ khôi phục trong 90 ngày gần đây.</div>
+        <label class="mtt-truong">Mốc khôi phục<select id="mttUqKpMoc">${mocs.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('') || '<option value="">(chưa có mốc nào)</option>'}</select></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-y" data-act="uqKpXem">👁 Xem trước</button><button type="button" class="btn btn-ghost" data-act="uqKpDong">Đóng</button></div>
+        <div id="mttUqKpKq" style="margin-top:8px"></div></div>`;
+      $('mttUqKpBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, nut);
+  }
+  async function uqKpXem(nut) {
+    const luc = +$('mttUqKpMoc').value; if (!luc) return C.toast('Chọn một mốc.', 'bad');
+    await lamRoi(async () => {
+      const j = await goi('tt_uq_khoiphuc_xem', { luc });
+      UQ_KP = { luc, soCap: j.cap.length, soThu: j.thu.length };
+      const dong = (x, ky, mau) => `<div style="color:${mau}">${ky} <b>${esc(x.hoTen)}</b> · ${esc(x.phamViTen)}: ${esc(x.quyenTen.split(':')[0])}${x.lyDo ? ' <i>(' + esc(x.lyDo) + ')</i>' : ''}</div>`;
+      const ds = j.cap.map(x => dong(x, '➕ Cấp lại', '#15803D')).concat(j.thu.map(x => dong(x, '➖ Thu hồi', 'var(--bad)')), j.boQua.map(x => dong(x, '⏭ Bỏ qua', '#6B7280')));
+      $('mttUqKpKq').innerHTML = '<b>Bản xem trước (về ' + uqGio(luc) + '):</b> cấp lại ' + j.cap.length + ', thu hồi ' + j.thu.length + (j.boQua.length ? ', bỏ qua ' + j.boQua.length : '') + '<div style="margin:6px 0">'
+        + (ds.slice(0, 60).join('') || 'Không có gì khác so với mốc này.') + (ds.length > 60 ? '<div class="mtt-nho">… và ' + (ds.length - 60) + ' dòng nữa</div>' : '') + '</div>'
+        + (j.cap.length + j.thu.length ? '<button type="button" class="btn btn-y" data-act="uqKpAp">✅ Áp dụng khôi phục</button>' : '');
+    }, nut);
+  }
+  async function uqKpAp(nut) {
+    if (!UQ_KP) return;
+    const k = UQ_KP, ok = await hoi('Xác nhận khôi phục', 'Khôi phục quyền Thanh toán về ' + uqGio(k.luc) + ': cấp lại ' + k.soCap + ', thu hồi ' + k.soThu + ' quyền. Ghi chú (không bắt buộc):', false);
+    if (ok == null) return;
+    await lamRoi(async () => {
+      const j = await goi('tt_uq_khoiphuc', k);
+      UQ_KP = null; C.toast('Đã khôi phục: cấp lại ' + j.cap + ', thu hồi ' + j.thu + ' quyền (' + j.nguoi + ' người).', 'ok');
+      await veUyQuyen();
+    }, nut);
+  }
+  /* ───── tải Excel danh sách quyền (chỉ để xem / lưu giữ, không dùng để nạp lại) ───── */
+  async function uqXls(nut) {
+    await lamRoi(async () => {
+      await C.napXLSX();
+      const XL = window.XLSX, ws = {}, nen = { fgColor: { rgb: '4B1272' } };
+      const vien = { top: { style: 'thin', color: { rgb: 'D9CCEB' } }, bottom: { style: 'thin', color: { rgb: 'D9CCEB' } }, left: { style: 'thin', color: { rgb: 'D9CCEB' } }, right: { style: 'thin', color: { rgb: 'D9CCEB' } } };
+      const cot = ['STT', 'Họ tên', 'Tài khoản', 'Quyền', 'Phạm vi', 'Hiệu lực', 'Ngày cấp', 'Người cấp', 'Lý do'];
+      const hang = UQ.dangCo.slice().sort((a, b) => a.hoTen.localeCompare(b.hoTen, 'vi') || a.quyenTen.localeCompare(b.quyenTen, 'vi'))
+        .map((r, i) => [i + 1, r.hoTen, r.taiKhoan, r.quyenTen, r.phamViTen, r.denLuc ? 'Có hạn đến ' + dmy(r.denLuc) : 'Cố định', r.tuLuc ? dmy(r.tuLuc) : '', r.nguoiCap, r.lyDo]);
+      cot.forEach((t, c) => { ws[XL.utils.encode_cell({ r: 0, c })] = { t: 's', v: t, s: { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: nen, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: vien } }; });
+      hang.forEach((h, r) => h.forEach((v, c) => { ws[XL.utils.encode_cell({ r: r + 1, c })] = c === 0 ? { t: 'n', v, s: { border: vien } } : { t: 's', v: String(v == null ? '' : v), s: { border: vien, alignment: { vertical: 'top', wrapText: c === 3 || c === 8 } } }; }));
+      ws['!ref'] = XL.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: hang.length, c: cot.length - 1 } });
+      ws['!cols'] = [6, 24, 16, 46, 22, 20, 12, 14, 36].map(w => ({ wch: w }));
+      ws['!rows'] = [{ hpx: 30 }].concat(hang.map(h => ({ hpx: Math.min(6, Math.max(1, Math.ceil(String(h[3]).length / 44), Math.ceil(String(h[8] || '').length / 34))) * 15 + 6 })));   // tối đa ~6 dòng
+      const wb = XL.utils.book_new(); XL.utils.book_append_sheet(wb, ws, 'Quyen Thanh toan');
+      XL.writeFile(wb, 'BMB-Quyen-Thanh-toan_' + (typeof window.dauGioFile === 'function' ? window.dauGioFile() : homNay()) + '.xlsx');
+      C.toast('Đã tải ' + hang.length + ' dòng quyền. File chỉ để xem và lưu giữ.', 'ok');
+    }, nut);
+  }
   async function uqLichSu(nut) {
     const tk = uqTkChon().length === 1 ? uqTkChon()[0] : '';
     await lamRoi(async () => {
@@ -1222,6 +1355,15 @@
     if (act === 'doiDot') return lamRoi(async () => { const j = await goi('tt_doi_dot', { ma: CT.ma }); await sauThaoTac('Đã đưa ' + CT.ma + ' vào đợt chi ' + dotTxt(j.dotChi, true) + '.'); }, a);
     if (act === 'uqCap') return uqCap(a);
     if (act === 'uqBo' || act === 'uqBoHet' || act === 'uqChonHet') return uqLenh(act, a);
+    if (act === 'uqLXem') { UQ_L.hien += 5; return uqVeDs(); }
+    if (act === 'uqLGon') { UQ_L.hien = 5; return uqVeDs(); }
+    if (act === 'uqSua') return uqSua(a);
+    if (act === 'uqThuHet') return uqThuHet(a);
+    if (act === 'uqKp') return uqKp(a);
+    if (act === 'uqKpXem') return uqKpXem(a);
+    if (act === 'uqKpAp') return uqKpAp(a);
+    if (act === 'uqKpDong') { UQ_KP = null; $('mttUqKpBox').innerHTML = ''; return; }
+    if (act === 'uqXls') return uqXls(a);
     if (act === 'uqThu') return uqThu(a);
     if (act === 'qrForm') return qrTuForm(a);
     if (act === 'qrXem') return moQR(a.dataset.nh, a.dataset.stk, a.dataset.ten);

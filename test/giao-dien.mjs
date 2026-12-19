@@ -1640,7 +1640,7 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     dung(await trang.isVisible('#mttUqDen'), 'chọn Có hạn → hiện ô ngày');
     await trang.fill('#mttUqLy', 'Chị Xuân nghỉ phép');
     await trang.click('[data-act="uqCap"]');
-    await trang.waitForFunction(() => /Chị Xuân nghỉ phép/.test(document.querySelector('#mttNoi').textContent), null, { timeout: 8000 });
+    await trang.waitForFunction(() => /Đã lưu 1 cặp/.test(document.body.textContent), null, { timeout: 8000 });
     const q = m.sql(`SELECT * FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0];
     dung(q && q.den_luc && q.nguoi_cap === 'tpkt', 'đã uỷ quyền có hạn');
     await trang.uncheck('[data-uqtk="ktthuchi"]'); await trang.check('[data-uqtk="ktthuchi"]');
@@ -1651,10 +1651,12 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     await trang.waitForTimeout(400);
     await trang.screenshot({ path: join(ANH_CHUP, '44-tt-uy-quyen.png') });
     bang(await tranNgang(trang), 0, 'uỷ quyền không tràn 390px');
+    await trang.fill('#mttUqLQ', 'ktthuchi');   // danh sách chỉ hiện 5 người đầu: lọc ra người cần thu hồi
     await trang.click(`[data-act="uqThu"][data-id="${q.id}"]`);
     await trang.click('.mtt-lop[data-ten="hoi"] #mttHoiOk');
     await trang.waitForTimeout(700);
     dung(m.sql('SELECT thu_hoi_luc FROM quyen_cap WHERE id=?', q.id)[0].thu_hoi_luc, 'đã thu hồi');
+    await trang.fill('#mttUqLQ', '');
     // Tìm kiếm + chọn nhiều + ô tick tính lại theo lựa chọn (chỉ xem trước, không lưu)
     await trang.fill('#mttUqTkTim', 'ktt');
     dung(await trang.isVisible('[data-uqtk="ktthuchi"]'), 'gõ "ktt" → hiện người khớp');
@@ -1694,6 +1696,68 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     // Bỏ chọn hết để không lưu gì trong kịch bản này
     await trang.click('[data-act="uqBoHet"][data-k="tk"]'); await trang.click('[data-act="uqBoHet"][data-k="pv"]');
     dung(!(await trang.isChecked('[data-uqq="THANHTOAN.DUYET"]')) && /Chọn ít nhất/.test(await trang.textContent('#mttUqDoi')), 'bỏ chọn hết → ô quyền trống, nhắc chọn người');
+    // Danh sách "Đang có quyền": 5 người đầu + Xem thêm, lọc, Sửa quyền, Thu hồi hết, Khôi phục, Excel
+    const tong = +(/(\d+) người/.exec(await trang.textContent('#mttUqDsDem')) || [])[1];
+    bang(await trang.locator('#mttUqDsList .mtt-uq-the').count(), Math.min(5, tong), 'danh sách chỉ hiện tối đa 5 người đầu');
+    if (tong > 5) {
+      await trang.click('[data-act="uqLXem"]');
+      dung(await trang.locator('#mttUqDsList .mtt-uq-the').count() > 5, 'Xem thêm hiện tiếp');
+      await trang.click('[data-act="uqLGon"]');
+      bang(await trang.locator('#mttUqDsList .mtt-uq-the').count(), 5, 'Thu gọn về 5 người');
+    }
+    await trang.fill('#mttUqLQ', 'KTTHUCHI');
+    bang(await trang.locator('#mttUqDsList .mtt-uq-the').count(), 1, 'gõ tài khoản (không phân biệt hoa thường) ra đúng 1 người');
+    await trang.fill('#mttUqLQ', '');
+    await trang.selectOption('#mttUqLQuyen', 'NHAY');
+    dung(await trang.locator('#mttUqDsList .mtt-uq-the').count() >= 1 && await trang.evaluate(() => [...document.querySelectorAll('#mttUqDsList .mtt-uq-the')].every(x => x.textContent.includes('⚠️'))), 'lọc quyền nhạy cảm: người nào hiện ra cũng có quyền nhạy cảm');
+    await trang.selectOption('#mttUqLQuyen', '');
+    await trang.selectOption('#mttUqLHan', 'co_han');
+    dung(/khớp bộ lọc|người/.test(await trang.textContent('#mttUqDsDem')), 'lọc theo thời hạn chạy được');
+    await trang.selectOption('#mttUqLHan', '');
+    await trang.fill('#mttUqLPv', 'Toàn chuỗi');
+    dung(await trang.locator('#mttUqDsList .mtt-uq-the').count() >= 1, 'lọc theo phạm vi "Toàn chuỗi"');
+    await trang.fill('#mttUqLPv', '');
+    { const vp = trang.viewportSize(); await trang.setViewportSize({ width: 1280, height: 1000 }); await trang.waitForTimeout(300);
+      await trang.evaluate(() => document.querySelector('#mttUqDsBox').scrollIntoView({ block: 'start' })); await trang.waitForTimeout(400);
+      await trang.screenshot({ path: join(ANH_CHUP, '48-tt-danh-sach-quyen.png') });
+      bang(await tranNgang(trang), 0, 'danh sách quyền không tràn ngang 1280px'); await trang.setViewportSize(vp); await trang.waitForTimeout(200); }
+    await trang.fill('#mttUqLQ', 'ktthuchi');
+    await trang.click('[data-act="uqSua"][data-u="ktthuchi"]');
+    dung(/đã chọn 1/.test(await trang.textContent('#mttUqTkDem')) && await trang.isChecked('[data-uqtk="ktthuchi"]') && await trang.isChecked('[data-uqq="THANHTOAN.KT_THUCHI"]'), 'Sửa quyền: chọn sẵn người + phạm vi, ô tick hiện quyền đang có');
+    // Khôi phục về mốc "lúc mở tab": cấp DUYET cho ktthuchi rồi khôi phục → DUYET bị thu lại
+    await trang.check('[data-uqq="THANHTOAN.DUYET"]'); await trang.click('[data-act="uqCap"]');
+    await trang.waitForFunction(() => /Đã lưu/.test(document.body.textContent), null, { timeout: 8000 }).catch(() => {});
+    await trang.waitForTimeout(700);
+    dung(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0].n === 1, 'đã cấp DUYET để thử khôi phục');
+    await trang.click('[data-act="uqKp"]');
+    await trang.waitForSelector('#mttUqKpMoc');
+    dung(/Lúc mở tab/.test(await trang.textContent('#mttUqKpMoc')), 'có mốc "lúc mở tab"');
+    await trang.selectOption('#mttUqKpMoc', { index: 0 });
+    await trang.click('[data-act="uqKpXem"]');
+    await trang.waitForSelector('[data-act="uqKpAp"]');
+    dung(/➖ Thu hồi/.test(await trang.textContent('#mttUqKpKq')) && /xem trước/.test(await trang.textContent('#mttUqKpKq')), 'xem trước hiện dòng sẽ thu hồi');
+    await trang.evaluate(() => document.querySelector('#mttUqKpBox').scrollIntoView({ block: 'start' })); await trang.waitForTimeout(300);
+    await trang.screenshot({ path: join(ANH_CHUP, '49-tt-khoi-phuc-xem-truoc.png') });
+    dung(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0].n === 1, 'xem trước chưa đổi dữ liệu');
+    await trang.click('[data-act="uqKpAp"]');
+    await trang.click('.mtt-lop[data-ten="hoi"] #mttHoiOk');
+    await trang.waitForTimeout(900);
+    dung(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0].n === 0, 'áp dụng khôi phục: DUYET bị thu lại');
+    dung(m.sql(`SELECT COUNT(*) n FROM nhat_ky WHERE loai='QUYEN_KHOIPHUC'`)[0].n === 1, 'có nhật ký khôi phục');
+    await trang.screenshot({ path: join(ANH_CHUP, '47-tt-khoi-phuc.png') });
+    bang(await tranNgang(trang), 0, 'khôi phục không tràn ngang 390px');
+    // Thu hồi hết
+    await trang.fill('#mttUqLQ', 'ktthuchi');
+    await trang.click('[data-act="uqThuHet"][data-u="ktthuchi"]');
+    await trang.click('.mtt-lop[data-ten="hoi"] #mttHoiOk');
+    await trang.waitForTimeout(900);
+    bang(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='ktthuchi' AND quyen LIKE 'THANHTOAN.%' AND thu_hoi_luc IS NULL`)[0].n, 0, 'Thu hồi hết: không còn quyền nào');
+    await trang.fill('#mttUqLQ', '');
+    // Tải Excel danh sách quyền
+    if (process.env.XLSX_BUNDLE) {
+      const [dlq] = await Promise.all([trang.waitForEvent('download', { timeout: 20000 }), trang.click('[data-act="uqXls"]')]);
+      dung(/^BMB-Quyen-Thanh-toan_.*\.xlsx$/.test(dlq.suggestedFilename()), 'tải Excel danh sách quyền: ' + dlq.suggestedFilename());
+    } else console.log('     (bỏ qua tải Excel quyền: chưa đặt XLSX_BUNDLE)');
     // Người lập: ô chọn ngân hàng ra mã ngân hàng
     await dangXuat(); await dangNhap('ql01');
     await trang.click('[data-act="lap"]');

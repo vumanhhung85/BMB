@@ -258,6 +258,50 @@ kb('Thanh toán · phân quyền theo bộ (tt_uq_dat): tick thêm = cấp, bỏ
   bang(idPq, 1, 'quyền phân quyền của người khác không bị đụng');
 });
 
+kb('Thanh toán · khôi phục quyền về một mốc: xem trước, khớp mới áp dụng, dựng lại từ lịch sử, ghi lịch sử, không đụng PHAN_QUYEN', async () => {
+  const m = await ttChuanBi(), tk = m.tk, H = 3600e3, now = Date.now();
+  m.sql(`UPDATE quyen_cap SET tu_luc = tu_luc - ${3 * H}, tao_luc = tao_luc - ${3 * H}`);       // mọi quyền có sẵn "đã có từ 3 giờ trước"
+  const dat = (quyen, o = {}) => m.goi('tt_uq_dat', Object.assign({ taikhoan: 'vh2', quyen, phamVi: 'TATCA', lyDo: 'đợt thử' }, o), tk.tpkt);
+  dung((await dat(['THANHTOAN.DUYET', 'THANHTOAN.CHI'])).ok);
+  m.sql(`UPDATE quyen_cap SET tu_luc = ${now - 2.5 * H}, tao_luc = ${now - 2.5 * H} WHERE username='vh2' AND quyen IN ('THANHTOAN.DUYET','THANHTOAN.CHI')`);
+  // mốc T = 2 giờ trước: lúc đó vh2 có DUYET + CHI (+ NHU_CAU có sẵn). Sau đó: thu CHI, thêm XEM_STK, và một quyền có hạn đã hết hạn
+  const T = now - 2 * H;
+  m.sql(`UPDATE quyen_cap SET thu_hoi_luc = ${now - H}, thu_hoi_boi = 'tpkt' WHERE username='vh2' AND quyen='THANHTOAN.CHI'`);
+  m.sql(`INSERT INTO quyen_cap (username, quyen, pham_vi, tu_luc, den_luc, nguoi_cap, ly_do, tao_luc) VALUES ('vh2','THANHTOAN.XEM_STK','TATCA',${now - H},NULL,'tpkt','thêm sau mốc',${now - H})`);
+  m.sql(`INSERT INTO quyen_cap (username, quyen, pham_vi, tu_luc, den_luc, nguoi_cap, ly_do, tao_luc) VALUES ('vh2','THANHTOAN.BAOCAO','TATCA',${now - 2.5 * H},${now - 0.5 * H},'tpkt','có hạn đã hết',${now - 2.5 * H})`);
+  const xem = await m.goi('tt_uq_khoiphuc_xem', { luc: T }, tk.tpkt);
+  dung(xem.ok, xem.error);
+  bang(xem.cap.map(x => x.quyen.replace('THANHTOAN.', '')).join(), 'CHI', 'cần cấp lại CHI');
+  bang(xem.thu.map(x => x.quyen.replace('THANHTOAN.', '')).join(), 'XEM_STK', 'cần thu XEM_STK');
+  dung(xem.boQua.length === 1 && /hết hạn/.test(xem.boQua[0].lyDo), 'quyền có hạn đã hết hạn thì bỏ qua, có lý do');
+  // xem trước không làm thay đổi gì
+  dung(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.CHI' AND thu_hoi_luc IS NULL`)[0].n === 0, 'xem trước không đổi dữ liệu');
+  // chặn: không quyền phân quyền, mốc sai, số liệu không khớp bản xem trước
+  bang((await m.goi('tt_uq_khoiphuc_xem', { luc: T }, tk.ktt)).error, 'FORBIDDEN');
+  bang((await m.goi('tt_uq_khoiphuc', { luc: T, soCap: 1, soThu: 1 }, tk.pqcn)).error, 'KHONG_THAY_DOI', 'người phân quyền chỉ một chi nhánh: khôi phục không chạm quyền toàn chuỗi');
+  bang((await m.goi('tt_uq_khoiphuc_xem', { luc: now + H }, tk.tpkt)).error, 'MOC_KHONG_HOP_LE', 'mốc ở tương lai');
+  bang((await m.goi('tt_uq_khoiphuc_xem', { luc: now - 100 * 24 * H }, tk.tpkt)).error, 'MOC_KHONG_HOP_LE', 'mốc quá 90 ngày');
+  bang((await m.goi('tt_uq_khoiphuc', { luc: T, soCap: 5, soThu: 0 }, tk.tpkt)).error, 'DOI_KHAC_XEM_TRUOC', 'số liệu lệch bản xem trước thì không áp dụng');
+  dung(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.CHI' AND thu_hoi_luc IS NULL`)[0].n === 0, 'bị chặn thì chưa đổi gì');
+  const kp = await m.goi('tt_uq_khoiphuc', { luc: T, soCap: xem.cap.length, soThu: xem.thu.length }, tk.tpkt);
+  dung(kp.ok, kp.error); bang(kp.cap, 1); bang(kp.thu, 1);
+  const q = (await m.goi('quyen_cua_toi', {}, tk.vh2)).quyen;
+  dung(q['THANHTOAN.CHI'] && q['THANHTOAN.DUYET'] && !q['THANHTOAN.XEM_STK'], 'quyền về đúng như mốc, hiệu lực ngay');
+  dung(m.sql(`SELECT ly_do l FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.XEM_STK'`)[0].l.includes('Khôi phục về'), 'dòng bị thu ghi lý do khôi phục');
+  dung(m.sql(`SELECT ly_do l, nguoi_cap n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.CHI' AND thu_hoi_luc IS NULL`).every(r => r.l.startsWith('Khôi phục về') && r.n === 'tpkt'), 'dòng cấp lại ghi người + lý do');
+  dung(m.sql(`SELECT COUNT(*) n FROM nhat_ky WHERE loai='QUYEN_KHOIPHUC'`)[0].n === 1, 'có nhật ký khôi phục');
+  bang(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='pqcn' AND quyen='THANHTOAN.PHAN_QUYEN' AND thu_hoi_luc IS NULL`)[0].n, 1, 'không đụng quyền phân quyền');
+  bang((await m.goi('tt_uq_khoiphuc', { luc: T, soCap: 0, soThu: 0 }, tk.tpkt)).error, 'KHONG_THAY_DOI', 'khôi phục lần nữa: không còn gì khác');
+  // mốc gợi ý: có lần lưu, có người ghi, tính theo người + phút
+  const moc = await m.goi('tt_uq_moc', {}, tk.tpkt);
+  dung(moc.ok && moc.ds.length >= 1 && moc.ds.every(x => x.luc > 0 && x.thoiDiem), moc.error);
+  bang((await m.goi('tt_uq_moc', {}, tk.ktt)).error, 'FORBIDDEN');
+  // và hoàn tác được: khôi phục về ngay trước lần khôi phục vừa rồi
+  const truoc = (await m.goi('tt_uq_moc', {}, tk.tpkt)).ds[0];
+  const xem2 = await m.goi('tt_uq_khoiphuc_xem', { luc: truoc.luc }, tk.tpkt);
+  dung(xem2.ok && xem2.thu.length === 1 && xem2.cap.length === 1, 'mốc trước lần khôi phục = hoàn tác được: ' + JSON.stringify([xem2.cap.length, xem2.thu.length]));
+});
+
 kb('Thanh toán · lộ trình theo ngưỡng: Vận hành ≥5tr → TGĐ duyệt nhu cầu; >20tr thêm TGĐ sau KTT; QC theo dòng 5tr / tổng 20tr', async () => {
   const m = await ttChuanBi();
   const d1 = so => [{ noiDung: 'Hàng', luong: 'dichvu', soTien: so, loaiChungTu: 'hddt' }];
