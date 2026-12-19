@@ -1625,12 +1625,12 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     // Trưởng phòng KT uỷ quyền
     await dangXuat(); await dangNhap('tpkt');
     await trang.click('#mttTabs [data-tab="uq"]');
-    await trang.waitForSelector('#mttUqTk');
-    await trang.selectOption('#mttUqTk', 'ktthuchi');
+    await trang.waitForSelector('#mttUqTkDs');
+    await trang.check('[data-uqtk="ktthuchi"]'); await trang.check('[data-uqpv="TATCA"]');
     dung(await trang.isChecked('[data-uqq="THANHTOAN.KT_THUCHI"]'), 'chọn người → ô quyền đang có đã tick sẵn');
     dung(!(await trang.isChecked('[data-uqq="THANHTOAN.DUYET"]')), 'quyền chưa có thì không tick');
     await trang.check('[data-uqq="THANHTOAN.DUYET"]');
-    dung(/cấp thêm/.test(await trang.textContent('#mttUqDoi')), 'dòng tóm tắt "sẽ lưu" hiện cấp thêm');
+    dung(/cấp /.test(await trang.textContent('#mttUqDoi')), 'dòng tóm tắt "sẽ lưu" hiện cấp thêm');
     await trang.uncheck('[data-uqq="THANHTOAN.DUYET"]'); await trang.click('[data-act="uqXem"]');
     dung(!(await trang.isChecked('[data-uqq="THANHTOAN.DUYET"]')) && /Chưa có thay đổi/.test(await trang.textContent('#mttUqDoi')), 'nút Xem quyền hiện tại đưa về đúng quyền đang có');
     await trang.check('[data-uqq="THANHTOAN.DUYET"]');
@@ -1642,7 +1642,7 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     await trang.waitForFunction(() => /Chị Xuân nghỉ phép/.test(document.querySelector('#mttNoi').textContent), null, { timeout: 8000 });
     const q = m.sql(`SELECT * FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0];
     dung(q && q.den_luc && q.nguoi_cap === 'tpkt', 'đã uỷ quyền có hạn');
-    await trang.selectOption('#mttUqTk', 'ktthuchi');
+    await trang.uncheck('[data-uqtk="ktthuchi"]'); await trang.check('[data-uqtk="ktthuchi"]');
     dung(await trang.isChecked('[data-uqq="THANHTOAN.DUYET"]'), 'sau khi lưu chọn lại → quyền mới đã tick');
     await trang.click('[data-act="uqLs"]');
     await trang.waitForFunction(() => /Lịch sử thay đổi quyền/.test(document.querySelector('#mttUqLsBox').textContent), null, { timeout: 8000 });
@@ -1654,6 +1654,31 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     await trang.click('.mtt-lop[data-ten="hoi"] #mttHoiOk');
     await trang.waitForTimeout(700);
     dung(m.sql('SELECT thu_hoi_luc FROM quyen_cap WHERE id=?', q.id)[0].thu_hoi_luc, 'đã thu hồi');
+    // Tìm kiếm + chọn nhiều người / nhiều phạm vi (chỉ xem trước, không lưu)
+    await trang.fill('#mttUqTkTim', 'ktt');
+    dung(await trang.isVisible('[data-uqtk="ktthuchi"]'), 'gõ "ktt" → hiện người khớp');
+    const ngoaiKhop = await trang.evaluate(() => [...document.querySelectorAll('[data-uqtk]')].filter(x => x.closest('label').style.display !== 'none').length);
+    dung(ngoaiKhop < (await trang.evaluate(() => document.querySelectorAll('[data-uqtk]').length)), 'gõ "ktt" → ẩn bớt người không khớp');
+    await trang.fill('#mttUqTkTim', '');
+    const dsPv = await trang.evaluate(() => [...document.querySelectorAll('[data-uqpv]')].map(x => x.dataset.uqpv).filter(v => v !== 'TATCA').slice(0, 2));
+    const nguoiKhac = await trang.evaluate(() => [...document.querySelectorAll('[data-uqtk]')].map(x => x.dataset.uqtk).find(v => v !== 'ktthuchi'));
+    await trang.check('[data-uqtk="ktthuchi"]'); await trang.check(`[data-uqtk="${nguoiKhac}"]`);
+    dung(/đã chọn 2/.test(await trang.textContent('#mttUqTkDem')), 'chọn 2 người → đếm 2');
+    await trang.check('[data-uqpv="TATCA"]');
+    dung(/Nhiều người/.test(await trang.textContent('#mttUqHienCo')), 'nhiều người → không tick sẵn, có nhắc');
+    dung(/cặp người × phạm vi/.test(await trang.textContent('#mttUqDoi')), 'xem trước hiện số cặp');
+    if (dsPv.length) { await trang.check(`[data-uqpv="${dsPv[0]}"]`); }
+    dung(await trang.textContent('#mttUqPvDem') !== '', 'chọn nhiều phạm vi → đếm');
+    await trang.check('[data-uqq="THANHTOAN.DUYET"]');
+    dung(/4 cặp người × phạm vi|cặp người × phạm vi/.test(await trang.textContent('#mttUqDoi')), 'xem trước cho nhiều cặp');
+    await trang.evaluate(() => document.querySelector('#mttUqTkTim').scrollIntoView({ block: 'start' })); await trang.waitForTimeout(300);
+    await trang.screenshot({ path: join(ANH_CHUP, '45-tt-chon-nhieu.png') });
+    bang(await tranNgang(trang), 0, 'chọn nhiều người / phạm vi không tràn 390px');
+    // Bỏ chọn hết để không lưu gì trong kịch bản này
+    await trang.uncheck('[data-uqq="THANHTOAN.DUYET"]');
+    await trang.uncheck('[data-uqtk="ktthuchi"]'); await trang.uncheck(`[data-uqtk="${nguoiKhac}"]`);
+    await trang.uncheck('[data-uqpv="TATCA"]');
+    if (dsPv.length) { await trang.uncheck(`[data-uqpv="${dsPv[0]}"]`); }
     // Người lập: ô chọn ngân hàng ra mã ngân hàng
     await dangXuat(); await dangNhap('ql01');
     await trang.click('[data-act="lap"]');
