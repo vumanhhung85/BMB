@@ -194,6 +194,15 @@
 .mtt-uq-ds label:hover{background:rgba(124,58,237,.08)}
 .mtt-truong .mtt-uq-ds input{width:18px;min-height:18px;height:18px;flex:none;padding:0;margin:0;border-radius:4px}
 .mtt-uq-ds label span{flex:1;min-width:0;text-align:left}
+.mtt-uq-b{border:1.5px solid var(--line);border-left:5px solid var(--mau,#7C3AED);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--surface)}
+.mtt-uq-bt{font-weight:800;font-size:14px;color:var(--mau,#7C3AED);margin-bottom:8px}
+.mtt-uq-nhom{margin:8px 0}.mtt-uq-nt{font-weight:800;font-size:12.5px;color:var(--mau);border-bottom:2px solid var(--mau);padding-bottom:2px;margin-bottom:4px}
+.mtt-uq-dem{font-style:normal;font-weight:700;font-size:11.5px;opacity:.85}
+.mtt-uq-q label.is-all{border-color:#15803D;background:rgba(21,128,61,.07)}.mtt-uq-q label.is-some{border-color:#D97706;background:rgba(217,119,6,.08)}
+.mtt-uq-q label.is-them{border-color:#15803D;background:rgba(21,128,61,.18);box-shadow:0 0 0 2px rgba(21,128,61,.25)}.mtt-uq-q label.is-bo{border-color:#DC2626;background:rgba(220,38,38,.10);box-shadow:0 0 0 2px rgba(220,38,38,.22)}
+.mtt-uq-lenh{display:flex;gap:6px;flex-wrap:wrap}.mtt-uq-chips{display:flex;gap:6px;flex-wrap:wrap}
+.mtt-uq-chip{border:1.5px solid #7C3AED;background:rgba(124,58,237,.08);color:#5B21B6;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.mtt-uq-kh{display:inline-block;margin-right:10px;font-weight:700}
 .mtt-uq-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin:6px 0 10px}
 .mtt-uq-q label{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;font-size:13px;cursor:pointer}
 .mtt-uq-q input{width:18px;min-height:18px;margin-top:1px}
@@ -999,117 +1008,174 @@
     try { UQ = await goi('tt_uq_list', {}); } catch (e) { noi.innerHTML = ''; return baoLoi(e); }
     const mai = new Date(Date.now() + 7 * 3600e3 + 7 * 86400e3).toISOString().slice(0, 10), max = new Date(Date.now() + 7 * 3600e3 + UQ.maxNgay * 86400e3).toISOString().slice(0, 10);
     const theo = new Map(); UQ.dangCo.forEach(r => { if (!theo.has(r.taiKhoan)) theo.set(r.taiKhoan, []); theo.get(r.taiKhoan).push(r); });
+    const bloc = (ten, mau, ds) => `<div class="mtt-uq-nhom" style="--mau:${mau}"><div class="mtt-uq-nt">${ten}</div><div class="mtt-uq-q">${ds.map(k => `<label><input type="checkbox" data-uqq="${esc(k)}"><span>${esc(UQ.quyenDuocCap[k])}<em class="mtt-uq-dem" data-dem="${esc(k)}"></em></span></label>`).join('')}</div></div>`;
+    const coKeys = Object.keys(UQ.quyenDuocCap), daDung = new Set();
+    const nhomHtml = UQ_NHOM.map(([ten, mau, ks]) => { const ds = ks.filter(k => coKeys.includes(k)); ds.forEach(k => daDung.add(k)); return ds.length ? bloc(ten, mau, ds) : ''; }).join('')
+      + (coKeys.filter(k => !daDung.has(k)).length ? bloc('Khác', '#6B7280', coKeys.filter(k => !daDung.has(k))) : '');
     noi.innerHTML = `<div class="mtt-box" style="border-color:#7C3AED"><h5>🔑 Phân quyền Thanh toán</h5>
-      <div class="mtt-nho" style="margin-bottom:8px">Chọn người và phạm vi: các ô <b>đã tick</b> là quyền người đó đang có. Tick thêm để cấp, bỏ tick để thu hồi, rồi bấm <b>Lưu thay đổi</b>. Chọn <b>Cố định</b> cho người làm lâu dài, <b>Có hạn</b> khi uỷ quyền người làm thay (tối đa ${UQ.maxNgay} ngày). Mọi thay đổi đều lưu lịch sử. Tạo tài khoản mới vẫn nhờ admin.</div>
+      <div class="mtt-nho" style="margin-bottom:8px">Làm 3 bước: <b>① chọn người và phạm vi</b> (gõ để tìm, chọn được nhiều), <b>② tick quyền</b>, <b>③ bấm Lưu thay đổi</b>. Ô quyền luôn cho thấy quyền <b>đang có</b> của những người và phạm vi đang chọn. Tick thêm là cấp, bỏ tick là thu hồi, và <b>chỉ lưu khi bấm Lưu thay đổi</b> (dòng màu xanh/đỏ chỉ là xem trước). Mọi thay đổi đều lưu lịch sử. Tạo tài khoản mới vẫn nhờ admin.</div>
+      <div class="mtt-uq-b" style="--mau:#2563EB"><div class="mtt-uq-bt">① Chọn người và phạm vi</div>
       <div class="mtt-hai">
         <div class="mtt-truong mtt-uq-pick"><span>Người được cấp * <span class="mtt-nho" id="mttUqTkDem"></span></span>
           <input id="mttUqTkTim" type="search" class="mtt-uq-tim" placeholder="🔎 Gõ tên hoặc tài khoản để tìm…" autocomplete="off">
-          <div class="mtt-uq-ds" id="mttUqTkDs">${UQ.taiKhoan.filter(t => t.username !== UQ.toi).map(t => `<label data-q="${esc(norm(t.hoTen + ' ' + t.username + ' ' + (t.chiNhanh || '')))}"><input type="checkbox" data-uqtk="${esc(t.username)}"><span>${esc(t.hoTen)}${t.chiNhanh ? ' · ' + esc(t.chiNhanh) : ''} <i class="mtt-nho">(${esc(t.username)})</i></span></label>`).join('')}</div></div>
+          <div class="mtt-uq-ds" id="mttUqTkDs">${UQ.taiKhoan.filter(t => t.username !== UQ.toi).map(t => `<label data-q="${esc(norm(t.hoTen + ' ' + t.username + ' ' + (t.chiNhanh || '')))}"><input type="checkbox" data-uqtk="${esc(t.username)}"><span>${esc(t.hoTen)}${t.chiNhanh ? ' · ' + esc(t.chiNhanh) : ''} <i class="mtt-nho">(${esc(t.username)})</i></span></label>`).join('')}</div>
+          <div class="mtt-uq-lenh"><button type="button" class="btn btn-ghost btn-sm" data-act="uqChonHet" data-k="tk">Chọn các mục đang hiện</button><button type="button" class="btn btn-ghost btn-sm" data-act="uqBoHet" data-k="tk">Bỏ chọn hết</button></div>
+          <div class="mtt-uq-chips" id="mttUqTkChip"></div></div>
         <div class="mtt-truong mtt-uq-pick"><span>Phạm vi (chọn một hoặc nhiều) <span class="mtt-nho" id="mttUqPvDem"></span></span>
           <input id="mttUqPvTim" type="search" class="mtt-uq-tim" placeholder="🔎 Gõ tên chi nhánh để tìm…" autocomplete="off">
-          <div class="mtt-uq-ds" id="mttUqPvDs">${UQ.phamVi.map(p => `<label data-q="${esc(norm(p.ten))}"><input type="checkbox" data-uqpv="${esc(p.id)}"><span>${esc(p.ten)}</span></label>`).join('')}</div></div>
+          <div class="mtt-uq-ds" id="mttUqPvDs">${UQ.phamVi.map(p => `<label data-q="${esc(norm(p.ten))}"><input type="checkbox" data-uqpv="${esc(p.id)}"><span>${esc(p.ten)}</span></label>`).join('')}</div>
+          <div class="mtt-uq-lenh"><button type="button" class="btn btn-ghost btn-sm" data-act="uqChonHet" data-k="pv">Chọn các mục đang hiện</button><button type="button" class="btn btn-ghost btn-sm" data-act="uqBoHet" data-k="pv">Bỏ chọn hết</button></div>
+          <div class="mtt-uq-chips" id="mttUqPvChip"></div></div>
+      </div></div>
+      <div class="mtt-uq-b" style="--mau:#7C3AED"><div class="mtt-uq-bt">② Tick quyền</div>
+        <div class="mtt-nho" style="margin-bottom:6px">Ô tick tự tính lại mỗi khi đổi người hoặc phạm vi: <span class="mtt-uq-kh">☑ tất cả đang có</span> <span class="mtt-uq-kh">▣ một số đang có (bấm để cấp cho tất cả)</span> <span class="mtt-uq-kh">☐ chưa ai có</span></div>
+        <div id="mttUqHienCo" class="mtt-nho" style="margin:4px 0 8px"></div>
+        ${nhomHtml}</div>
+      <div class="mtt-uq-b" style="--mau:#15803D"><div class="mtt-uq-bt">③ Thời hạn, lý do và lưu</div>
+      <div class="mtt-hai">
         <label class="mtt-truong">Thời hạn (áp cho quyền mới tick)<select id="mttUqKieu"><option value="co_dinh">Cố định (làm lâu dài)</option><option value="co_han">Có hạn (uỷ quyền làm thay)</option></select></label>
         <label class="mtt-truong" id="mttUqDenO" style="display:none">Đến hết ngày *<input id="mttUqDen" type="date" value="${mai}" min="${homNay()}" max="${max}"></label>
         <label class="mtt-truong">Lý do<input id="mttUqLy" maxlength="200" placeholder="vd: nghỉ phép 3 ngày / đổi việc"></label>
       </div>
-      <div id="mttUqHienCo" class="mtt-nho" style="margin:4px 0"></div>
-      <div class="mtt-uq-q">${Object.entries(UQ.quyenDuocCap).map(([k, v]) => `<label><input type="checkbox" data-uqq="${esc(k)}"><span>${esc(v)}</span></label>`).join('')}</div>
-      <div id="mttUqDoi" class="mtt-nho" style="margin:0 0 8px"></div>
+      <div id="mttUqDoi" class="mtt-nho" style="margin:8px 0"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-y" data-act="uqCap">💾 Lưu thay đổi</button>
       <button type="button" class="btn btn-ghost" data-act="uqXem">🔄 Xem quyền hiện tại</button>
-      <button type="button" class="btn btn-ghost" data-act="uqLs">📜 Lịch sử thay đổi</button></div></div>
+      <button type="button" class="btn btn-ghost" data-act="uqLs">📜 Lịch sử thay đổi</button></div></div></div>
       <div id="mttUqLsBox"></div>
       <div class="mtt-box"><h5>👥 Đang có quyền Thanh toán <span class="mtt-nho">(${theo.size} người)</span></h5>
       ${[...theo.entries()].map(([u, ds], i) => `<div class="mtt-uq-the" style="animation-delay:${Math.min(i, 12) * 25}ms"><div class="gt"><b>${esc(ds[0].hoTen)}</b> <span class="mtt-nho">${esc(u)}</span>
         ${ds.map(r => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="mtt-pill" style="--mau:${r.denLuc ? '#7C3AED' : '#15803D'}">${esc(r.quyenTen)}</span><span class="mtt-nho">${esc(r.phamViTen)}${r.denLuc ? ' · đến ' + dmy(r.denLuc) : ' · cố định'} · cấp bởi ${esc(r.nguoiCap)}${r.lyDo ? ' · ' + esc(r.lyDo) : ''}</span>
           <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="uqThu" data-id="${r.id}" data-ten="${esc(ds[0].hoTen + ': ' + r.quyenTen)}">Thu hồi</button></div>`).join('')}</div></div>`).join('') || '<div class="mtt-nho">Chưa ai có quyền.</div>'}</div>`;
+    uqTickHienCo();
   }
+  const UQ_NHOM = [
+    ['📝 Lập phiếu và xem', '#2563EB', ['THANHTOAN.TAO', 'THANHTOAN.TAO_MUA', 'THANHTOAN.XEM']],
+    ['✅ Duyệt nhu cầu', '#7C3AED', ['THANHTOAN.NHU_CAU', 'THANHTOAN.NHU_CAU_QC']],
+    ['🧾 Kế toán', '#0D9488', ['THANHTOAN.KT_THUCHI', 'THANHTOAN.KT_KHO', 'THANHTOAN.LAP_LENH', 'THANHTOAN.CHI', 'THANHTOAN.XEM_STK']],
+    ['🏛️ Duyệt cấp cao', '#B45309', ['THANHTOAN.DUYET', 'THANHTOAN.DUYET_CAO']],
+    ['📚 Danh mục và báo cáo', '#DB2777', ['THANHTOAN.DANHMUC', 'THANHTOAN.BAOCAO']]
+  ];
+  let UQ_Y = new Map();            // quyền → 'them' | 'bo': điều người dùng vừa tick/bỏ tick, CHƯA lưu; xoá mỗi khi đổi người/phạm vi
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   const uqTkChon = () => [...document.querySelectorAll('[data-uqtk]:checked')].map(x => x.dataset.uqtk);
   const uqPvChon = () => [...document.querySelectorAll('[data-uqpv]:checked')].map(x => x.dataset.uqpv);
   const uqPvTen = id => id === 'TATCA' ? 'TATCA' : 'CN:' + id;
   const uqTenNguoi = u => ((UQ && UQ.taiKhoan.find(t => t.username === u)) || {}).hoTen || u;
   const uqTenPv = id => ((UQ && UQ.phamVi.find(p => p.id === id)) || {}).ten || id;
-  let UQ_DK = { nBo: 0, nCap: 0 };
+  const uqTenQ = k => ((UQ && UQ.quyenDuocCap[k]) || k).split(':')[0];
+  const uqCap_ = (u, pv) => new Set(UQ.dangCo.filter(r => r.taiKhoan === u && r.phamVi === uqPvTen(pv)).map(r => r.quyen));
+  function uqCapDoi() {            // mọi cặp người × phạm vi đang chọn, kèm bộ quyền hiện có
+    const cap = []; for (const u of uqTkChon()) for (const pv of uqPvChon()) cap.push({ u, pv, cu: uqCap_(u, pv) });
+    return cap;
+  }
   /** Lọc danh sách theo chữ gõ; giữ nguyên ô đã tick. */
   function uqLoc(tim, ds) {
     const q = norm(tim).trim();
     ds.querySelectorAll('[data-q]').forEach(l => { l.style.display = (!q || norm(l.dataset.q).includes(q)) ? '' : 'none'; });
   }
-  /** Chọn đúng 1 người và 1 phạm vi: tick sẵn quyền đang có. Nhiều hơn: không tick sẵn, chỉ hiện xem trước. */
+  /** Tính lại toàn bộ ô quyền theo người/phạm vi đang chọn (+ điều vừa tick chưa lưu). */
+  function uqVeTick() {
+    const cap = uqCapDoi();
+    document.querySelectorAll('[data-uqq]').forEach(x => {
+      const k = x.dataset.uqq, n = cap.filter(c => c.cu.has(k)).length;
+      const d = !cap.length || n === 0 ? 'none' : n === cap.length ? 'all' : 'some', y = UQ_Y.get(k);
+      x.checked = y === 'them' ? true : y === 'bo' ? false : d === 'all';
+      x.indeterminate = !y && d === 'some';
+      const lb = x.closest('label');
+      lb.className = y ? (y === 'them' ? 'is-them' : 'is-bo') : d === 'all' ? 'is-all' : d === 'some' ? 'is-some' : '';
+      const em = lb.querySelector('[data-dem]');
+      em.textContent = y === 'them' ? ' · sẽ cấp' : y === 'bo' ? ' · sẽ thu hồi' : (cap.length > 1 && n ? ' · đang có ' + n + '/' + cap.length : (cap.length === 1 && n ? ' · đang có' : ''));
+    });
+  }
+  /** Đổi lựa chọn người/phạm vi: bỏ điều chưa lưu, tính lại tick, chip, bảng quyền hiện có. */
   function uqTickHienCo() {
     if (!UQ || !$('mttUqDoi')) return;
+    UQ_Y = new Map();
     const tks = uqTkChon(), pvs = uqPvChon();
     $('mttUqTkDem').textContent = tks.length ? '· đã chọn ' + tks.length : '';
     $('mttUqPvDem').textContent = pvs.length ? '· đã chọn ' + pvs.length : '';
-    if (tks.length === 1 && pvs.length === 1) {
-      const u = tks[0], tenPv = uqPvTen(pvs[0]);
-      const trong = new Set(UQ.dangCo.filter(r => r.taiKhoan === u && r.phamVi === tenPv).map(r => r.quyen));
-      document.querySelectorAll('[data-uqq]').forEach(x => { x.checked = trong.has(x.dataset.uqq); });
-      const cua = UQ.dangCo.filter(r => r.taiKhoan === u);
-      $('mttUqHienCo').innerHTML = cua.length
-        ? '<b>Hiện có:</b> ' + cua.map(r => esc(r.quyenTen.split(':')[0]) + ' (' + esc(r.phamViTen) + (r.denLuc ? ', đến ' + dmy(r.denLuc) : '') + ')').join(' · ')
-        : 'Người này chưa có quyền Thanh toán nào.';
-    } else {
-      $('mttUqHienCo').innerHTML = tks.length && pvs.length
-        ? '<b>Nhiều người hoặc phạm vi:</b> tick bộ quyền muốn đặt cho tất cả. Quyền không tick sẽ bị thu hồi ở các cặp đã chọn, xem phần "Sẽ lưu" bên dưới.'
-        : '';
-    }
-    uqTomTat();
+    const chip = (k, v, t) => '<button type="button" class="mtt-uq-chip" data-act="uqBo" data-k="' + k + '" data-v="' + esc(v) + '" title="Bỏ chọn">' + esc(t) + ' ✕</button>';
+    $('mttUqTkChip').innerHTML = tks.map(u => chip('tk', u, uqTenNguoi(u))).join('');
+    $('mttUqPvChip').innerHTML = pvs.map(p => chip('pv', p, uqTenPv(p))).join('');
+    const cap = uqCapDoi();
+    $('mttUqHienCo').innerHTML = !cap.length ? '<i>Chọn ít nhất một người và một phạm vi ở bước ①.</i>'
+      : '<b>Đang có:</b>' + cap.slice(0, 12).map(c => '<div>' + esc(uqTenNguoi(c.u)) + ' · ' + esc(uqTenPv(c.pv)) + ': ' + (c.cu.size ? [...c.cu].map(k => '<span class="mtt-pill" style="--mau:#15803D">' + esc(uqTenQ(k)) + '</span>').join(' ') : '<span class="mtt-nho">chưa có quyền Thanh toán ở phạm vi này</span>') + '</div>').join('')
+        + (cap.length > 12 ? '<div class="mtt-nho">… và ' + (cap.length - 12) + ' cặp nữa</div>' : '');
+    uqVeTick(); uqTomTat();
+  }
+  /** Bấm một ô quyền: đổi ý định (chưa lưu). Ô "một số có": bấm 1 lần = cấp cho tất cả, 2 lần = thu hồi tất cả, 3 lần = để nguyên. */
+  function uqBamQuyen(k) {
+    const cap = uqCapDoi();
+    if (!cap.length) { C.toast('Chọn ít nhất một người và một phạm vi trước.', 'bad'); uqVeTick(); return; }
+    const n = cap.filter(c => c.cu.has(k)).length, d = n === 0 ? 'none' : n === cap.length ? 'all' : 'some';
+    const chuoi = d === 'all' ? [undefined, 'bo'] : d === 'none' ? [undefined, 'them'] : [undefined, 'them', 'bo'];
+    const nx = chuoi[(chuoi.indexOf(UQ_Y.get(k)) + 1) % chuoi.length];
+    if (nx) UQ_Y.set(k, nx); else UQ_Y.delete(k);
+    uqVeTick(); uqTomTat();
   }
   /** Xem trước: từng cặp người × phạm vi sẽ được cấp / thu hồi gì. */
   function uqTomTat() {
     if (!UQ || !$('mttUqDoi')) return;
-    const tks = uqTkChon(), pvs = uqPvChon();
-    if (!tks.length || !pvs.length) { $('mttUqDoi').textContent = 'Chọn ít nhất một người và một phạm vi.'; UQ_DK = { nBo: 0, nCap: 0 }; return; }
-    const moi = new Set([...document.querySelectorAll('[data-uqq]:checked')].map(x => x.dataset.uqq));
-    const ten = k => (UQ.quyenDuocCap[k] || k).split(':')[0];
-    const dong = []; let nCap = 0, nBo = 0;
-    for (const u of tks) for (const pv of pvs) {
-      const tenPv = uqPvTen(pv);
-      const cu = new Set(UQ.dangCo.filter(r => r.taiKhoan === u && r.phamVi === tenPv).map(r => r.quyen));
-      const them = [...moi].filter(k => !cu.has(k)), bo = [...cu].filter(k => !moi.has(k));
-      nCap += them.length; nBo += bo.length;
-      if (them.length || bo.length) dong.push('<div>' + esc(uqTenNguoi(u)) + ' · ' + esc(uqTenPv(pv)) + ': '
-        + (them.length ? '<span style="color:#15803D">cấp ' + them.map(ten).map(esc).join(', ') + '</span>' : '')
-        + (them.length && bo.length ? ' · ' : '')
-        + (bo.length ? '<span style="color:var(--bad)">thu hồi ' + bo.map(ten).map(esc).join(', ') + '</span>' : '') + '</div>');
+    const cap = uqCapDoi();
+    UQ_DK = { nBo: 0, nCap: 0, cap: [] };
+    if (!cap.length) { $('mttUqDoi').textContent = 'Chọn ít nhất một người và một phạm vi.'; return; }
+    const dong = [];
+    for (const c of cap) {
+      const them = [...UQ_Y].filter(([k, v]) => v === 'them' && !c.cu.has(k)).map(([k]) => k);
+      const bo = [...UQ_Y].filter(([k, v]) => v === 'bo' && c.cu.has(k)).map(([k]) => k);
+      UQ_DK.nCap += them.length; UQ_DK.nBo += bo.length;
+      if (them.length || bo.length) {
+        UQ_DK.cap.push({ u: c.u, pv: c.pv, quyen: [...c.cu].filter(k => !bo.includes(k)).concat(them) });
+        dong.push('<div>' + esc(uqTenNguoi(c.u)) + ' · ' + esc(uqTenPv(c.pv)) + ': '
+          + (them.length ? '<span style="color:#15803D">cấp ' + them.map(uqTenQ).map(esc).join(', ') + '</span>' : '')
+          + (them.length && bo.length ? ' · ' : '')
+          + (bo.length ? '<span style="color:var(--bad)">thu hồi ' + bo.map(uqTenQ).map(esc).join(', ') + '</span>' : '') + '</div>');
+      }
     }
-    UQ_DK = { nBo, nCap };
     $('mttUqDoi').innerHTML = dong.length
-      ? '<b>Sẽ lưu (' + tks.length * pvs.length + ' cặp người × phạm vi):</b>' + dong.join('')
+      ? '<b>Chưa lưu. Sẽ lưu khi bấm Lưu thay đổi (' + UQ_DK.cap.length + ' cặp người × phạm vi):</b>' + dong.join('')
       : 'Chưa có thay đổi nào so với quyền hiện tại.';
   }
+  let UQ_DK = { nBo: 0, nCap: 0, cap: [] };
   document.addEventListener('change', e => {
     const t = e.target; if (!t) return;
     if (t.matches && (t.matches('[data-uqtk]') || t.matches('[data-uqpv]'))) uqTickHienCo();
     else if (t.id === 'mttUqKieu' && $('mttUqDenO')) $('mttUqDenO').style.display = t.value === 'co_han' ? '' : 'none';
-    else if (t.matches && t.matches('[data-uqq]')) uqTomTat();
+    else if (t.matches && t.matches('[data-uqq]')) uqBamQuyen(t.dataset.uqq);
   });
   document.addEventListener('input', e => {
     const t = e.target; if (!t) return;
     if (t.id === 'mttUqTkTim') uqLoc(t.value, $('mttUqTkDs'));
     else if (t.id === 'mttUqPvTim') uqLoc(t.value, $('mttUqPvDs'));
   });
+  /** Nút: chọn các mục đang hiện / bỏ chọn hết / bỏ một chip. */
+  function uqLenh(act, a) {
+    const sel = a.dataset.k === 'tk' ? '[data-uqtk]' : '[data-uqpv]';
+    if (act === 'uqBo') { const x = document.querySelector(sel.replace(']', '="' + a.dataset.v + '"]')); if (x) x.checked = false; }
+    else if (act === 'uqBoHet') document.querySelectorAll(sel).forEach(x => { x.checked = false; });
+    else document.querySelectorAll(sel).forEach(x => { if (x.closest('label').style.display !== 'none') x.checked = true; });
+    uqTickHienCo();
+  }
   async function uqCap(nut) {
     const tks = uqTkChon(), pvs = uqPvChon();
     if (!tks.length) return C.toast(LOI.KHONG_CO_TAI_KHOAN, 'bad');
     if (!pvs.length) return C.toast('Chọn ít nhất một phạm vi.', 'bad');
     if ($('mttUqKieu').value === 'co_han' && !$('mttUqDen').value) return C.toast(LOI.CAN_NGAY_HET_HAN, 'bad');
     uqTomTat();
-    const quyen = [...document.querySelectorAll('[data-uqq]:checked')].map(x => x.dataset.uqq);
-    if (tks.length * pvs.length > 1 && UQ_DK.nBo > 0) {
-      const ok = await hoi('Xác nhận lưu nhiều người / phạm vi', 'Lưu cho ' + tks.length + ' người × ' + pvs.length + ' phạm vi, sẽ thu hồi ' + UQ_DK.nBo + ' quyền đang có. Ghi chú (không bắt buộc):', false);
+    const doi = UQ_DK.cap;
+    if (!doi.length) return C.toast(LOI.KHONG_THAY_DOI, 'bad');
+    if (doi.length > 1) {
+      const ok = await hoi('Xác nhận lưu ' + doi.length + ' cặp', 'Sẽ cấp ' + UQ_DK.nCap + ' quyền và thu hồi ' + UQ_DK.nBo + ' quyền cho ' + doi.length + ' cặp người × phạm vi. Ghi chú (không bắt buộc):', false);
       if (ok == null) return;
     }
     const den = $('mttUqKieu').value === 'co_han' ? $('mttUqDen').value : '', ly = $('mttUqLy').value.trim();
     await lamRoi(async () => {
       let them = 0, bo = 0;
-      for (const u of tks) for (const pv of pvs) {
-        const j = await goi('tt_uq_dat', { taikhoan: u, quyen, phamVi: pv, den, lyDo: ly });
+      for (const c of doi) {
+        const j = await goi('tt_uq_dat', { taikhoan: c.u, quyen: c.quyen, phamVi: c.pv, den, lyDo: ly });
         them += j.them; bo += j.bo;
       }
-      C.toast('Đã lưu ' + tks.length + ' người × ' + pvs.length + ' phạm vi: cấp ' + them + ', thu hồi ' + bo + ' quyền.', 'ok');
+      C.toast('Đã lưu ' + doi.length + ' cặp: cấp ' + them + ', thu hồi ' + bo + ' quyền.', 'ok');
       await veUyQuyen();
       document.querySelectorAll('[data-uqtk]').forEach(x => { x.checked = tks.includes(x.dataset.uqtk); });
       document.querySelectorAll('[data-uqpv]').forEach(x => { x.checked = pvs.includes(x.dataset.uqpv); });
@@ -1155,6 +1221,7 @@
     if (act === 'xuatCk1') return xuatCk([CT.ma], a);
     if (act === 'doiDot') return lamRoi(async () => { const j = await goi('tt_doi_dot', { ma: CT.ma }); await sauThaoTac('Đã đưa ' + CT.ma + ' vào đợt chi ' + dotTxt(j.dotChi, true) + '.'); }, a);
     if (act === 'uqCap') return uqCap(a);
+    if (act === 'uqBo' || act === 'uqBoHet' || act === 'uqChonHet') return uqLenh(act, a);
     if (act === 'uqThu') return uqThu(a);
     if (act === 'qrForm') return qrTuForm(a);
     if (act === 'qrXem') return moQR(a.dataset.nh, a.dataset.stk, a.dataset.ten);
