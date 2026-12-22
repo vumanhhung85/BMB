@@ -1315,6 +1315,34 @@ kb('Thanh toán · điện thoại 360px: màn lập phiếu, danh mục, cài �
   } finally { await trinh.close(); }
 });
 
+kb('Thanh toán · NCC mới trong phiếu: có ô mã NCC bên MIS điền tay; lưu đúng, cắt khoảng trắng; trùng mã thì báo, không tạo', async () => {
+  const m = await ttDuLieu();
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(trang, 'ql01');
+    await trang.click('.tab[data-t="thanhtoan"]');
+    await trang.waitForSelector('.mtt-hero');
+    await trang.click('.mtt-tabs [data-act="lap"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="sua"]');
+    await trang.click('[data-act="themDong"]');
+    await trang.click('[data-act="nccNhanh"]');
+    await trang.waitForSelector('#mttNMa');
+    await trang.fill('#mttNTen', 'Cửa hàng Mã MIS');
+    await trang.fill('#mttNMa', ' KH-0099 ');
+    await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '50-tt-ncc-moi-ma-mis.png') });
+    await trang.click('#mttNOk');
+    await trang.waitForFunction(() => /Đã thêm nhà cung cấp/.test(document.querySelector('#toast').textContent), null, { timeout: 8000 });
+    bang(m.sql(`SELECT ma_ke_toan m FROM tt_ncc WHERE ten='Cửa hàng Mã MIS'`)[0].m, 'KH-0099');
+    await trang.click('[data-act="nccNhanh"]');
+    await trang.waitForSelector('#mttNMa');
+    await trang.fill('#mttNTen', 'Cửa hàng Khác'); await trang.fill('#mttNMa', 'kh-0099');
+    await trang.click('#mttNOk');
+    await trang.waitForFunction(() => /Mã MIS này đã gán cho nhà cung cấp/.test(document.querySelector('#toast').textContent), null, { timeout: 8000 });
+    bang(m.sql(`SELECT COUNT(*) n FROM tt_ncc WHERE ten='Cửa hàng Khác'`)[0].n, 0, 'trùng mã thì không tạo');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 console.log('Ảnh chụp: ' + ANH_CHUP);
 
 kb('Thanh toán · Kế toán trưởng nhập danh mục từ file Excel MIS (xem trước + ghép chi nhánh); người lập tìm nhà cung cấp bằng cách gõ và chọn', async () => {

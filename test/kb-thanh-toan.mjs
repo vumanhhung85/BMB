@@ -432,10 +432,10 @@ kb('Thanh toán · kiểm dữ liệu: lệch chứng từ ≥ 500đ bị chặn
   const n = await m.goi('tt_tao', { loai: 'tra_ncc' }, m.tk.ql01);
   bang((await m.goi('tt_sua', { ma: n.ma, loai: 'tra_ncc', dong: [{ noiDung: 'A', soTien: 5 }] }, m.tk.ql01)).error, 'CAN_NCC');
   bang((await m.goi('tt_sua', { ma: n.ma, loai: 'tra_ncc', dong: [{ noiDung: 'A', soTien: 5, nccMa: 'NCC-999999' }] }, m.tk.ql01)).error, 'NCC_KHONG_CO');
-  // người lập thêm NCC mới được (chưa có mã kế toán), không sửa được NCC
+  // người lập thêm NCC mới được (kèm mã MIS nếu biết), không sửa được NCC đã có
   const nc = await m.goi('tt_ncc_luu', { ten: 'Cửa hàng Ba Tư', soTk: '999', maKeToan: 'X' }, m.tk.ql01);
   dung(nc.ok); bang(nc.ma, 'NCC-000001');
-  bang(m.sql('SELECT ma_ke_toan m FROM tt_ncc')[0].m, '', 'người lập không đặt mã kế toán');
+  bang(m.sql('SELECT ma_ke_toan m FROM tt_ncc')[0].m, 'X', 'người lập thêm NCC mới được điền mã MIS (anh 22/12)');
   bang((await m.goi('tt_ncc_luu', { ma: nc.ma, ten: 'Đổi' }, m.tk.ql01)).error, 'FORBIDDEN');
   bang((await m.goi('tt_ncc_luu', { ten: 'cửa hàng ba tư' }, m.tk.ql01)).error, 'TRUNG_NCC');
   dung((await m.goi('tt_sua', { ma: n.ma, loai: 'tra_ncc', dong: [{ noiDung: 'A', soTien: 5, nccMa: nc.ma }] }, m.tk.ql01)).ok);
@@ -902,4 +902,26 @@ kb('Thanh toán · phân quyền: kế toán trưởng cấp/thu quyền THANHTO
   bang((await m.goi('tt_uq_thu', { id: idPq }, tk.tpkt)).error, 'FORBIDDEN', 'không thu quyền phân quyền (việc của admin)');
   const idBt = m.sql(`SELECT id FROM quyen_cap WHERE quyen NOT LIKE 'THANHTOAN.%' LIMIT 1`);
   if (idBt.length) bang((await m.goi('tt_uq_thu', { id: idBt[0].id }, tk.tpkt)).error, 'FORBIDDEN');
+});
+
+kb('Thanh toán · thêm NCC mới có mã MIS điền tay (người lập hoặc kế toán): mã MIS không trùng giữa 2 nhà cung cấp; sửa NCC đã có vẫn chỉ Danh mục', async () => {
+  const m = await ttChuanBi(), tk = m.tk;
+  // Người lập (không có quyền Danh mục) điền mã MIS khi thêm mới: lưu được, cắt khoảng trắng 2 đầu
+  const a = await m.goi('tt_ncc_luu', { ten: 'NCC Lập Phiếu', maKeToan: '  MIS-001 ' }, tk.ql01);
+  dung(a.ok, JSON.stringify(a));
+  bang(m.sql('SELECT ma_ke_toan m FROM tt_ncc WHERE ma=?', a.ma)[0].m, 'MIS-001');
+  // Trùng mã MIS (không phân biệt hoa thường), dù người lập hay kế toán: báo nhà cung cấp đang giữ mã, không tạo thêm
+  const t = await m.goi('tt_ncc_luu', { ten: 'NCC Khác', maKeToan: 'mis-001' }, tk.ktt);
+  bang(t.error, 'TRUNG_MA_MIS'); bang(t.ma, a.ma); bang(m.sql('SELECT COUNT(*) n FROM tt_ncc')[0].n, 1);
+  bang((await m.goi('tt_ncc_luu', { ten: 'NCC Khác 2', maKeToan: 'MIS-001' }, tk.ql01)).error, 'TRUNG_MA_MIS');
+  // Để trống mã thì nhiều nhà cung cấp cùng trống vẫn được
+  dung((await m.goi('tt_ncc_luu', { ten: 'NCC Chưa Có Mã 1' }, tk.ql01)).ok);
+  const c = await m.goi('tt_ncc_luu', { ten: 'NCC Chưa Có Mã 2' }, tk.ktt);
+  dung(c.ok);
+  // Sửa NCC đã có: người lập vẫn bị chặn; kế toán đổi sang mã đã có của NCC khác bị chặn, giữ mã của chính mình thì được
+  bang((await m.goi('tt_ncc_luu', { ma: a.ma, ten: 'Đổi', maKeToan: 'MIS-009' }, tk.ql01)).error, 'FORBIDDEN');
+  bang((await m.goi('tt_ncc_luu', { ma: c.ma, ten: 'NCC Chưa Có Mã 2', maKeToan: 'MIS-001' }, tk.ktt)).error, 'TRUNG_MA_MIS');
+  dung((await m.goi('tt_ncc_luu', { ma: a.ma, ten: 'NCC Lập Phiếu', maKeToan: 'MIS-001' }, tk.ktt)).ok, 'giữ mã của chính mình');
+  dung((await m.goi('tt_ncc_luu', { ma: c.ma, ten: 'NCC Chưa Có Mã 2', maKeToan: 'MIS-002' }, tk.ktt)).ok);
+  bang(m.sql('SELECT ma_ke_toan m FROM tt_ncc WHERE ma=?', c.ma)[0].m, 'MIS-002');
 });

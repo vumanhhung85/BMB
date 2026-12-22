@@ -59,7 +59,7 @@
     BAD_FILE: 'Chỉ nhận ảnh (JPG, PNG, WEBP) hoặc PDF.', FILE_QUA_LON: 'File quá 5 MB.', QUA_NHIEU_FILE: 'Tối đa 40 file / phiếu.',
     CAN_UNC: 'Nhập số UNC và ngày chi.', CAN_FILE_UNC: 'Đính kèm file UNC trước khi xác nhận chi.', SAI_LUONG: 'Dòng {dong} thuộc kế toán khác kiểm.',
     SAI_BUOC: 'Không đúng bước.', BAD_BRANCH: 'Chọn chi nhánh.', BAD_LOAI: 'Chọn loại phiếu.', CAN_TEN: 'Nhập tên.',
-    TRUNG_NCC: 'Nhà cung cấp này đã có ({ma}).', NOT_FOUND: 'Không tìm thấy.', CAN_PHIEU: 'Chọn ít nhất 1 phiếu.',
+    TRUNG_NCC: 'Nhà cung cấp này đã có ({ma}).', TRUNG_MA_MIS: 'Mã MIS này đã gán cho nhà cung cấp {ma} ({ten}).', NOT_FOUND: 'Không tìm thấy.', CAN_PHIEU: 'Chọn ít nhất 1 phiếu.',
     FILE_MIS_SAI: 'Không đọc được file: cần file Excel xuất từ MIS có trang Nhà cung cấp / Mã phí / Bộ phận.', BAD_VALUE: 'Giá trị không hợp lệ.', BAD_KEY: 'Không có gì để lưu.', SERVER_ERROR: 'Máy chủ đang bận, thử lại sau.'
   };
   const loiTxt = e => { const j = e && e.j || {}; const t = LOI[e && e.message]; if (!t) return (e && e.message) || LOI.SERVER_ERROR; return t.replace(/\{(\w+)\}/g, (_, k) => j[k] != null ? (typeof j[k] === 'number' && k === 'lamTron' ? j[k].toLocaleString('vi-VN') : j[k]) : ''); };
@@ -749,12 +749,13 @@
       <label class="mtt-truong">Số điện thoại<input id="mttNSdt" maxlength="20" inputmode="tel"></label>
  ${nhHtml('nhanh', '', '')}
       <label class="mtt-truong">Số tài khoản<input id="mttNStk" maxlength="30" inputmode="numeric"></label>
-      <label class="mtt-truong">Chủ tài khoản<input id="mttNChu" maxlength="80"></label>${nutQRForm}</div>
-      <div class="mtt-nho" style="margin:8px 0">Kế toán sẽ gắn mã nhà cung cấp bên MIS sau.</div>
+      <label class="mtt-truong">Chủ tài khoản<input id="mttNChu" maxlength="80"></label>${nutQRForm}
+      <label class="mtt-truong" style="grid-column:1/-1">Mã NCC bên MIS<input id="mttNMa" maxlength="40" autocomplete="off" placeholder="Điền tay cho khớp MIS, để trống nếu chưa có"></label></div>
+      <div class="mtt-nho" style="margin:8px 0">Nhà cung cấp đã có bên MIS thì điền đúng mã đó. Một mã chỉ gán cho một nhà cung cấp. Chưa có mã thì để trống, kế toán sẽ bổ sung sau.</div>
       <button type="button" class="btn btn-y" id="mttNOk">Lưu nhà cung cấp</button></div>`, 'ncc');
     d.querySelector('#mttNOk').onclick = () => lamRoi(async () => {
       const g = id => d.querySelector(id).value.trim();
-      const j = await goi('tt_ncc_luu', { ten: g('#mttNTen'), mst: g('#mttNMst'), sdt: g('#mttNSdt'), nganHang: g('[data-nh]'), maNh: g('[data-manh]'), soTk: g('#mttNStk'), chuTk: g('#mttNChu') });
+      const j = await goi('tt_ncc_luu', { ten: g('#mttNTen'), mst: g('#mttNMst'), sdt: g('#mttNSdt'), nganHang: g('[data-nh]'), maNh: g('[data-manh]'), soTk: g('#mttNStk'), chuTk: g('#mttNChu'), maKeToan: g('#mttNMa') });
       await taiDM(); dongLop();
       if (SUA && SUA.dong[i]) SUA.dong[i].nccMa = j.ma;
       veLaiSua(); C.toast('Đã thêm nhà cung cấp ' + j.ma, 'ok');
