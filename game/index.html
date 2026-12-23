@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="bmb-game-phien-ban" content="2026.12.23-1">
+<meta name="bmb-game-phien-ban" content="2026.12.23-2">
 <title>Xoay lộc đón Tết 2027 · BOOM MUSICBOX</title>
 <meta name="description" content="Quay miễn phí, nhận lộc đầu năm từ BOOM MUSICBOX: voucher giảm giá, nước ngọt, xu gắp gấu.">
 <meta property="og:title" content="Xoay lộc đón Tết 2027 · BOOM MUSICBOX">
@@ -121,6 +121,18 @@ input::placeholder{color:#E3A9A0}
 .ds-the .ten-ve{font-size:20px}
 .ds-the .luc{font-size:12px;color:#7A3B2E;margin-top:2px}
 .the-le{white-space:pre-wrap;text-align:left;font-size:14px;line-height:1.6;color:#FFE9D2;background:rgba(0,0,0,.2);border-radius:14px;padding:12px}
+.chon-cn{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:13px 14px;border-radius:12px;border:1.5px solid rgba(245,194,66,.6);background:#7A0E1F;color:#FFF3DE;font:600 15px/1.2 inherit}
+.chon-cn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chon-cn::after{content:"";flex:none;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid #F5C242}
+.chon-cn.chua span{color:#E3A9A0}
+.tim-cn{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(245,194,66,.6);background:#5E0A17;color:#FFF3DE;font:600 15px/1.2 inherit;margin-bottom:8px}
+.tim-cn::placeholder{color:#E3A9A0}.tim-cn:focus{outline:none;border-color:#FFE7A8}
+.ds-cn{max-height:min(52vh,420px);overflow:auto;overscroll-behavior:contain;display:grid;gap:4px;text-align:left;padding-right:2px}
+.ds-cn button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 12px;border-radius:12px;background:rgba(255,231,168,.08);border:1px solid rgba(245,194,66,.25);color:#FFF3DE;font-size:15px;font-weight:600}
+.ds-cn button small{color:#F3C9A8;font-weight:500;font-size:12.5px;flex:none}
+.ds-cn button.chon{background:linear-gradient(180deg,#FFF6CF,#E0A526);color:#6E0B1C}.ds-cn button.chon small{color:#7A3B2E}
+.ds-cn .trong{padding:14px;color:#F3C9A8;text-align:center}
+.dem-cn{font-size:12.5px;color:#F3C9A8;margin:-2px 0 8px;text-align:left}
 canvas#phao{position:fixed;inset:0;z-index:30;pointer-events:none}
 .am{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:5;border:1px solid rgba(245,194,66,.5);background:rgba(60,6,15,.7);color:#FFE7A8;border-radius:50%;width:40px;height:40px;font-size:17px}
 @media(min-width:720px){.khung{padding-top:24px}.nam{font-size:64px}}
@@ -148,6 +160,8 @@ canvas#phao{position:fixed;inset:0;z-index:30;pointer-events:none}
 <div class="lop" id="lopThe" role="dialog" aria-modal="true" aria-labelledby="tdThe"><div class="hop"><button class="dong" type="button" data-dong aria-label="Đóng">×</button><div id="noiThe"></div></div></div>
 <div class="lop" id="lopDs" role="dialog" aria-modal="true"><div class="hop"><button class="dong" type="button" data-dong aria-label="Đóng">×</button><div class="sao">✦</div><h2>Thẻ lộc của bạn</h2><div class="ds-the" id="noiDs"></div>
   <button class="nut" type="button" data-dong>ĐÓNG</button></div></div>
+<div class="lop" id="lopCn" role="dialog" aria-modal="true" aria-label="Chọn chi nhánh"><div class="hop"><button class="dong" type="button" data-dong aria-label="Đóng">×</button><h2>Chọn chi nhánh</h2>
+  <input type="search" class="tim-cn" id="timCn" placeholder="Gõ tên chi nhánh, quận…" autocomplete="off"><div class="dem-cn" id="demCn"></div><div class="ds-cn" id="dsCn"></div></div></div>
 <div class="lop" id="lopTheLe" role="dialog" aria-modal="true"><div class="hop"><button class="dong" type="button" data-dong aria-label="Đóng">×</button><h2>Thể lệ</h2><div class="the-le" id="noiTheLe"></div>
   <button class="nut" type="button" data-dong>ĐÃ HIỂU</button></div></div>
 <canvas id="phao"></canvas>
@@ -280,7 +294,7 @@ function veTrang() {
     <section class="the">
       ${tt ? `<div class="trang-thai" style="padding:6px 4px"><div class="icon">${tt[0]}</div><h2>${tt[1]}</h2><div class="bao">${esc(moTaGio(D.tinhTrang))}</div></div>` : `
       <h3>Chọn chi nhánh BOOM MUSICBOX bạn ghé</h3>
-      <div class="hang"><select id="cn" aria-label="Chọn chi nhánh"><option value="">— Chọn chi nhánh —</option>${dsCn.map(b => `<option value="${esc(b.id)}" ${b.id === daChon ? 'selected' : ''}>${esc(b.ten)}</option>`).join('')}</select>
+      <div class="hang"><input type="hidden" id="cn" value="${esc(dsCn.some(b => b.id === daChon) ? daChon : '')}"><button type="button" class="chon-cn" id="chonCn" aria-haspopup="dialog"><span id="tenCn"></span></button>
         ${navigator.geolocation ? '<button class="gan" type="button" id="gan">📍 Gần tôi</button>' : ''}</div>
       ${c.canSdt ? '<div style="margin-top:10px"><input type="tel" id="sdt" inputmode="tel" maxlength="12" placeholder="Số điện thoại của bạn" autocomplete="tel"></div>' : ''}
       <button class="nut nhip" type="button" id="quay">QUAY NGAY</button>`}
@@ -290,7 +304,7 @@ function veTrang() {
     </section>`;
   const q = $('quay'); if (q) q.onclick = quay;
   const g = $('gan'); if (g) g.onclick = ganToi;
-  const s = $('cn'); if (s) s.onchange = () => { localStorage.setItem(KHOA + 'cn', s.value); anLoi(); };
+  if ($('chonCn')) { $('chonCn').onclick = moChonCn; hienTenCn(); }
   $('xemThe').onclick = xemThe;
   napTheCu();
   if (D.turnstile && !tt) napTurnstile();
@@ -304,13 +318,33 @@ function moTaGio(t) {
 const hienLoi = t => { const e = $('loi'); if (e) { e.textContent = t; e.classList.add('hien'); } };
 const anLoi = () => { const e = $('loi'); if (e) e.classList.remove('hien'); };
 
+/* ─── chọn chi nhánh: ô tìm + danh sách cuộn (34 chi nhánh không để thành danh sách dài) ─── */
+const khongDau = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+let VI_TRI = null;
+function kcKm(b) { if (!VI_TRI || !b.lat || !b.lng) return null; const R = 6371, r = x => x * Math.PI / 180, dLa = r(b.lat - VI_TRI.la), dLo = r(b.lng - VI_TRI.lo);
+  const a = Math.sin(dLa / 2) ** 2 + Math.cos(r(VI_TRI.la)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); }
+function dsCnSapXep() { const ds = (D.chiNhanh || []).slice(); return VI_TRI ? ds.sort((a, b) => (kcKm(a) ?? 1e9) - (kcKm(b) ?? 1e9)) : ds; }
+function hienTenCn() { const id = $('cn').value, b = (D.chiNhanh || []).find(x => x.id === id); $('tenCn').textContent = b ? b.ten : '— Chọn chi nhánh —'; $('chonCn').classList.toggle('chua', !b); }
+function veDsCn() {
+  const k = khongDau($('timCn').value.trim()), id = $('cn').value;
+  const ds = dsCnSapXep().filter(b => !k || khongDau(b.ten + ' ' + (b.ngan || '')).includes(k));
+  $('demCn').textContent = (k ? ds.length + ' / ' : '') + (D.chiNhanh || []).length + ' chi nhánh' + (VI_TRI ? ' · gần bạn nhất ở trên' : '');
+  $('dsCn').innerHTML = ds.length ? ds.map(b => { const km = kcKm(b); return `<button type="button" data-id="${esc(b.id)}" class="${b.id === id ? 'chon' : ''}"><span>${esc(b.ten)}</span>${km != null ? `<small>${km < 10 ? km.toFixed(1) : Math.round(km)} km</small>` : ''}</button>`; }).join('') : '<div class="trong">Không thấy chi nhánh nào. Bạn thử gõ tên khác nhé.</div>';
+}
+function chonCn(id) { $('cn').value = id; localStorage.setItem(KHOA + 'cn', id); hienTenCn(); anLoi(); dongLop(); }
+function moChonCn() {
+  $('timCn').value = ''; veDsCn(); ganLop($('lopCn')); moLop('lopCn');
+  $('timCn').oninput = veDsCn;
+  $('timCn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('dsCn').querySelector('button[data-id]'); if (b) chonCn(b.dataset.id); } };
+  $('dsCn').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) chonCn(b.dataset.id); };
+  if (matchMedia('(min-width:720px)').matches) setTimeout(() => $('timCn').focus(), 50);
+}
 async function ganToi() {
   const b = $('gan'); b.textContent = '⏳';
   navigator.geolocation.getCurrentPosition(p => {
-    const { latitude: la, longitude: lo } = p.coords;
-    const kc = x => x.lat && x.lng ? Math.hypot(x.lat - la, (x.lng - lo) * Math.cos(la * Math.PI / 180)) : 1e9;
-    const ds = (D.chiNhanh || []).slice().sort((a, b) => kc(a) - kc(b));
-    if (ds.length) { $('cn').value = ds[0].id; localStorage.setItem(KHOA + 'cn', ds[0].id); }
+    VI_TRI = { la: p.coords.latitude, lo: p.coords.longitude };
+    const ds = dsCnSapXep();
+    if (ds.length) { $('cn').value = ds[0].id; localStorage.setItem(KHOA + 'cn', ds[0].id); hienTenCn(); }
     b.textContent = '📍 Gần tôi';
   }, () => { b.textContent = '📍 Gần tôi'; hienLoi('Chưa lấy được vị trí. Bạn chọn chi nhánh trong danh sách nhé.'); }, { timeout: 8000, maximumAge: 600000 });
 }
@@ -327,7 +361,7 @@ async function quay() {
   if (DANG_QUAY) return;
   anLoi();
   const cn = $('cn').value;
-  if (!cn) { hienLoi('Bạn chọn chi nhánh BOOM MUSICBOX trước nhé.'); $('cn').focus(); return; }
+  if (!cn) { hienLoi('Bạn chọn chi nhánh BOOM MUSICBOX trước nhé.'); moChonCn(); return; }
   const sdtEl = $('sdt'); const sdt = sdtEl ? sdtEl.value.replace(/\D/g, '') : '';
   if (sdtEl && !/^0\d{9}$/.test(sdt)) { hienLoi('Số điện thoại chưa đúng (10 số, bắt đầu bằng 0).'); sdtEl.focus(); return; }
   let ts = '';

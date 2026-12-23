@@ -1952,6 +1952,14 @@ kb('Marketing · trưởng phòng: tạo chương trình mẫu 9 ô, nhập kho 
     dung(await trang.isVisible('#sideMarketing') || await trang.isVisible('.tab[data-t="marketing"]'), 'có lối vào Marketing (thanh bên hoặc tab)');
     const tabs = await trang.$$eval('.mmk-tabs [data-tab]', d => d.map(x => x.dataset.tab).join(','));
     bang(tabs, 'ct,kho,bc,ds,tc,pq,ls', 'trưởng phòng đủ thẻ');
+    // Chưa có chương trình: Kho mã hướng dẫn + nút sang tạo chương trình
+    await trang.click('.mmk-tabs [data-tab="kho"]');
+    await trang.waitForSelector('[data-sang-ct]', { timeout: 5000 });
+    dung(/Bước 1: tạo chương trình/.test(await trang.textContent('#mmkNoi')), 'Kho mã trống có hướng dẫn');
+    await trang.click('[data-sang-ct]');
+    await trang.waitForSelector('.mmk-lop #mmkO .mmk-o-dong', { timeout: 5000 });
+    dung(await trang.isVisible('.mmk-tabs [data-tab="ct"].on'), 'nút đưa sang thẻ Chương trình');
+    await trang.click('.mmk-lop .mmk-dau button'); await trang.waitForSelector('.mmk-lop', { state: 'detached', timeout: 3000 });
     // Tạo chương trình từ mẫu
     await trang.click('#mmkTao');
     await trang.waitForSelector('.mmk-lop #mmkO .mmk-o-dong');
@@ -2031,14 +2039,20 @@ kb('Marketing · trưởng phòng: tạo chương trình mẫu 9 ô, nhập kho 
     bang(m.sql(`SELECT gia_tri FROM cai_dat WHERE khoa='mk_bn_bat'`)[0].gia_tri, 'Y', 'D1 bật banner');
     // Phân quyền trong phòng
     await trang.click('.mmk-tabs [data-tab="pq"]');
-    await trang.waitForSelector('#mmkPqTk', { timeout: 8000 });
-    await trang.selectOption('#mmkPqTk', 'mktnv'); await trang.selectOption('#mmkPqBo', 'nhan_vien');
+    await trang.waitForSelector('[data-oc="mmkPqTk"] .mmk-oc-nut', { timeout: 8000 });
+    await trang.click('[data-oc="mmkPqTk"] .mmk-oc-nut');
+    await trang.fill('[data-oc="mmkPqTk"] input[type=search]', 'nhan vien mkt');   // ô chọn tài khoản có tìm, không dấu
+    bang(await trang.$$eval('[data-oc="mmkPqTk"] .mmk-oc-ds button', d => d.length), 1, 'tìm ra đúng 1 tài khoản');
+    await trang.press('[data-oc="mmkPqTk"] input[type=search]', 'Enter');
+    bang(await trang.$eval('#mmkPqTk', e => e.value), 'mktnv', 'chọn đúng tài khoản');
+    await trang.selectOption('#mmkPqBo', 'nhan_vien');
     await trang.click('#mmkPqCap');
     await trang.waitForSelector('.mmk-the:has-text("Nhân viên MKT")', { timeout: 8000 });
     bang(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='mktnv' AND quyen LIKE 'MARKETING.%' AND thu_hoi_luc IS NULL`)[0].n, 3, 'D1 cấp 3 quyền');
     await trang.click('.mmk-tabs [data-tab="ls"]');
     await trang.waitForSelector('.mmk-ls', { timeout: 8000 });
     dung(/Nhập 3 mã vào ô O04/.test(await trang.textContent('.mmk-ls')), 'lịch sử có nhập kho');
+    dung(await trang.$eval('.mmk-ls.mmk-cuon-dai', e => getComputedStyle(e).overflowY === 'auto'), 'lịch sử cuộn trong khung, không kéo dài trang');
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
     // 390px: mọi thẻ không tràn
     await trang.setViewportSize({ width: 390, height: 844 });
@@ -2090,7 +2104,15 @@ kb('Marketing · trang khách game/: chọn chi nhánh, quay → bánh xe dừng
     bang(await trang.$$eval('#banh path', d => d.length), 9, 'bánh xe 9 ô');
     await trang.click('#quay', { force: true });   // nút có nhịp đập liên tục → không bao giờ 'đứng yên'
     dung(/chọn chi nhánh/i.test(await trang.textContent('#loi')), 'chưa chọn chi nhánh thì nhắc');
-    await trang.selectOption('#cn', 'CN01');
+    // Ô chọn chi nhánh có tìm + danh sách cuộn (quy tắc chung 23/12/2026)
+    await trang.waitForSelector('#lopCn.mo', { timeout: 3000 });
+    const tongCn = await trang.$$eval('#dsCn button', d => d.length);
+    await trang.fill('#timCn', 'tay hoa');
+    dung(await trang.$$eval('#dsCn button', d => d.length) < tongCn, 'gõ tìm (không dấu) thì danh sách thu hẹp');
+    dung(await trang.$eval('#dsCn', e => getComputedStyle(e).overflowY === 'auto'), 'danh sách chi nhánh cuộn trong khung');
+    await trang.press('#timCn', 'Enter');
+    await trang.waitForTimeout(300);
+    bang(await trang.$eval('#cn', e => e.value), 'CN01', 'chọn được Tây Hòa');
     await trang.screenshot({ path: join(ANH_CHUP, '70-game-truoc-quay.png') });
     await trang.click('#quay', { force: true });   // nút có nhịp đập liên tục → không bao giờ 'đứng yên'
     await trang.waitForSelector('#lopThe.mo', { timeout: 12000 });
