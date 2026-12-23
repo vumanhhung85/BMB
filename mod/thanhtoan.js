@@ -40,7 +40,8 @@
   const KIEM_MAU = { cho: ['Chờ kiểm', '#8C7BA6'], dat: ['Đạt', '#15803D'], tra_ve: ['Sai / thiếu', '#DC3B40'] };
   const HANH_DONG = { TAO: '🆕 Lập phiếu', GUI: '📤 Gửi duyệt', GUI_LAI: '🔁 Gửi lại', DUYET: '✅ Duyệt', KIEM_DAT: '☑️ Kiểm đạt', KIEM_SAI: '❌ Kiểm sai',
     KIEM_XONG: '🧾 Kiểm xong', TRA_VE: '↩️ Trả về', HUY: '⛔ Huỷ', CHI: '💸 Đã chi', THEM_FILE: '📎 Thêm file', AN_FILE: '🙈 Ẩn file',
-    LAP_LENH: '🏦 Lập lệnh chuyển tiền', DOI_DOT: '📅 Đổi đợt chi', SUA_PN: '✏️ Sửa số phiếu nhập' };
+    LAP_LENH: '🏦 Lập lệnh chuyển tiền', DOI_DOT: '📅 Đổi đợt chi', SUA_PN: '✏️ Sửa số phiếu nhập',
+    TACH_TRANG: '✂️ Tách PDF thành trang', KEP_CT: '📎 Kẹp chứng từ', DOI_LUONG: '🔀 Đổi luồng' };
   const LOI = {
     FORBIDDEN: 'Bạn không có quyền làm việc này.', KHONG_TU_DUYET: 'Người lập phiếu không tự duyệt phiếu của mình.',
     DA_LAM_BUOC_KHAC: 'Bạn đã làm một bước khác của phiếu này — nhờ người khác làm bước này (tách nhiệm vụ).',
@@ -56,7 +57,9 @@
     LECH_CHUNG_TU: 'Dòng {dong}: số tiền lệch chứng từ từ {lamTron}đ trở lên.', BAD_TIEN: 'Dòng {dong}: số tiền không hợp lệ.',
     CAN_NOI_DUNG: 'Dòng {dong}: nhập nội dung.', CAN_NCC: 'Dòng {dong}: phiếu trả nhà cung cấp phải chọn nhà cung cấp.',
     NCC_KHONG_CO: 'Dòng {dong}: nhà cung cấp đã ngừng dùng.', QUA_NHIEU_DONG: 'Tối đa 60 dòng / phiếu.',
-    BAD_FILE: 'Chỉ nhận ảnh (JPG, PNG, WEBP) hoặc PDF.', FILE_QUA_LON: 'File quá 5 MB.', QUA_NHIEU_FILE: 'Tối đa 40 file / phiếu.',
+    BAD_FILE: 'Chỉ nhận ảnh (JPG, PNG, WEBP) hoặc PDF.', FILE_QUA_LON: 'File quá 5 MB.', QUA_NHIEU_FILE: 'Tối đa 40 file / phiếu.', QUA_NHIEU_TRANG: 'Tối đa 160 trang / phiếu.',
+    CAN_LUONG: 'Dòng {dong}: chọn Dịch vụ hay Hàng nhập kho.', CT_DANG_DUNG: 'Kế toán kho đang dùng trang này làm phiếu nhập, không ẩn được.',
+    TAI_LEN_LOI: 'Còn {con} file chưa tải lên được. Phiếu đã lưu nháp, kiểm tra mạng rồi bấm lại.',
     CAN_UNC: 'Nhập số UNC và ngày chi.', CAN_FILE_UNC: 'Đính kèm file UNC trước khi xác nhận chi.', SAI_LUONG: 'Dòng {dong} thuộc kế toán khác kiểm.',
     SAI_BUOC: 'Không đúng bước.', BAD_BRANCH: 'Chọn chi nhánh.', BAD_LOAI: 'Chọn loại phiếu.', CAN_TEN: 'Nhập tên.',
     TRUNG_NCC: 'Nhà cung cấp này đã có ({ma}).', TRUNG_MA_MIS: 'Mã MIS này đã gán cho nhà cung cấp {ma} ({ten}).', NOT_FOUND: 'Không tìm thấy.', CAN_PHIEU: 'Chọn ít nhất 1 phiếu.', KHONG_CO_DONG_KHO: 'Phiếu không có dòng hàng nhập kho.',
@@ -186,6 +189,7 @@
 .mtt-file{display:flex;gap:8px;flex-wrap:wrap}
 .mtt-file button.f{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface2);color:var(--txt);border-radius:12px;padding:7px 10px;font:600 12.5px/1.3 inherit;cursor:pointer;max-width:100%}
 .mtt-file button.f span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.mtt-file>span{max-width:100%;min-width:0}.mtt-file button.f{min-width:0}.mtt-file button.f b{white-space:nowrap}
 .mtt-file .an{opacity:.45;text-decoration:line-through}
 .mtt-ls{border-left:3px solid var(--line);margin-left:6px;padding-left:12px}
 .mtt-ls div{position:relative;margin-bottom:9px;font-size:13px}
@@ -244,6 +248,37 @@
 .mtt-cho-anh{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .mtt-cho-anh .th{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line);display:grid;place-items:center;background:var(--surface2);font-size:24px}
 .mtt-cho-anh .th img{width:100%;height:100%;object-fit:cover}
+.mtt-cho-anh .th.mtt-tr{width:84px;height:112px;padding:0;cursor:pointer;color:var(--txt);transition:transform .15s,box-shadow .15s}
+.mtt-cho-anh .th.mtt-tr:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.mtt-tr img{object-position:top}
+.mtt-tr-n{position:absolute;left:0;right:0;bottom:0;padding:10px 4px 3px;font-size:11.5px;font-weight:700;line-height:1.3;color:#fff;background:linear-gradient(transparent,rgba(20,6,40,.85) 40%);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtt-tr-d{position:absolute;top:4px;left:4px;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:800;line-height:1.5;max-width:calc(100% - 8px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#15803D;color:#fff}
+.mtt-tr-d.pn{background:#C2410C}
+.mtt-tr-x{position:absolute;top:3px;right:3px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font-size:12px;line-height:24px;padding:0;z-index:1}
+.mtt-kep{margin-top:10px;padding:10px 12px;border-radius:12px;border:1.5px dashed #0EA5A4;background:linear-gradient(100deg,rgba(14,165,164,.09),rgba(124,58,237,.06))}
+.mtt-kep.thieu{border-color:#D97706;background:rgba(217,119,6,.08)}
+.mtt-kep-t{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:800;font-size:13px}
+.mtt-kep-nut{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mtt-kep-o{position:relative;display:inline-block;animation:mttLen .25s both}
+.mtt-seg.can{border-color:#D97706;animation:mttCan 1.5s ease-in-out infinite}
+@keyframes mttCan{50%{box-shadow:0 0 0 5px rgba(217,119,6,.22)}}
+.mtt-goi-ncc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-weight:600;font-size:12px}
+.mtt-luoi-tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,44%),1fr));gap:12px;margin:8px 0 14px}
+.mtt-o{position:relative;min-width:0}
+.mtt-o>button.chon{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;border:3px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);transition:transform .15s,border-color .15s,box-shadow .15s}
+.mtt-o>button.chon:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.mtt-o>button.chon:focus-visible{box-shadow:0 0 0 4px var(--sel)}
+.mtt-o>button.chon.on{border-color:#15803D;box-shadow:0 0 0 4px rgba(21,128,61,.2)}
+.mtt-o .khung{display:grid;place-items:center;aspect-ratio:3/4;font-size:40px;background:var(--surface2);overflow:hidden}
+.mtt-o .khung img{width:100%;height:100%;object-fit:cover;object-position:top}
+.mtt-o .ten{display:block;padding:6px 8px;font-size:12.5px;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtt-o .o-dau{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:#15803D;animation:mttVao .25s both;pointer-events:none}
+@keyframes mttVao{from{transform:scale(0)}70%{transform:scale(1.2)}}
+.mtt-o .o-xem{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(20,6,40,.7);color:#fff;font-size:16px;cursor:pointer}
+.mtt-tien{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:210;width:min(340px,88vw);padding:12px 16px;border-radius:16px;color:#fff;font-weight:700;font-size:13.5px;background:linear-gradient(115deg,#4B1272,#0E7C7B);box-shadow:var(--shadow)}
+.mtt-tien i{display:block;height:6px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
+.mtt-tien i::before{content:"";display:block;height:100%;width:var(--pt,8%);border-radius:9px;background:#FFD21A;transition:width .25s}
+@media (prefers-reduced-motion: reduce){.mtt-seg.can,.mtt-kep-o,.mtt-o .o-dau{animation:none}}
 .mtt-pdf{position:fixed;inset:0;z-index:190;background:rgba(10,4,20,.94);display:flex;flex-direction:column}
 .mtt-pdf iframe{flex:1;border:0;background:#fff}
 .mtt-pdf div{display:flex;gap:8px;justify-content:flex-end;padding:8px}
@@ -419,6 +454,7 @@
     if (!LOP.length) document.body.style.overflow = '';
     if (d.dataset.ten === 'sua') { SUA = null; window.TT_ANH = []; }
     if (d.dataset.ten === 'ct') CT = null;
+    if (d.dataset.ten === 'kep') KEP = null;
     return true;
   }
   const lopTen = ten => LOP.find(d => d.dataset.ten === ten);
@@ -430,6 +466,7 @@
       CT = j.data;
       const cu = lopTen('ct');
       if (cu) cu.querySelector('.mtt-tam').innerHTML = htmlChiTiet(CT); else moLop(htmlChiTiet(CT), 'ct');
+      napNho();
     } catch (e) { baoLoi(e); }
   }
   const nccNhan = n => n.ten + (n.maKeToan ? ' · ' + n.maKeToan : '');
@@ -456,12 +493,17 @@
           ${moNut ? `${x.luong === 'kho' ? `<input data-spn="${x.id}" value="${esc(x.soPhieuNhap)}" placeholder="Số phiếu nhập MIS (cách nhau dấu phẩy)" title="Nhiều phiếu nhập: cách nhau bằng dấu phẩy" style="max-width:240px;min-height:34px;border-radius:9px;border:1.5px solid var(--line);padding:4px 8px;background:var(--surface);color:var(--txt)">` : ''}
             <button type="button" class="btn btn-ok btn-sm" data-act="kiemDat" data-id="${x.id}">☑️ Đạt</button>
             <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="kiemSai" data-id="${x.id}">❌ Sai / thiếu</button>` : ''}
-        </div></div>`;
+          ${d.doiLuongDuoc ? `<button type="button" class="btn btn-ghost btn-sm" data-act="doiLuong" data-id="${x.id}">🔀 Chuyển sang ${x.luong === 'kho' ? 'Dịch vụ' : 'Hàng nhập kho'}</button>` : ''}
+        </div>${kepHtmlCT(d, x)}</div>`;
     }).join('');
     const nhan = d.loai === 'hoan_tien'
       ? `<div><small>Người nhận</small>${esc(d.nhanTen || '—')}</div><div><small>Ngân hàng</small>${esc(d.nhanNganHang || '—')}</div><div><small>Số tài khoản</small>${esc(d.nhanStk || '—')}${nutQR(d.nhanNganHang, d.nhanStk, d.nhanTen)}</div>`
       : (d.ncc || []).map(n => `<div><small>🏪 ${esc(n.ten)}</small>${esc(n.nganHang || '—')} · ${esc(n.soTk || '—')}${nutQR(n.nganHang, n.soTk, n.chuTk || n.ten)}${n.maKeToan ? ' · MIS ' + esc(n.maKeToan) : ''}</div>`).join('');
-    const file = (d.chungTu || []).map(f => `<span style="display:inline-flex;gap:2px"><button type="button" class="f ${f.an ? 'an' : ''}" data-act="xemFile" data-id="${f.id}" title="${esc(f.ten)}">${f.mime === 'application/pdf' ? '📄' : '🖼'} <span>${esc(DM.loaiFile[f.loai] || '')} · ${esc(f.ten)}</span></button>${!f.an && f.taiBoi === DM.toi && (d.coTheSua || d.toiLam) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="anFile" data-id="${f.id}" aria-label="Ẩn file" title="Ẩn file">✕</button>` : ''}</span>`).join('') || '<span class="mtt-nho">Chưa có file.</span>';
+    const trangCua = id => (d.chungTu || []).filter(f => f.gocId === id && !f.an).length;
+    const chuaKep = (d.chungTu || []).filter(f => f.gocId && !f.an && !(f.kep || []).length).map(mucCT);
+    const nutTach = f => { const n = trangCua(f.id); return f.mime === 'application/pdf' && !f.an && ['chung_tu', 'khac'].includes(f.loai) && (d.kepDuoc || d.kepPnDuoc) && (!n || n < (f.soTrang || 0))
+      ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tachCT" data-id="${f.id}">✂️ ${n ? 'Tách tiếp' : 'Tách trang'}</button>` : ''; };
+    const file = (d.chungTu || []).filter(f => !f.gocId).map(f => `<span style="display:inline-flex;gap:2px"><button type="button" class="f ${f.an ? 'an' : ''}" data-act="xemFile" data-id="${f.id}" title="${esc(f.ten)}">${f.mime === 'application/pdf' ? '📄' : '🖼'} <span>${esc(DM.loaiFile[f.loai] || '')} · ${esc(f.ten)}</span>${trangCua(f.id) ? '<b>' + trangCua(f.id) + ' trang</b>' : ''}</button>${nutTach(f)}${!f.an && f.taiBoi === DM.toi && (d.coTheSua || d.toiLam) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="anFile" data-id="${f.id}" aria-label="Ẩn file" title="Ẩn file">✕</button>` : ''}</span>`).join('') || '<span class="mtt-nho">Chưa có file.</span>';
     const trung = d.trung && (d.trung.hoaDon.length || d.trung.file.length)
       ? `<div class="mtt-canh">⚠️ <b>Có thể trùng:</b> ${d.trung.hoaDon.map(t => 'số HĐ ' + esc(t.soHoaDon) + ' đã có ở <a href="#" data-mo2="' + esc(t.ma) + '">' + esc(t.ma) + '</a>').join('; ')}${d.trung.hoaDon.length && d.trung.file.length ? '; ' : ''}${d.trung.file.length ? 'file chứng từ giống phiếu ' + d.trung.file.map(x => '<a href="#" data-mo2="' + esc(x) + '">' + esc(x) + '</a>').join(', ') : ''}. Kiểm tra trước khi duyệt.</div>` : '';
     const ls = (d.lichSu || []).map(l => `<div><b>${esc(HANH_DONG[l.hanhDong] || l.hanhDong)}</b>${l.buoc ? ' · ' + esc(tenBuoc(l.buoc)) : ''} — ${esc(l.tenNguoi)} <small>${gio(l.luc)}</small>${l.ghiChu ? '<br><small>' + esc(l.ghiChu) + '</small>' : ''}</div>`).join('');
@@ -503,7 +545,7 @@
           ${d.hanBuoc ? `<div><small>Hạn bước ${esc(tenBuoc(d.buocHienTai))}</small><b style="color:${d.quaHan ? 'var(--bad)' : 'inherit'}">${d.quaHan ? '⏰ ' : '⏳ '}${esc(mocTxt(d.hanBuoc))}</b></div>` : ''}
           ${nhan}</div></div>
         <div class="mtt-box"><h5>🧾 Các dòng chi phí <span class="mtt-nho">(${(d.dong || []).length})</span></h5>${dong || '<span class="mtt-nho">Chưa có dòng.</span>'}</div>
-        <div class="mtt-box"><h5>📎 Chứng từ ${themFile}</h5><div class="mtt-file">${file}</div><div class="mtt-cho-anh" id="mttCamBox"></div><div id="mttCamLuu"></div></div>
+        <div class="mtt-box"><h5>📎 Chứng từ ${themFile}</h5><div class="mtt-file">${file}</div>${chuaKep.length ? `<div class="mtt-nho" style="margin-top:10px">Chứng từ chung, chưa kẹp vào dòng nào: <b>${chuaKep.length} trang</b></div><div class="mtt-cho-anh">${chuaKep.map(m => anhTrang(m, '', 'chung')).join('')}</div>` : ''}<div class="mtt-cho-anh" id="mttCamBox"></div><div id="mttCamLuu"></div></div>
         ${chi}
         <div class="mtt-box"><h5>🕘 Lịch sử</h5><div class="mtt-ls">${ls}</div></div>
         ${d.coTheSua && DM.dotHienTai ? `<div class="mtt-dot-goi">📅 Gửi bây giờ → <b>đợt chi ${dotTxt(DM.dotHienTai.dot, true)}</b> (hạn nộp ${esc(mocTxt(DM.dotHienTai.hanNop))}). Nộp sau hạn sẽ sang đợt tuần sau.</div>` : ''}
@@ -551,15 +593,246 @@
       const j = await goi('tt_ct_tai', { id });
       const url = 'data:' + j.mime + ';base64,' + j.data;
       if (/^image\//.test(j.mime) && typeof window.openXemAnh === 'function') return window.openXemAnh([url], 0);
-      const b = new Blob([Uint8Array.from(atob(j.data), c => c.charCodeAt(0))], { type: j.mime });
-      const bu = URL.createObjectURL(b);
-      const d = document.createElement('div'); d.className = 'mtt-pdf';
-      d.innerHTML = `<div><a class="btn btn-ghost btn-sm" href="${bu}" download="${esc(j.ten)}">⬇️ Tải về</a><button type="button" class="btn btn-y btn-sm">✕ Đóng</button></div><iframe src="${bu}" title="${esc(j.ten)}"></iframe>`;
-      const dong = () => { d.remove(); URL.revokeObjectURL(bu); LOP = LOP.filter(x => x !== d); };
-      d.querySelector('button').onclick = () => { dong(); C.dongModalCoBack(); };
-      d.dataset.ten = 'pdf'; d._dong = dong;
-      document.body.appendChild(d); LOP.push(d); C.moModalCoBack();
+      xemPdf(url, j.ten);
     } catch (e) { baoLoi(e); }
+  }
+  function xemPdf(url, ten) {
+    const b = new Blob([Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0))], { type: (/^data:([^;]+)/.exec(url) || [])[1] });
+    const bu = URL.createObjectURL(b);
+    const d = document.createElement('div'); d.className = 'mtt-pdf';
+    d.innerHTML = `<div><a class="btn btn-ghost btn-sm" href="${bu}" download="${esc(ten)}">⬇️ Tải về</a><button type="button" class="btn btn-y btn-sm">✕ Đóng</button></div><iframe src="${bu}" title="${esc(ten)}"></iframe>`;
+    const dong = () => { d.remove(); URL.revokeObjectURL(bu); LOP = LOP.filter(x => x !== d); };
+    d.querySelector('button').onclick = () => { dong(); C.dongModalCoBack(); };
+    d.dataset.ten = 'pdf'; d._dong = dong;
+    document.body.appendChild(d); LOP.push(d); C.moModalCoBack();
+  }
+
+  /* ───────── tách PDF thành trang, kẹp chứng từ theo dòng (23/12/2026) ─────────
+     Quản lý chi nhánh scan chung cả xấp phiếu vào 1 PDF. App vẽ từng trang ra ảnh ngay trên máy người dùng (pdf.js),
+     giữ nguyên PDF gốc, rồi mỗi dòng chi phí chọn đúng những trang của nó. Một "mục" = một file hoặc một trang:
+     { k, id (0 = chưa tải lên), ten, mime, data, nho, goc (k của PDF gốc), trang, soTrang, coNho, loai } */
+  let KEP = null, PDF_TAI = null, SO_MUC = 0;
+  const NHO = new Map(), ANH_LON = new Map(), TRANG_TOI_DA = 60;
+  const laPdf = m => m.mime === 'application/pdf';
+  const mucCT = f => ({ k: 's' + f.id, id: f.id, ten: f.ten, mime: f.mime, goc: f.gocId ? 's' + f.gocId : '', trang: f.trang || 0, soTrang: f.soTrang || 0, coNho: f.coNho, loai: f.loai, kep: f.kep || [] });
+  const tenMuc = m => m.trang ? 'Trang ' + m.trang : m.ten;
+  /** Mục chọn được để kẹp: từng trang, từng ảnh; PDF đã tách thì chọn theo trang, chưa tách thì kẹp nguyên file. */
+  const mucChon = ds => { const coTrang = new Set(ds.map(m => m.goc).filter(Boolean)); return ds.filter(m => !coTrang.has(m.k)); };
+  const mucThu = m => m.nho || NHO.get(m.id) ? `<img src="${m.nho || NHO.get(m.id)}" alt="${esc(tenMuc(m))}">` : m.coNho ? `<img data-nho="${m.id}" alt="${esc(tenMuc(m))}">` : laPdf(m) ? '📄' : '🖼';
+  const anhTrang = (m, nhan, nhom, pn) => `<button type="button" class="th mtt-tr" data-act="xemMuc" data-k="${m.k}" data-nhom="${esc(nhom)}" title="Bấm để xem lớn">${mucThu(m)}${nhan ? `<span class="mtt-tr-d ${pn ? 'pn' : ''}">${esc(nhan)}</span>` : ''}<span class="mtt-tr-n">${esc(tenMuc(m))}</span></button>`;
+  function tienTrinh(txt, phan) {
+    let d = $('mttTien');
+    if (!txt) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.id = 'mttTien'; d.className = 'mtt-tien'; d.setAttribute('role', 'status'); d.innerHTML = '<span></span><i></i>'; document.body.appendChild(d); }
+    d.firstChild.textContent = txt; d.style.setProperty('--pt', Math.max(6, Math.round((phan || 0) * 100)) + '%');
+  }
+  const napPdf = () => window.pdfjsLib ? Promise.resolve() : (PDF_TAI = PDF_TAI || new Promise((ok, loi) => {
+    const sc = document.createElement('script'); sc.src = 'mod/pdf/pdf.min.js';
+    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'mod/pdf/pdf.worker.min.js'; ok(); };
+    sc.onerror = () => { PDF_TAI = null; sc.remove(); loi(new Error('MAT_MANG')); }; document.head.appendChild(sc);
+  }));
+  const thuNho = (nguon, w, h) => { const c = document.createElement('canvas'), tl = Math.min(1, 240 / w); c.width = Math.round(w * tl); c.height = Math.min(480, Math.round(h * tl)); c.getContext('2d').drawImage(nguon, 0, 0, w, c.height / tl, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); };
+  const nhoCuaAnh = data => new Promise(ok => { const i = new Image(); i.onload = () => { try { ok(thuNho(i, i.naturalWidth, i.naturalHeight)); } catch (e) { ok(''); } }; i.onerror = () => ok(''); i.src = data; });
+  /** Vẽ từng trang PDF ra ảnh ~1,8 triệu điểm (A4 ≈ 1130×1600). Bill siêu thị dài thì giữ đủ bề ngang để còn đọc được chữ. */
+  async function tachPdf(data, ten) {
+    await napPdf();
+    const viec = window.pdfjsLib.getDocument({ data: Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0)), isEvalSupported: false });
+    const doc = await viec.promise, out = [];
+    try {
+      if (doc.numPages > TRANG_TOI_DA) return { soTrang: doc.numPages, trang: [] };
+      const cv = document.createElement('canvas'), ve = cv.getContext('2d', { alpha: false });
+      for (let i = 1; i <= doc.numPages; i++) {
+        tienTrinh('✂️ Đang tách ' + ten + ': trang ' + i + '/' + doc.numPages, i / doc.numPages);
+        const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 });
+        const v = pg.getViewport({ scale: Math.min(Math.sqrt(1.8e6 / (v0.width * v0.height)), 4000 / Math.max(v0.width, v0.height)) });
+        cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+        await pg.render({ canvasContext: ve, viewport: v, background: '#fff' }).promise;
+        out.push({ trang: i, data: cv.toDataURL('image/jpeg', 0.8), nho: thuNho(cv, cv.width, cv.height) });
+        pg.cleanup();
+      }
+      cv.width = cv.height = 1;
+      return { soTrang: doc.numPages, trang: out };
+    } finally { tienTrinh(''); viec.destroy(); }
+  }
+  const mucTrang = (g, kq) => kq.trang.map(t => ({ k: 'm' + (++SO_MUC), id: 0, ten: g.ten.replace(/\.pdf$/i, '') + ' · trang ' + t.trang, mime: 'image/jpeg', data: t.data, nho: t.nho, goc: g.k, trang: t.trang, soTrang: 0, loai: 'chung_tu' }));
+  /** File người dùng chọn / chụp → danh sách mục; PDF thì kèm luôn các trang. */
+  async function taoMuc(ds, tach = true) {
+    const out = [];
+    for (const f of ds) {
+      const m = { k: 'm' + (++SO_MUC), id: 0, ten: f.ten, mime: (/^data:([^;]+)/.exec(f.data) || [])[1] || '', data: f.data, nho: '', goc: '', trang: 0, soTrang: 0, loai: 'chung_tu' };
+      out.push(m);
+      if (!laPdf(m)) { m.nho = await nhoCuaAnh(m.data); continue; }
+      if (!tach) continue;
+      try {
+        const kq = await tachPdf(m.data, m.ten); m.soTrang = kq.soTrang;
+        if (kq.trang.length) out.push(...mucTrang(m, kq)); else C.toast('PDF ' + kq.soTrang + ' trang, dài quá ' + TRANG_TOI_DA + ' trang nên giữ nguyên file, không tách.', 'bad');
+      } catch (e) { C.toast('Không tách được "' + m.ten + '" (file khoá hoặc mạng yếu). Vẫn dùng được nguyên file.', 'bad'); }
+    }
+    return out;
+  }
+  /** Tải các mục chưa có trên máy chủ. File gốc trước, rồi tới trang (3 luồng). Trả số mục còn lỗi. */
+  async function taiLenMuc(ma, ds, them = {}) {
+    const cho = ds.filter(m => !m.id), tong = cho.length; let xong = 0, loi = 0, loiCuoi = null;
+    const mot = async m => {
+      const goc = m.goc && ds.find(x => x.k === m.goc);
+      if (m.goc && !(goc && goc.id)) { loi++; return; }
+      try {
+        const j = await goi('tt_ct_them', Object.assign({ ma, loai: m.loai || 'chung_tu', ten: m.ten, data: m.data, nho: m.nho || undefined },
+          m.goc ? { gocId: goc.id, trang: m.trang, soTrang: goc.soTrang } : { soTrang: m.soTrang || undefined }, m.goc ? {} : them));
+        m.id = j.id; m.coNho = !!m.nho; if (m.nho) NHO.set(m.id, m.nho);
+        if (!m.goc && j.trung && j.trung.length) C.toast('⚠️ File "' + m.ten + '" giống chứng từ ở phiếu ' + j.trung.join(', '), 'bad');
+      } catch (e) { loi++; loiCuoi = e; }
+      tienTrinh('⬆️ Đang tải chứng từ ' + (++xong) + '/' + tong, xong / tong);
+    };
+    try {
+      if (tong) tienTrinh('⬆️ Đang tải chứng từ 0/' + tong, 0);
+      for (const m of cho.filter(x => !x.goc)) await mot(m);
+      const tr = cho.filter(x => x.goc);
+      await Promise.all([0, 1, 2].map(async () => { while (tr.length) await mot(tr.shift()); }));
+    } finally { tienTrinh(''); }
+    if (loiCuoi) baoLoi(loiCuoi);
+    return loi;
+  }
+  /** Điền ảnh nhỏ vào các ô đang hiện (mỗi ảnh chỉ tải một lần). */
+  async function napNho() {
+    const ma = CT ? CT.ma : SUA && SUA.ma, cho = [...document.querySelectorAll('.mtt-lop img[data-nho]')];
+    if (!ma || !cho.length) return;
+    const dien = () => document.querySelectorAll('.mtt-lop img[data-nho]').forEach(i => { const v = NHO.get(+i.dataset.nho); if (v) { i.src = v; i.removeAttribute('data-nho'); } });
+    const ids = [...new Set(cho.map(i => +i.dataset.nho))].filter(id => !NHO.has(id));
+    try { for (let i = 0; i < ids.length; i += 40) { const j = await goi('tt_ct_nho', { ma, ids: ids.slice(i, i + 40) }); for (const id in j.anh) NHO.set(+id, 'data:image/jpeg;base64,' + j.anh[id]); dien(); } } catch (e) {}   // thiếu ảnh nhỏ vẫn bấm xem được ảnh lớn
+    dien();
+  }
+  async function anhLon(m) {
+    if (m.data) return m.data;
+    if (!ANH_LON.has(m.id)) { const j = await goi('tt_ct_tai', { id: m.id }); if (ANH_LON.size > 30) ANH_LON.delete(ANH_LON.keys().next().value); ANH_LON.set(m.id, 'data:' + j.mime + ';base64,' + j.data); }
+    return ANH_LON.get(m.id);
+  }
+  /** Xem lớn một trang; vuốt qua lại trong cùng nhóm (các trang của một dòng, hoặc các trang chung). */
+  async function xemMuc(k, ds) {
+    const m = ds.find(x => x.k === k); if (!m) return;
+    if (laPdf(m)) return m.data ? xemPdf(m.data, m.ten) : xemFile(m.id);
+    const nhom = ds.filter(x => !laPdf(x)), url = nhom.map(x => x.nho || NHO.get(x.id) || ''), vt = nhom.indexOf(m);
+    try { url[vt] = await anhLon(m); } catch (e) { return baoLoi(e); }
+    window.openXemAnh(url, vt);
+    for (let i = 0; i < nhom.length; i++) if (i !== vt) try { url[i] = await anhLon(nhom[i]); } catch (e) {}
+  }
+
+  /* Dòng nào kẹp trang nào — màn lập / sửa phiếu */
+  const mucSua = k => SUA.files.find(m => m.k === k);
+  const dongCo = k => SUA.dong.map((x, i) => (x.kep || []).includes(k) ? i + 1 : 0).filter(Boolean);
+  function kepHtmlSua(x, i) {
+    const ds = (x.kep || []).map(mucSua).filter(Boolean), thieu = !ds.length && x.loaiChungTu !== 'khong';
+    return `<div class="mtt-kep ${thieu ? 'thieu' : ''}"><div class="mtt-kep-t">📎 Chứng từ của dòng này ${ds.length ? `<span class="mtt-pill" style="--mau:#15803D">${ds.length}</span>` : thieu ? '<span class="mtt-nho">chưa kẹp</span>' : ''}</div>
+      ${ds.length ? `<div class="mtt-cho-anh">${ds.map(m => `<span class="mtt-kep-o">${anhTrang(m, '', 'd' + i)}<button type="button" class="mtt-tr-x" data-act="boKep" data-k="${m.k}" aria-label="Gỡ khỏi dòng">✕</button></span>`).join('')}</div>` : ''}
+      <div class="mtt-kep-nut">${mucChon(SUA.files).length ? '<button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="kepMo">📄 Chọn trang</button>' : ''}<button type="button" class="btn btn-ghost btn-sm" data-act="kepChup">📷 Chụp</button><button type="button" class="btn btn-ghost btn-sm" data-act="kepAnh">🖼 Lấy từ máy</button></div>
+      <div class="mtt-cho-anh" id="mttKepCam${i}"></div><div id="mttKepLuu${i}"></div></div>`;
+  }
+  function fileHtmlSua() {
+    const goc = SUA.files.filter(m => !m.goc), chon = mucChon(SUA.files), chung = chon.filter(m => !dongCo(m.k).length).length;
+    const pdf = goc.filter(laPdf);
+    return `${pdf.length ? `<div class="mtt-file" style="margin-bottom:4px">${pdf.map(m => { const n = SUA.files.filter(x => x.goc === m.k).length; return `<span style="display:inline-flex;gap:2px"><button type="button" class="f" data-act="xemMuc" data-k="${m.k}" data-nhom="tat">📄 <span>${esc(m.ten)}</span>${n ? '<b>' + n + ' trang</b>' : ''}</button>${!n || n < m.soTrang ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tachSua" data-k="${m.k}">✂️ Tách trang</button>` : ''}${m.id ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-act="boPend" data-k="${m.k}" aria-label="Bỏ file">✕</button>`}</span>`; }).join('')}</div>` : ''}
+      <div class="mtt-cho-anh">${chon.filter(m => !laPdf(m)).map(m => { const d = dongCo(m.k); return `<span class="mtt-kep-o">${anhTrang(m, d.length ? 'Dòng ' + d.join(', ') : '', 'tat')}${m.id || m.goc ? '' : `<button type="button" class="mtt-tr-x" data-act="boPend" data-k="${m.k}" aria-label="Bỏ ảnh">✕</button>`}</span>`; }).join('') || (pdf.length ? '' : '<span class="mtt-nho">Chọn file PDF scan chung cả xấp phiếu, app tự tách thành từng trang. Sau đó ở mỗi dòng bên dưới bấm "Chọn trang" để kẹp đúng phiếu. Mỗi file ≤ 5 MB.</span>')}</div>
+      ${chon.length ? `<div class="mtt-nho" style="margin-top:8px">${chung ? '📂 Còn <b>' + chung + '</b> trang / ảnh chưa kẹp vào dòng nào, sẽ để ở phần chứng từ chung.' : '✅ Mọi trang đã kẹp vào dòng.'}</div>` : ''}`;
+  }
+  /** Bỏ một file chưa tải lên (và các trang tách từ nó). */
+  function boMuc(k) {
+    const bo = new Set(SUA.files.filter(m => m.k === k || m.goc === k).map(m => m.k));
+    SUA.files = SUA.files.filter(m => !bo.has(m.k)); SUA.dong.forEach(x => { x.kep = (x.kep || []).filter(y => !bo.has(y)); });
+  }
+  /** Thêm file vào phiếu đang lập; có dòng thì kẹp luôn. PDF nhiều trang: mở bảng chọn trang cho dòng đó. */
+  async function themVaoSua(ds, i) {
+    const s = SUA, moi = await taoMuc(ds);
+    if (SUA !== s) return;
+    s.files.push(...moi);
+    if (i == null) return veLaiSua();
+    const x = s.dong[i], chon = mucChon(moi), nhieu = chon.some(m => m.goc) && chon.length > 1;
+    if (!nhieu) x.kep = [...new Set([...(x.kep || []), ...chon.map(m => m.k)])];
+    veLaiSua();
+    if (nhieu) moKepSua(i);
+  }
+  /** PDF đã có sẵn trong phiếu (tải lên trước khi có chức năng tách). */
+  async function tachMuc(m, ds) {
+    const data = await anhLon(m), kq = await tachPdf(data, m.ten);
+    if (!kq.trang.length) { C.toast('PDF dài quá ' + TRANG_TOI_DA + ' trang nên không tách.', 'bad'); return []; }
+    m.soTrang = kq.soTrang;
+    const co = new Set(ds.filter(x => x.goc === m.k).map(x => x.trang));
+    return mucTrang(m, kq).filter(x => !co.has(x.trang));
+  }
+
+  /* Bảng chọn trang (dùng chung cho màn lập phiếu và màn chi tiết) */
+  function moKep(cau) { KEP = cau; moLop('', 'kep'); veKep(); }
+  function veKep() {
+    const l = lopTen('kep'); if (!l || !KEP) return;
+    const ds = KEP.ds(), chon = mucChon(ds), tam = l.querySelector('.mtt-tam'), y = tam.scrollTop;
+    const o = m => { const on = KEP.chon.has(m.k), noi = KEP.dongKhac(m); return `<div class="mtt-o"><button type="button" class="chon ${on ? 'on' : ''}" data-act="kepTick" data-k="${m.k}" aria-pressed="${on}"><span class="khung">${mucThu(m)}</span><span class="ten">${esc(tenMuc(m))}${noi ? ` <span class="mtt-nho">· ${esc(noi)}</span>` : ''}</span></button>${on ? '<span class="o-dau">✓</span>' : ''}<button type="button" class="o-xem" data-act="xemMuc" data-k="${m.k}" data-nhom="kep" aria-label="Xem lớn ${esc(tenMuc(m))}">🔍</button></div>`; };
+    const nhom = [...new Set(chon.map(m => m.goc))].filter(Boolean).map(g => { const m = ds.find(x => x.k === g); return `<div class="mtt-kep-t">📄 ${esc(m ? m.ten : 'PDF')}</div><div class="mtt-luoi-tr">${chon.filter(x => x.goc === g).map(o).join('')}</div>`; }).join('');
+    const le = chon.filter(m => !m.goc);
+    tam.innerHTML = `<div class="mtt-dau"><h4>${KEP.pn ? '📦 Chọn phiếu nhập kho' : '📎 Kẹp chứng từ'} · Dòng ${KEP.stt}</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
+      <div class="mtt-than"><div class="mtt-nho" style="margin-bottom:10px"><b>${esc(KEP.noiDung || 'Dòng chưa có nội dung')}</b><br>Bấm vào trang để chọn hoặc bỏ chọn, chọn được nhiều trang. Bấm 🔍 để xem rõ.</div>
+      ${nhom}${le.length ? `${nhom ? '<div class="mtt-kep-t">🖼 Ảnh và file lẻ</div>' : ''}<div class="mtt-luoi-tr">${le.map(o).join('')}</div>` : ''}
+      ${chon.length ? '' : '<div class="mtt-trong"><div class="big">🗂</div>Phiếu chưa có trang nào. Chụp ảnh hoặc lấy file từ máy.</div>'}
+      <div class="mtt-kep-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="kepThemChup">📷 Chụp thêm</button><button type="button" class="btn btn-ghost btn-sm" data-act="kepThemTep">🖼 Lấy từ máy</button></div>
+      <div class="mtt-cho-anh" id="mttKepCamX"></div><div id="mttKepLuuX"></div>
+      <div class="mtt-hanh"><button type="button" class="btn btn-ghost" data-act="dong">Thôi</button><button type="button" class="btn btn-ok" data-act="kepXong">✅ Kẹp ${KEP.chon.size} trang vào dòng ${KEP.stt}</button></div></div>`;
+    tam.scrollTop = y; napNho();
+  }
+  function moKepSua(i) {
+    const x = SUA.dong[i];
+    moKep({ stt: i + 1, noiDung: x.noiDung, ds: () => SUA.files, chon: new Set(x.kep || []),
+      dongKhac: m => { const d = dongCo(m.k).filter(n => n !== i + 1); return d.length ? 'Dòng ' + d.join(', ') : ''; },
+      them: async ds => { const moi = await taoMuc(ds); SUA.files.push(...moi); return mucChon(moi); },
+      xong: async chon => { x.kep = [...chon]; veLaiSua(); } });
+  }
+  /** Màn chi tiết: người lập, người đang ở bước của mình; pn = kế toán kho chọn trang làm phiếu nhập. */
+  function moKepCT(dongId, pn) {
+    const d = CT, x = d.dong.find(y => y.id === dongId), lk = pn ? 'phieu_nhap' : '';
+    const ds = d.chungTu.filter(f => !f.an && f.loai !== 'unc' && (pn || f.loai !== 'phieu_nhap')).map(mucCT);
+    const cu = new Set(ds.filter(m => m.kep.some(k => k.dongId === dongId && k.loai === lk)).map(m => m.k)), stt = id => (d.dong.find(y => y.id === id) || {}).stt;
+    moKep({ stt: x.stt, noiDung: x.noiDung, pn, ds: () => ds, chon: new Set(cu),
+      dongKhac: m => { const n = [...new Set((m.kep || []).filter(k => k.dongId !== dongId).map(k => stt(k.dongId)))].filter(Boolean); return n.length ? 'Dòng ' + n.join(', ') : ''; },
+      them: async tep => {
+        const moi = await taoMuc(tep, !pn);   // phiếu nhập xuất từ MIS: giữ nguyên file
+        moi.forEach(m => { m.loai = pn ? 'phieu_nhap' : d.coTheSua || m.goc ? 'chung_tu' : 'khac'; m.kep = []; });
+        await taiLenMuc(d.ma, moi, pn ? { dongIds: [dongId] } : {});
+        const ok = moi.filter(m => m.id); ds.push(...ok);
+        if (pn) ok.forEach(m => cu.add(m.k));   // đã kẹp ngay lúc tải lên
+        return mucChon(ok);
+      },
+      xong: async chon => {
+        const id = k => ds.find(m => m.k === k).id, them = [...chon].filter(k => !cu.has(k)).map(id), bo = [...cu].filter(k => !chon.has(k)).map(id);
+        if (them.length || bo.length) await goi('tt_ct_kep', { ma: d.ma, dongId, loai: lk, them, bo });
+        await sauThaoTac(pn ? 'Đã chọn phiếu nhập cho dòng ' + x.stt + '.' : 'Đã kẹp chứng từ dòng ' + x.stt + '.');
+      } });
+  }
+  async function kepThem(tep) {
+    const cau = KEP, moi = await cau.them(tep);
+    if (KEP !== cau) return;
+    if (moi.length === 1 || !moi.some(m => m.goc)) moi.forEach(m => cau.chon.add(m.k));   // ảnh lẻ thì chọn luôn; PDF nhiều trang để người dùng chọn
+    veKep();
+  }
+  function kepHtmlCT(d, x) {
+    const ds = d.chungTu || [], cua = lk => ds.filter(f => !f.an && (f.kep || []).some(k => k.dongId === x.id && k.loai === lk)).map(mucCT);
+    const pn = cua('phieu_nhap'), ct = cua('').filter(m => !pn.some(p => p.id === m.id)), co = pn.length + ct.length;
+    if (!co && !d.kepDuoc && !(d.kepPnDuoc && x.luong === 'kho') && x.loaiChungTu === 'khong') return '';
+    return `<div class="mtt-kep ${co || x.loaiChungTu === 'khong' ? '' : 'thieu'}"><div class="mtt-kep-t">📎 Chứng từ của dòng ${co ? `<span class="mtt-pill" style="--mau:#15803D">${co}</span>` : '<span class="mtt-nho">chưa kẹp riêng, xem ở phần Chứng từ bên dưới</span>'}</div>
+      ${co ? `<div class="mtt-cho-anh">${ct.map(m => anhTrang(m, '', 'd' + x.id)).join('')}${pn.map(m => anhTrang(m, 'Nhập kho', 'd' + x.id, true)).join('')}</div>` : ''}
+      ${d.kepDuoc || (d.kepPnDuoc && x.luong === 'kho') ? `<div class="mtt-kep-nut">${d.kepDuoc ? `<button type="button" class="btn btn-ghost btn-sm" data-act="kepCT" data-id="${x.id}">📄 Kẹp chứng từ</button>` : ''}${d.kepPnDuoc && x.luong === 'kho' ? `<button type="button" class="btn btn-sm" style="background:#C2410C;color:#fff" data-act="kepPN" data-id="${x.id}">📦 Chọn phiếu nhập</button>` : ''}</div>` : ''}</div>`;
+  }
+  /** Danh sách trang để vuốt qua lại khi xem lớn. */
+  function nhomXem(nhom) {
+    if (nhom === 'kep') return KEP ? KEP.ds() : [];
+    if (SUA && lopTen('sua')) return nhom === 'tat' ? SUA.files : (SUA.dong[+nhom.slice(1)].kep || []).map(mucSua).filter(Boolean);
+    if (!CT) return [];
+    const ds = CT.chungTu.filter(f => !f.an);
+    return (nhom === 'chung' ? ds.filter(f => f.gocId && !(f.kep || []).length) : ds.filter(f => (f.kep || []).some(k => k.dongId === +nhom.slice(1)))).map(mucCT);
+  }
+
+  /* Nhà cung cấp riêng của chi nhánh: MIS ghi tên chi nhánh ở cột địa chỉ (vd KHAC-BIA-4 · HÙNG VƯƠNG) */
+  const khoaCN = v => ' ' + khoaTen(v).replace(/y/g, 'i').replace(/\bmot\b/g, '1') + ' ';
+  function nccCuaCN(cnId) {
+    const cn = cnId && cnId !== 'VP' ? khoaCN(tenCN(cnId)) : '';
+    if (!cn.trim()) return [];
+    return (DM.ncc || []).filter(n => n.hoatDong && khoaCN(n.diaChi).trim().length >= 4 && cn.includes(khoaCN(n.diaChi)));
   }
 
   /* ───────── thao tác trên phiếu ───────── */
@@ -583,7 +856,7 @@
   async function sauThaoTac(tb) { if (tb) C.toast(tb, 'ok'); if (CT) await moChiTiet(CT.ma); taiDS(true); }
 
   /* ───────── lập / sửa phiếu ───────── */
-  const dongMoi = () => ({ id: 0, noiDung: '', luong: 'dichvu', hangMucMa: '', nccMa: '', tenTrenChungTu: '', loaiChungTu: 'hddt', soHoaDon: '', ngayChungTu: '', soTien: '', soTienChungTu: '', soPhieuNhap: '', maSuCo: '', noiNhan: '' });
+  const dongMoi = () => ({ id: 0, kep: [], kepCu: [], noiDung: '', luong: '', hangMucMa: '', nccMa: '', tenTrenChungTu: '', loaiChungTu: 'hddt', soHoaDon: '', ngayChungTu: '', soTien: '', soTienChungTu: '', soPhieuNhap: '', maSuCo: '', noiNhan: '' });
   /* ── chọn ngân hàng theo danh mục mã ngân hàng ACB (chuyển khác ngân hàng cần "Mã ngân hàng" = mã chi nhánh NH) ── */
   let NH = null, NH_TAI = null;
   function napNH() {
@@ -690,15 +963,18 @@
     if (!q) return [];
     return q === 'TATCA' ? ds : ds.filter(c => (q || []).includes(c.id));
   }
+  /** Trang người lập đã kẹp cho dòng (không gồm phiếu nhập do kế toán kho chọn). */
+  const kepCuaDong = (d, id) => { const k = (d.chungTu || []).filter(f => !f.an && !['phieu_nhap', 'unc'].includes(f.loai) && (f.kep || []).some(y => y.dongId === id && !y.loai)).map(f => 's' + f.id); return { kep: k, kepCu: k.map(x => +x.slice(1)) }; };
   function moSua(d) {
     const cn = cnTao();
     SUA = d ? { ma: d.ma, loai: d.loai, boPhan: d.boPhan, chiNhanhId: d.chiNhanhId, gap: !!d.gap, lyDoGap: d.lyDoGap || '', noiDung: d.noiDung, hanThanhToan: d.hanThanhToan, nhanTen: d.nhanTen, nhanNganHang: d.nhanNganHang, nhanMaNh: d.nhanMaNh || '', nhanStk: d.nhanStk,
-      dong: d.dong.map(x => Object.assign({}, x, { soTienChungTu: x.soTienChungTu == null ? '' : x.soTienChungTu })), pend: [], chungTu: (d.chungTu || []).filter(f => !f.an) }
-      : { ma: '', loai: coQ('TAO') ? 'hoan_tien' : 'tra_ncc', boPhan: coQ('TAO') ? 'van_hanh' : 'mua_hang', chiNhanhId: cn.length === 1 ? cn[0].id : '', gap: false, lyDoGap: '', noiDung: '', hanThanhToan: '', nhanTen: '', nhanNganHang: '', nhanMaNh: '', nhanStk: '', dong: [dongMoi()], pend: [], chungTu: [] };
+      dong: d.dong.map(x => Object.assign({}, x, { soTienChungTu: x.soTienChungTu == null ? '' : x.soTienChungTu }, kepCuaDong(d, x.id))),
+      files: (d.chungTu || []).filter(f => !f.an && !['phieu_nhap', 'unc'].includes(f.loai)).map(mucCT) }
+      : { ma: '', loai: coQ('TAO') ? 'hoan_tien' : 'tra_ncc', boPhan: coQ('TAO') ? 'van_hanh' : 'mua_hang', chiNhanhId: cn.length === 1 ? cn[0].id : '', gap: false, lyDoGap: '', noiDung: '', hanThanhToan: '', nhanTen: '', nhanNganHang: '', nhanMaNh: '', nhanStk: '', dong: [dongMoi()], files: [] };
     const cu = lopTen('sua');
     if (!NH) napNH().then(() => veLaiSua());
     if (cu) cu.querySelector('.mtt-tam').innerHTML = htmlSua(); else moLop(htmlSua(), 'sua');
-    tinhTong();
+    tinhTong(); napNho();
   }
   /** Bộ phận chọn được: phiếu mua tập trung (văn phòng) không đổi qua lại với Vận hành/QC; phiếu mới tuỳ quyền. */
   function bpChon(s) {
@@ -706,28 +982,26 @@
     return [...(coQ('TAO') ? ['van_hanh', 'qc'] : []), ...(coQ('MUA') ? ['mua_hang'] : [])];
   }
   function htmlSua() {
-    const s = SUA, cn = cnTao();
+    const s = SUA, cn = cnTao(), cuaCN = nccCuaCN(s.chiNhanhId);   // nhà cung cấp riêng của chi nhánh đứng đầu danh sách
     const noiDl = '<datalist id="mttNoiNhanDl"><option value="Kho tổng"></option>' + (C.chiNhanh() || []).map(c => `<option value="${esc(c.ten)}"></option>`).join('') + '</datalist>';
-    const nccDl = noiDl + '<datalist id="mttNccDl">' + (DM.ncc || []).filter(n => n.hoatDong).map(n => `<option value="${esc(nccNhan(n))}"></option>`).join('') + '</datalist>';
+    const nccDl = noiDl + '<datalist id="mttNccDl">' + [...new Set([...cuaCN, ...(DM.ncc || []).filter(n => n.hoatDong)])].map(n => `<option value="${esc(nccNhan(n))}"></option>`).join('') + '</datalist>';
     const hmOpt = v => '<option value="">— Hạng mục (không bắt buộc) —</option>' + (DM.hangMuc || []).filter(h => h.hoatDong || h.ma === v).map(h => `<option value="${esc(h.ma)}" ${h.ma === v ? 'selected' : ''}>${esc(h.ten)}</option>`).join('');
     const ctOpt = v => Object.entries(DM.loaiChungTu).map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
     const dongHtml = s.dong.map((x, i) => `<div class="mtt-sd" data-i="${i}">
-      <div class="so"><b>Dòng ${i + 1}</b><div class="mtt-seg" style="flex:1;max-width:330px"><button type="button" data-luong="dichvu" class="${x.luong !== 'kho' ? 'on' : ''}">🔧 Dịch vụ</button><button type="button" data-luong="kho" class="${x.luong === 'kho' ? 'on' : ''}">📦 Hàng nhập kho</button></div>
+      <div class="so"><b>Dòng ${i + 1}</b><div class="mtt-seg ${x.luong ? '' : 'can'}" style="flex:1;max-width:330px"><button type="button" data-luong="dichvu" class="${x.luong === 'dichvu' ? 'on' : ''}">🔧 Dịch vụ</button><button type="button" data-luong="kho" class="${x.luong === 'kho' ? 'on' : ''}">📦 Hàng nhập kho</button></div>
         ${s.dong.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-act="xoaDong" aria-label="Xoá dòng">🗑</button>' : ''}</div>
       <div class="mtt-hai">
         <label class="mtt-truong" style="grid-column:1/-1">Nội dung *<input data-k="noiDung" value="${esc(x.noiDung)}" maxlength="300" placeholder="vd: Mua 2 bóng đèn LED phòng 5"></label>
         <label class="mtt-truong">Số tiền đề nghị *<input data-k="soTien" inputmode="numeric" value="${x.soTien === '' ? '' : (Number(x.soTien) || 0).toLocaleString('vi-VN')}" placeholder="0"></label>
         <label class="mtt-truong">Số tiền trên chứng từ<input data-k="soTienChungTu" inputmode="numeric" value="${x.soTienChungTu === '' || x.soTienChungTu == null ? '' : Number(x.soTienChungTu).toLocaleString('vi-VN')}" placeholder="nếu làm tròn"></label>
-        <label class="mtt-truong mtt-c3">Nhà cung cấp ${s.loai === 'tra_ncc' ? '*' : ''}<span style="display:flex;gap:6px"><input data-k="nccTim" list="mttNccDl" autocomplete="off" value="${esc(x.nccMa ? nccNhanMa(x.nccMa) : '')}" placeholder="Gõ tên hoặc mã MIS để tìm…" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" data-act="nccNhanh" data-i="${i}" title="Thêm nhà cung cấp mới">➕ Mới</button></span></label>
+        <label class="mtt-truong mtt-c3">Nhà cung cấp ${s.loai === 'tra_ncc' ? '*' : ''}<span style="display:flex;gap:6px"><input data-k="nccTim" list="mttNccDl" autocomplete="off" value="${esc(x.nccMa ? nccNhanMa(x.nccMa) : '')}" placeholder="Gõ tên hoặc mã MIS để tìm…" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" data-act="nccNhanh" data-i="${i}" title="Thêm nhà cung cấp mới">➕ Mới</button></span>${cuaCN.length && !x.nccMa ? `<span class="mtt-goi-ncc">Của chi nhánh: ${cuaCN.slice(0, 4).map(n => `<button type="button" class="mtt-uq-chip" data-act="nccGoi" data-ma="${esc(n.ma)}">${esc(nccNhan(n))}</button>`).join('')}</span>` : ''}</label>
         <label class="mtt-truong mtt-c3">Hạng mục<select data-k="hangMucMa">${hmOpt(x.hangMucMa)}</select></label>
         <label class="mtt-truong">Loại chứng từ<select data-k="loaiChungTu">${ctOpt(x.loaiChungTu)}</select></label>
         <label class="mtt-truong">Số hoá đơn / chứng từ<input data-k="soHoaDon" value="${esc(x.soHoaDon)}" maxlength="40"></label>
         <label class="mtt-truong">Ngày chứng từ<input data-k="ngayChungTu" type="date" value="${esc(x.ngayChungTu)}"></label>
         ${s.boPhan === 'mua_hang' ? `<label class="mtt-truong">Nơi nhận hàng<input data-k="noiNhan" list="mttNoiNhanDl" value="${esc(x.noiNhan)}" maxlength="80" placeholder="Kho tổng hoặc tên chi nhánh"></label>` : ''}
         <label class="mtt-truong">Mã sự cố bảo trì (nếu có)<input data-k="maSuCo" value="${esc(x.maSuCo)}" maxlength="20"></label>
-      </div>${x.kiem === 'tra_ve' ? `<div class="mtt-canh" style="margin:8px 0 0">❌ Kế toán ghi: ${esc(x.kiemGhiChu || 'sai / thiếu')}</div>` : ''}</div>`).join('');
-    const file = s.chungTu.map(f => `<div class="th" title="${esc(f.ten)}">${f.mime === 'application/pdf' ? '📄' : '🖼'}</div>`).join('') +
-      s.pend.map((f, i) => `<div class="th" title="${esc(f.ten)}">${/^data:image/.test(f.data) ? `<img src="${f.data}" alt="">` : '📄'}<button type="button" data-act="boPend" data-i="${i}" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:20px;height:20px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer">✕</button></div>`).join('');
+      </div>${x.luong ? '' : '<div class="mtt-nho" style="margin-top:8px;color:var(--warn)">Chọn <b>Hàng nhập kho</b> nếu hàng đã vào kho chi nhánh (bia, nước, vật tư), chọn <b>Dịch vụ</b> nếu là công sửa, phí, đồ không qua kho.</div>'}${kepHtmlSua(x, i)}${x.kiem === 'tra_ve' ? `<div class="mtt-canh" style="margin:8px 0 0">❌ Kế toán ghi: ${esc(x.kiemGhiChu || 'sai / thiếu')}</div>` : ''}</div>`).join('');
     return nccDl + nhDl() + `<div class="mtt-dau"><h4>${s.ma ? '✏️ Sửa ' + esc(s.ma) : '➕ Lập đề nghị thanh toán'}</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
       <div class="mtt-than">
         <div class="mtt-loai"><button type="button" data-loaiphieu="hoan_tien" class="${s.loai === 'hoan_tien' ? 'on' : ''}"><b>💵 Hoàn tiền cho tôi</b><small>Tôi đã trả trước, xin hoàn lại</small></button>
@@ -745,17 +1019,17 @@
           ${nhHtml('sua', s.nhanNganHang, s.nhanMaNh, true)}
           <label class="mtt-truong">Số tài khoản *<input data-f="nhanStk" value="${esc(s.nhanStk)}" maxlength="30" inputmode="numeric"></label>${nutQRForm}</div>
           <div class="mtt-nho" style="margin-top:6px">Lần sau app tự điền lại tài khoản này.</div></div>` : ''}
+        <div class="mtt-box"><h5>📎 Chứng từ của phiếu <button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="suaThemFile">📄 Chọn PDF / ảnh</button><button type="button" class="btn btn-ghost btn-sm" data-act="suaChup">📷 Chụp</button></h5>
+          ${fileHtmlSua()}
+          <div class="mtt-cho-anh" id="mttSuaCamBox"></div><div id="mttSuaCamLuu"></div></div>
         <div class="mtt-tong"><span>Tổng đề nghị</span><b id="mttTong">0đ</b></div>
         ${dongHtml}
         <button type="button" class="btn btn-ghost" data-act="themDong" style="width:100%;margin-bottom:12px">➕ Thêm dòng</button>
-        <div class="mtt-box"><h5>📎 Chứng từ (ảnh / PDF) <button type="button" class="btn btn-ghost btn-sm" data-act="suaThemFile">🖼 Chọn file</button><button type="button" class="btn btn-ghost btn-sm" data-act="suaChup">📷 Chụp</button></h5>
-          <div class="mtt-cho-anh">${file || '<span class="mtt-nho">Chụp hoá đơn, biên nhận, ảnh đơn online… Mỗi file ≤ 5 MB.</span>'}</div>
-          <div class="mtt-cho-anh" id="mttSuaCamBox"></div><div id="mttSuaCamLuu"></div></div>
         <div class="mtt-hanh"><button type="button" class="btn btn-ghost" data-act="luuNhap">💾 Lưu nháp</button><button type="button" class="btn btn-y" data-act="luuGui">📤 Lưu và gửi duyệt</button></div>
       </div>`;
   }
   function tinhTong() { if (!SUA) return; const t = SUA.dong.reduce((a, d) => a + soTien(d.soTien), 0); const el = $('mttTong'); if (el) el.textContent = tien(t); }
-  function veLaiSua() { const l = lopTen('sua'); if (!l) return; const tam = l.querySelector('.mtt-tam'), y = tam.scrollTop; tam.innerHTML = htmlSua(); tam.scrollTop = y; tinhTong(); }
+  function veLaiSua() { const l = lopTen('sua'); if (!l) return; const tam = l.querySelector('.mtt-tam'), y = tam.scrollTop; tam.innerHTML = htmlSua(); tam.scrollTop = y; tinhTong(); napNho(); }
   async function themNccNhanh(i) {
     await napNH();
     const d = moLop(nhDl() + `<div class="mtt-dau"><h4>➕ Nhà cung cấp mới</h4><button type="button" data-act="dong">✕</button></div>
@@ -780,12 +1054,21 @@
   async function luuSua(gui, nut) {
     const s = SUA;
     if (!s.chiNhanhId && !s.ma && s.boPhan !== 'mua_hang') return C.toast('Chọn chi nhánh.', 'bad');
+    const thieu = s.dong.findIndex(d => !d.luong);
+    if (thieu >= 0) { C.toast(LOI.CAN_LUONG.replace('{dong}', thieu + 1), 'bad'); const o = lopTen('sua').querySelector('.mtt-sd[data-i="' + thieu + '"]'); if (o) o.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     await lamRoi(async () => {
       let ma = s.ma;
       if (!ma) { ma = (await goi('tt_tao', { loai: s.loai, boPhan: s.boPhan, chiNhanhId: s.chiNhanhId })).ma; s.ma = ma; }
       const dong = s.dong.map(d => Object.assign({}, d, { soTien: soTien(d.soTien), soTienChungTu: d.soTienChungTu === '' || d.soTienChungTu == null ? '' : soTien(d.soTienChungTu) }));
-      await goi('tt_sua', { ma, loai: s.loai, boPhan: s.boPhan, gap: !!s.gap, lyDoGap: s.lyDoGap, noiDung: s.noiDung, hanThanhToan: s.hanThanhToan, nhanTen: s.nhanTen, nhanNganHang: s.nhanNganHang, nhanMaNh: s.nhanMaNh || '', nhanStk: s.nhanStk, dong });
-      if (s.pend.length) { const n = await taiLenFile(ma, s.pend, 'chung_tu'); s.pend = s.pend.slice(n); }
+      const luu = await goi('tt_sua', { ma, loai: s.loai, boPhan: s.boPhan, gap: !!s.gap, lyDoGap: s.lyDoGap, noiDung: s.noiDung, hanThanhToan: s.hanThanhToan, nhanTen: s.nhanTen, nhanNganHang: s.nhanNganHang, nhanMaNh: s.nhanMaNh || '', nhanStk: s.nhanStk, dong: dong.map(d => Object.assign({}, d, { kep: undefined, kepCu: undefined })) });
+      s.dong.forEach((d, i) => { d.id = luu.dongIds[i]; });   // bấm lưu lại (vd mạng rớt giữa chừng) thì cập nhật đúng dòng, không tạo dòng mới
+      const con = await taiLenMuc(ma, s.files);
+      for (const d of s.dong) {
+        const moi = (d.kep || []).map(k => (s.files.find(m => m.k === k) || {}).id).filter(Boolean), cu = d.kepCu || [];
+        const them = moi.filter(x => !cu.includes(x)), bo = cu.filter(x => !moi.includes(x));
+        if (them.length || bo.length) { await goi('tt_ct_kep', { ma, dongId: d.id, them, bo }); d.kepCu = moi; }
+      }
+      if (con) throw Object.assign(new Error('TAI_LEN_LOI'), { j: { con } });
       let tb = 'Đã lưu nháp ' + ma;
       if (gui) {
         const g = await goi('tt_gui', { ma });
@@ -1461,6 +1744,7 @@
       if (moi == null) return;
       return lamRoi(async () => { const j = await goi('tt_pn_sua', { ma: CT.ma, dongId: +a.dataset.id, soPhieuNhap: moi }); await sauThaoTac(j.doi ? 'Đã sửa số phiếu nhập.' : 'Số phiếu nhập không đổi.'); }, a);
     }
+    if (act === 'themFile' && a.dataset.loai === 'chung_tu') return chonFile(async ds => { const ma = CT.ma, moi = await taoMuc(ds); await taiLenMuc(ma, moi); sauThaoTac('Đã thêm ' + moi.filter(m => m.id && !m.goc).length + ' file.'); });
     if (act === 'themFile') return chonFile(async ds => { const n = await taiLenFile(CT.ma, ds, a.dataset.loai); if (n) sauThaoTac('Đã thêm ' + n + ' file.'); });
     if (act === 'chup') return moChup('mttCamBox', 'mttCamLuu', async ds => { const n = await taiLenFile(CT.ma, ds, a.dataset.loai); if (n) sauThaoTac('Đã lưu ' + n + ' ảnh.'); });
     if (act === 'luuChup') return lamRoi(() => moChup.khiLuu(), a);
@@ -1468,12 +1752,35 @@
     if (act === 'anFile') return lamRoi(async () => { await goi('tt_ct_an', { id: +a.dataset.id }); await sauThaoTac('Đã ẩn file.'); }, a);
     if (act === 'themDong') { SUA.dong.push(dongMoi()); veLaiSua(); const l = lopTen('sua'); const ds = l && l.querySelectorAll('.mtt-sd'); if (ds && ds.length) ds[ds.length - 1].scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (act === 'xoaDong') { SUA.dong.splice(+a.closest('[data-i]').dataset.i, 1); return veLaiSua(); }
-    if (act === 'boPend') { SUA.pend.splice(+a.dataset.i, 1); return veLaiSua(); }
-    if (act === 'suaThemFile') return chonFile(async ds => {
-      if (SUA.ma) { const n = await taiLenFile(SUA.ma, ds, 'chung_tu'); if (n) { const j = await goi('tt_chi_tiet', { ma: SUA.ma }); SUA.chungTu = j.data.chungTu.filter(f => !f.an); veLaiSua(); } }
-      else { SUA.pend.push(...ds); veLaiSua(); }
-    });
-    if (act === 'suaChup') return moChup('mttSuaCamBox', 'mttSuaCamLuu', async ds => { SUA.pend.push(...ds); veLaiSua(); });
+    if (act === 'boPend') { boMuc(a.dataset.k); return veLaiSua(); }
+    if (act === 'suaThemFile') return chonFile(ds => themVaoSua(ds));
+    if (act === 'suaChup') return moChup('mttSuaCamBox', 'mttSuaCamLuu', ds => themVaoSua(ds));
+    if (act === 'tachSua') return lamRoi(async () => { const s = SUA, m = mucSua(a.dataset.k), moi = await tachMuc(m, s.files); s.files.push(...moi); if (SUA === s) veLaiSua(); }, a);
+    if (act === 'xemMuc') return xemMuc(a.dataset.k, nhomXem(a.dataset.nhom));
+    if (['kepMo', 'kepChup', 'kepAnh', 'boKep'].includes(act)) {
+      const i = +a.closest('[data-i]').dataset.i;
+      if (act === 'kepMo') return moKepSua(i);
+      if (act === 'kepChup') return moChup('mttKepCam' + i, 'mttKepLuu' + i, ds => themVaoSua(ds, i));
+      if (act === 'kepAnh') return chonFile(ds => themVaoSua(ds, i));
+      SUA.dong[i].kep = SUA.dong[i].kep.filter(k => k !== a.dataset.k); return veLaiSua();
+    }
+    if (act === 'nccGoi') { SUA.dong[+a.closest('[data-i]').dataset.i].nccMa = a.dataset.ma; return veLaiSua(); }
+    if (act === 'kepTick') { const k = a.dataset.k; KEP.chon.has(k) ? KEP.chon.delete(k) : KEP.chon.add(k); return veKep(); }
+    if (act === 'kepThemTep') return chonFile(ds => kepThem(ds));
+    if (act === 'kepThemChup') return moChup('mttKepCamX', 'mttKepLuuX', ds => kepThem(ds));
+    if (act === 'kepXong') return lamRoi(async () => { const cau = KEP; await cau.xong(cau.chon); if (KEP === cau) dongLop(); }, a);
+    if (act === 'kepCT') return moKepCT(+a.dataset.id, false);
+    if (act === 'kepPN') return moKepCT(+a.dataset.id, true);
+    if (act === 'tachCT') return lamRoi(async () => {
+      const ma = CT.ma, ds = CT.chungTu.filter(f => !f.an).map(mucCT), g = ds.find(m => m.id === +a.dataset.id), moi = await tachMuc(g, ds);
+      const con = await taiLenMuc(ma, [g, ...moi]); if (moi.length) await sauThaoTac(con ? '' : 'Đã tách thành ' + g.soTrang + ' trang.');
+    }, a);
+    if (act === 'doiLuong') {
+      const x = CT.dong.find(y => y.id === +a.dataset.id), sang = x.luong === 'kho' ? 'dichvu' : 'kho';
+      const ghi = await hoi('Chuyển dòng ' + x.stt + ' sang ' + DM.luong[sang] + '?', (sang === 'kho' ? 'Kế toán kho sẽ kiểm dòng này và cần phiếu nhập kho.' : 'Kế toán thu chi sẽ kiểm dòng này.') + ' Ghi chú (không bắt buộc)', false);
+      if (ghi !== null) lamRoi(async () => { const j = await goi('tt_dong_luong', { ma: CT.ma, dongId: x.id, luong: sang, ghiChu: ghi }); await sauThaoTac('Đã chuyển luồng dòng ' + x.stt + (j.doiBuoc ? ', phiếu về bước ' + tenBuoc(j.buoc) : '') + '.'); });
+      return;
+    }
     if (act === 'luuNhap') return luuSua(false, a);
     if (act === 'luuGui') return luuSua(true, a);
     if (act === 'nccMoi') return moNccForm(null);
@@ -1506,7 +1813,7 @@
     if (t.id === 'mttMisFile') { const f = t.files && t.files[0]; t.value = ''; return f ? docFileMis(f) : undefined; }
     if (SUA && t.closest('.mtt-lop[data-ten="sua"]')) {
       if (t.dataset.f === 'gap') { SUA.gap = t.checked; return veLaiSua(); }
-      if (t.dataset.f === 'boPhan') { SUA.boPhan = t.value; return veLaiSua(); }
+      if (t.dataset.f === 'boPhan' || t.dataset.f === 'chiNhanhId') { SUA[t.dataset.f] = t.value; return veLaiSua(); }
       if (t.dataset.f) { SUA[t.dataset.f] = t.value; return; }
       const sd = t.closest('[data-i]');
       if (sd && t.dataset.k) {
@@ -1520,7 +1827,8 @@
           return C.toast('Chọn nhà cung cấp trong danh sách gợi ý (gõ vài chữ rồi chọn). Chưa có thì bấm ➕ Mới.', 'bad');
         }
         x[t.dataset.k] = t.value;
-        if (t.dataset.k === 'hangMucMa') { const h = (DM.hangMuc || []).find(y => y.ma === t.value); if (h && h.luongGoiY !== x.luong) { x.luong = h.luongGoiY; veLaiSua(); } }
+        if (t.dataset.k === 'hangMucMa') { const h = (DM.hangMuc || []).find(y => y.ma === t.value); if (h && h.luongGoiY === 'kho' && x.luong !== 'kho') { if (!x.luong) { x.luong = 'kho'; veLaiSua(); } else C.toast('Hạng mục này thường là hàng nhập kho. Kiểm tra lại lựa chọn Dịch vụ / Hàng nhập kho của dòng.', 'bad'); } }
+        if (t.dataset.k === 'loaiChungTu') veLaiSua();
         if (t.dataset.k === 'soTien' || t.dataset.k === 'soTienChungTu') { if (t.value !== '') t.value = soTien(t.value).toLocaleString('vi-VN'); }
       }
     }
