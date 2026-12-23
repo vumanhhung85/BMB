@@ -20,8 +20,8 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  var NHOM_TEN = { DANHGIA: 'Đánh giá khách hàng', BAOTRI: 'Bảo trì · Sự cố', DATPHONG: 'Đặt phòng', NHANSU: 'Nhân sự', KETOAN: 'Kế toán', THANHTOAN: 'Thanh toán nội bộ' };
-  var NHOM_ICO = { DANHGIA: '⭐', BAOTRI: '🛠', DATPHONG: '📅', NHANSU: '👥', KETOAN: '🧾', THANHTOAN: '💳' };
+  var NHOM_TEN = { DANHGIA: 'Đánh giá khách hàng', BAOTRI: 'Bảo trì · Sự cố', DATPHONG: 'Đặt phòng', NHANSU: 'Nhân sự', KETOAN: 'Kế toán', THANHTOAN: 'Thanh toán nội bộ', MARKETING: 'Marketing · Khuyến mãi' };
+  var NHOM_ICO = { DANHGIA: '⭐', BAOTRI: '🛠', DATPHONG: '📅', NHANSU: '👥', KETOAN: '🧾', THANHTOAN: '💳', MARKETING: '🧧' };
   /* Quyền phụ thuộc: có quyền bên trái thì phải có quyền bên phải (ở phạm vi bằng hoặc rộng hơn) mới dùng được */
   var CAN = {
     'DANHGIA.XULY': 'DANHGIA.XEM', 'DANHGIA.XEM_SDT': 'DANHGIA.XEM', 'DANHGIA.XUAT': 'DANHGIA.XEM',
@@ -29,7 +29,9 @@
     // Bảo trì + Đặt phòng (24/11/2026): mọi thao tác trên phiếu/đơn đều cần thấy được phiếu/đơn đó
     'BAOTRI.BAO': 'BAOTRI.XEM', 'BAOTRI.XACNHAN': 'BAOTRI.XEM', 'BAOTRI.TIEPNHAN': 'BAOTRI.XEM',
     'BAOTRI.DIEUPHOI': 'BAOTRI.XEM', 'BAOTRI.DONG': 'BAOTRI.XEM',
-    'DATPHONG.DUYET': 'DATPHONG.XEM'
+    'DATPHONG.DUYET': 'DATPHONG.XEM',
+    // Marketing (23/12/2026): soạn/bật tắt/phân quyền cần xem được chương trình
+    'MARKETING.SOAN': 'MARKETING.XEM', 'MARKETING.BAT_TAT': 'MARKETING.XEM', 'MARKETING.PHAN_QUYEN': 'MARKETING.XEM', 'MARKETING.XUAT': 'MARKETING.BAOCAO'
   };
   var NHAY_CAM = { 'DANHGIA.XEM_SDT': 1, 'DANHGIA.XUAT': 1, 'DATPHONG.XEM': 1, 'THANHTOAN.XEM_STK': 1 };   // dữ liệu cá nhân (SĐT, tên khách, số tài khoản)   // dữ liệu cá nhân của khách (SĐT, tên)
   var MAU = [
@@ -49,6 +51,10 @@
     { ten: 'Kế toán thanh toán', mo: 'Thanh toán: chi tiền, ghi UNC, xuất file nhập MIS', q: ['THANHTOAN.CHI', 'THANHTOAN.XEM_STK'] },
     { ten: 'Kế toán tổng hợp', mo: 'Thanh toán: kiểm soát chứng từ ở bước chi, lập lệnh chuyển tiền (file ACB), xem số tài khoản; làm song song kế toán thanh toán', q: ['THANHTOAN.LAP_LENH', 'THANHTOAN.XEM_STK'] },
     { ten: 'Phân quyền Thanh toán (kế toán trưởng)', mo: 'Thanh toán: tự cấp/thu các quyền Thanh toán (cố định hoặc có hạn) cho tài khoản đã có, không cần admin', q: ['THANHTOAN.PHAN_QUYEN'] },
+    // Marketing (23/12/2026) — Phòng Marketing làm toàn chuỗi: để "Áp cho: Toàn chuỗi"
+    { ten: 'Trưởng phòng Marketing', mo: 'Marketing: toàn bộ (chương trình, bật/tắt, kho mã, đối soát, báo cáo, xuất Excel) + chia quyền cho người trong phòng', q: ['MARKETING.XEM', 'MARKETING.SOAN', 'MARKETING.BAT_TAT', 'MARKETING.KHO_MA', 'MARKETING.DOISOAT', 'MARKETING.BAOCAO', 'MARKETING.XUAT', 'MARKETING.PHAN_QUYEN'] },
+    { ten: 'Nhân viên Marketing', mo: 'Marketing: xem, soạn chương trình, xem báo cáo (không bật/tắt, không chia quyền)', q: ['MARKETING.XEM', 'MARKETING.SOAN', 'MARKETING.BAOCAO'] },
+    { ten: 'Giữ kho mã voucher', mo: 'Marketing: nhập kho mã iPOS, tra/hủy mã, đối soát file iPOS', q: ['MARKETING.XEM', 'MARKETING.KHO_MA', 'MARKETING.DOISOAT', 'MARKETING.BAOCAO'] },
     { ten: 'Tổng Giám đốc (thanh toán)', mo: 'Thanh toán: duyệt phiếu trên 20 triệu và nhu cầu lớn; xem số tài khoản, báo cáo', q: ['THANHTOAN.DUYET_CAO', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] }
   ];
   var LOI = {

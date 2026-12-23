@@ -2163,4 +2163,31 @@ kb('Trang chủ index.html: banner Marketing tắt → giữ logo lớn như cũ
   } finally { await trinh.close(); }
 });
 
+kb('Phân quyền (tick chọn) có nhóm "Marketing · Khuyến mãi" và bộ chọn nhanh Trưởng phòng Marketing: admin cấp cho tài khoản Nghiệp vụ → đủ 8 quyền, người đó thấy thẻ Marketing đủ mục', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  dung((await m.goi('taikhoan_them', { taikhoan: 'yenlt', hoten: 'Trưởng phòng MKT', vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(trang, 'admin');
+    await trang.evaluate(() => diToi('cd:taikhoan'));
+    await trang.waitForFunction(() => TAIKHOAN_LIST.some(u => u.taikhoan === 'yenlt'), null, { timeout: 10000 });
+    await trang.evaluate(() => moPhanQuyen('yenlt'));
+    await trang.waitForSelector('#mqyThan .mqy-nhom', { timeout: 10000 });
+    dung(/Marketing · Khuyến mãi/.test(await trang.textContent('#mqyThan')), 'có nhóm Marketing đặt tên tiếng Việt');
+    await trang.click('#mqyThan button.m:has-text("Trưởng phòng Marketing")');
+    await trang.waitForTimeout(300);
+    await trang.click('#mqyLuu');
+    await trang.waitForFunction(() => /Đã lưu|đã lưu|Không có thay đổi|Chưa có thay đổi/.test(document.body.textContent), null, { timeout: 10000 }).catch(() => {});
+    await trang.waitForTimeout(1200);
+    bang(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='yenlt' AND quyen LIKE 'MARKETING.%' AND thu_hoi_luc IS NULL AND pham_vi='TATCA'`)[0].n, 8, 'D1 có đủ 8 quyền Marketing toàn chuỗi');
+    await trang.screenshot({ path: join(ANH_CHUP, '74-phan-quyen-marketing.png') });
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+    await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
+    await dangNhapUI(trang, 'yenlt');
+    await trang.waitForSelector('#mod_marketing .mmk-tabs', { state: 'visible', timeout: 10000 });
+    bang(await trang.$$eval('.mmk-tabs [data-tab]', d => d.map(x => x.dataset.tab).join(',')), 'ct,kho,bc,ds,tc,pq,ls', 'đủ 7 mục');
+  } finally { await trinh.close(); }
+});
+
 await chayTatCa();
