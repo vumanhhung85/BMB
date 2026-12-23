@@ -2070,4 +2070,97 @@ kb('Marketing · trưởng phòng: tạo chương trình mẫu 9 ô, nhập kho 
   } finally { await b.trinh.close(); }
 });
 
+kb('Marketing · trang khách game/: chọn chi nhánh, quay → bánh xe dừng đúng ô máy chủ chọn, thẻ voucher hiện đúng mã giả đã cấp; hết lượt chỉ còn Xem lại thẻ lộc (cả khi tải lại); tạm dừng thì báo; 390px không tràn', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  dung((await m.goi('taikhoan_them', { taikhoan: 'mkttp', hoten: 'Trưởng phòng MKT', vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  for (const q of ['XEM', 'SOAN', 'BAT_TAT', 'KHO_MA']) dung((await m.goi('quyen_cap', { taikhoan: 'mkttp', quyen: 'MARKETING.' + q, phamVi: 'TATCA' }, admin)).ok);
+  const tp = await m.dangNhap('mkttp');
+  const ten = ['Lộc về may mắn', 'Lộc về đúng nhịp', 'Tặng 2 xu gắp gấu', 'Giảm 10K', 'Giảm 40K', 'Giảm 20K', 'Tặng 1 nước ngọt', 'Tặng 10 xu gắp gấu', 'Giảm 10%'];
+  const o = ten.map((t, i) => ({ maO: 'O0' + (i + 1), ten: t, tenDayDu: t, dieuKien: i === 4 ? 'Hóa đơn từ 180.000đ' : '', loai: i < 2 ? 'loi_chuc' : 'voucher', tyLe: i === 4 ? 1 : 0 }));
+  const r = await m.goi('mk_ct_luu', { ten: 'Xoay lộc đón Tết 2027', slug: 'xoay-loc-tet-2027', luotSo: 1, luotChuKy: 'ngay', hanNgay: 7, phamVi: 'TATCA', luotIpGio: 1000, o, theLe: 'Mỗi máy 1 lượt/ngày.' }, tp);
+  dung(r.ok, 'tạo chương trình: ' + r.error);
+  const den = new Date(Date.now() + 7 * 3600e3 + 30 * 864e5).toISOString().slice(0, 10);
+  dung((await m.goi('mk_kho_nhap', { ct: r.ma, maO: 'O05', tenFile: 'gia.csv', rows: ['GIA40X01', 'GIA40X02'].map(ma => ({ ma, den })), xacNhan: true }, tp)).ok, 'nhập mã giả');
+  dung((await m.goi('mk_ct_trang_thai', { ma: r.ma, trangThai: 'dang_chay' }, tp)).ok, 'bật');
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    await trang.goto('https://bmb.test/game/index.html?ct=xoay-loc-tet-2027');
+    await trang.waitForSelector('#quay', { timeout: 10000 });
+    bang(await trang.$$eval('#banh path', d => d.length), 9, 'bánh xe 9 ô');
+    await trang.click('#quay', { force: true });   // nút có nhịp đập liên tục → không bao giờ 'đứng yên'
+    dung(/chọn chi nhánh/i.test(await trang.textContent('#loi')), 'chưa chọn chi nhánh thì nhắc');
+    await trang.selectOption('#cn', 'CN01');
+    await trang.screenshot({ path: join(ANH_CHUP, '70-game-truoc-quay.png') });
+    await trang.click('#quay', { force: true });   // nút có nhịp đập liên tục → không bao giờ 'đứng yên'
+    await trang.waitForSelector('#lopThe.mo', { timeout: 12000 });
+    const daCap = m.sql(`SELECT ma, cap_cn FROM mk_ma WHERE trang_thai='da_cap'`);
+    bang(daCap.length, 1, '1 mã được cấp'); bang(daCap[0].cap_cn, 'CN01', 'cấp đúng chi nhánh');
+    bang((await trang.textContent('#lopThe .o-ma b')).trim(), daCap[0].ma, 'thẻ hiện đúng mã máy chủ cấp');
+    dung(/CHÚC MỪNG BẠN ĐÃ SĂN LỘC/i.test(await trang.textContent('#tdThe')), 'tiêu đề chúc mừng');
+    // Bánh xe dừng đúng ô 5 (chỉ số 4) dưới kim
+    const goc = await trang.evaluate(() => { const v = getComputedStyle(document.getElementById('banh')).transform.match(/matrix\(([^)]+)\)/)[1].split(',').map(Number); return (Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) % 360; });
+    const kimTren = ((360 - goc) % 360);   // góc (theo bánh xe) đang nằm dưới kim
+    const o5 = 4 * 40;
+    dung(Math.abs(((kimTren - o5 + 540) % 360) - 180) < 20, 'kim chỉ đúng ô Giảm 40K, lệch ' + kimTren + ' so với ' + o5);
+    await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, '71-game-the-voucher.png') });
+    await trang.click('#lopThe .nut[data-dong]');
+    await trang.waitForSelector('#lopThe.mo', { state: 'detached', timeout: 3000 }).catch(() => {});
+    dung(!(await trang.isVisible('#quay')), 'hết lượt: ẩn nút quay');
+    dung(await trang.isVisible('#xemThe'), 'hết lượt: có Xem lại thẻ lộc');
+    await trang.screenshot({ path: join(ANH_CHUP, '72-game-het-luot.png') });
+    await trang.reload(); await trang.waitForSelector('#xemThe', { state: 'visible', timeout: 10000 });
+    dung(!(await trang.isVisible('#quay')), 'tải lại vẫn hết lượt');
+    await trang.click('#xemThe', { force: true });
+    await trang.waitForSelector('#lopDs.mo', { timeout: 5000 });
+    dung((await trang.textContent('#noiDs')).includes(daCap[0].ma), 'xem lại thẻ có mã');
+    bang(await tranNgang(trang), 0, 'trang khách không tràn ngang 390px');
+    await trang.goBack(); await trang.waitForTimeout(300);
+    dung(!(await trang.isVisible('#lopDs.mo')), 'Back đóng thẻ');
+    // Tạm dừng
+    dung((await m.goi('mk_ct_trang_thai', { ma: r.ma, trangThai: 'tam_dung', lyDo: 'thử' }, tp)).ok);
+    await trang.reload(); await trang.waitForSelector('.trang-thai h2', { timeout: 10000 });
+    dung(/tạm nghỉ/.test(await trang.textContent('#noi')), 'tạm dừng thì báo tạm nghỉ');
+    dung(!(await trang.$('#quay')), 'tạm dừng không có nút quay');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
+kb('Trang chủ index.html: banner Marketing tắt → giữ logo lớn như cũ; bật → banner thay chỗ logo, nút trỏ đúng trang trò chơi; có ảnh → dùng ảnh; 390px không tràn', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  dung((await m.goi('taikhoan_them', { taikhoan: 'mkttp', hoten: 'Trưởng phòng MKT', vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  dung((await m.goi('quyen_cap', { taikhoan: 'mkttp', quyen: 'MARKETING.SOAN', phamVi: 'TATCA' }, admin)).ok);
+  const tp = await m.dangNhap('mkttp');
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    await trang.goto('https://bmb.test/index.html'); await trang.waitForTimeout(1500);
+    dung(await trang.isVisible('.hero-logo'), 'chưa bật: logo lớn vẫn hiện');
+    dung(!(await trang.isVisible('#heroBanner')), 'chưa bật: không có banner');
+    const link = 'https://game.boommusicbox.vn/?ct=xoay-loc-tet-2027';
+    dung((await m.goi('mk_banner_luu', { bat: true, tieuDe: 'Xoay lộc đón Tết 2027', phuDe: 'Quay miễn phí, nhận lộc đầu năm', nut: 'Quay ngay', link }, tp)).ok, 'bật banner');
+    await trang.reload(); await trang.waitForSelector('#heroBanner .hb-nut', { state: 'visible', timeout: 8000 });
+    dung(!(await trang.isVisible('.hero-logo')), 'bật: ẩn logo lớn');
+    bang(await trang.getAttribute('#heroBanner a.hb-nut', 'href'), link, 'nút trỏ trang trò chơi');
+    dung(/XOAY LỘC ĐÓN TẾT 2027/i.test(await trang.textContent('#heroBanner h2')), 'tiêu đề banner');
+    bang(await tranNgang(trang), 0, 'trang chủ có banner không tràn 390px');
+    dung(await trang.isVisible('#q'), 'ô tìm chi nhánh vẫn còn');
+    await trang.waitForTimeout(900);
+    await trang.screenshot({ path: join(ANH_CHUP, '73-trang-chu-banner.png') });
+    // Có ảnh
+    const anh = await taoAnhThu(trang);
+    dung((await m.goi('mk_banner_luu', { bat: true, tieuDe: 'Xoay lộc', nut: 'Quay ngay', link, anh: 'data:image/jpeg;base64,' + anh.buffer.toString('base64') }, tp)).ok, 'lưu ảnh');
+    await trang.reload(); await trang.waitForSelector('#heroBanner .hb-anh img', { state: 'visible', timeout: 8000 });
+    dung(/\/anh\/mk\//.test(await trang.getAttribute('#heroBanner .hb-anh img', 'src')), 'ảnh lấy từ kho ảnh');
+    // Tắt lại
+    dung((await m.goi('mk_banner_luu', { bat: false, tieuDe: 'Xoay lộc', link }, tp)).ok);
+    await trang.reload(); await trang.waitForTimeout(1500);
+    dung(await trang.isVisible('.hero-logo'), 'tắt: logo lớn quay lại');
+    dung(!(await trang.isVisible('#heroBanner')), 'tắt: không còn banner');
+    const loiThat = loiJS.filter(e => !/L is not defined/.test(e));   // bản đồ Leaflet (CDN) bị chặn khi kiểm thử
+    bang(loiThat.length, 0, 'lỗi JS: ' + loiThat.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 await chayTatCa();

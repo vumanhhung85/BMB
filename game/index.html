@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="bmb-game-phien-ban" content="2026.12.23-1">
+<title>Xoay lộc đón Tết 2027 · BOOM MUSICBOX</title>
+<meta name="description" content="Quay miễn phí, nhận lộc đầu năm từ BOOM MUSICBOX: voucher giảm giá, nước ngọt, xu gắp gấu.">
+<meta property="og:title" content="Xoay lộc đón Tết 2027 · BOOM MUSICBOX">
+<meta property="og:description" content="Quay miễn phí, nhận lộc đầu năm từ BOOM MUSICBOX.">
+<meta property="og:image" content="logo.png">
+<meta name="theme-color" content="#6E0B1C">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  TRANG KHÁCH "Xoay lộc đón Tết 2027" (game.boommusicbox.vn) — 23/12/2026.
+  Một file, chạy được ở GitHub Pages riêng hoặc thư mục /game của boommusicbox.vn.
+  Kết quả quay do MÁY CHỦ chọn (action mk_quay); trang chỉ quay bánh xe tới đúng ô máy chủ trả về.
+  Trang không biết tỉ lệ và kho mã. Mã voucher là mã thật từ kho iPOS Phòng Marketing đã nhập.
+  Đổi chương trình: ?ct=<đường dẫn>. Không ghi ?ct thì lấy chương trình đang chạy mới nhất.
+-->
+<style>
+:root{
+  --do:#8E0F22;--do2:#B3122C;--do3:#5E0A17;--kem:#F7E3B5;--vang:#F5C242;--vang2:#E0A526;--vang3:#9C5A08;
+  --chu:#FFF3DE;--chu2:#F3C9A8;--nen:#3F0710;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--chu);overflow-x:hidden;
+  background:radial-gradient(120% 60% at 50% 0%,#A3162C 0%,transparent 60%),radial-gradient(90% 60% at 100% 70%,#7A0E1F 0%,transparent 60%),linear-gradient(180deg,#6E0B1C 0%,#4A0812 60%,#2E040B 100%);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:radial-gradient(circle at 1px 1px,rgba(255,214,120,.35) 1px,transparent 0);background-size:16px 16px;
+  mask-image:radial-gradient(70% 50% at 50% 30%,#000,transparent);-webkit-mask-image:radial-gradient(70% 50% at 50% 30%,#000,transparent)}
+button{font:inherit;cursor:pointer}
+.khung{position:relative;z-index:1;max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 18px 28px}
+/* trang trí */
+.hoa{position:fixed;top:-40px;z-index:0;pointer-events:none;font-size:20px;opacity:.8;animation:roi linear infinite}
+@keyframes roi{to{transform:translate(var(--x,30px),110vh) rotate(420deg)}}
+.den{position:fixed;top:-6px;z-index:2;width:44px;transform-origin:50% 0;animation:dua 3.6s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.den.trai{left:max(8px,calc(50% - 250px))}.den.phai{right:max(56px,calc(50% - 250px));width:36px;animation-delay:-1.4s}
+@keyframes dua{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+/* đầu trang */
+.dau{text-align:center;margin:4px 0 6px}
+.dau .logo{width:104px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.45))}
+.nam{font:800 54px/1 'Baloo 2',serif;letter-spacing:.12em;background:linear-gradient(180deg,#FFF4C4,#F5C242 50%,#B9770E);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5E0A17);margin-top:-2px}
+.tieu-de{font:800 25px/1.1 'Baloo 2',sans-serif;color:#FFE7A8;letter-spacing:.04em;text-shadow:0 2px 0 #5E0A17}
+.phu-de{font-size:13.5px;color:var(--chu2);margin-top:4px}
+/* bánh xe */
+.vong{position:relative;width:min(380px,100%);aspect-ratio:1;margin:16px auto 6px}
+.vong .vien{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#FFF0B0,#E0A526,#9C5A08,#E0A526,#FFF0B0,#E0A526,#9C5A08,#E0A526,#FFF0B0);box-shadow:0 22px 50px -10px rgba(0,0,0,.65),0 0 0 3px rgba(255,214,120,.35)}
+.vong svg.banh{position:absolute;inset:4.2%;width:91.6%;height:91.6%;transition:transform 6s cubic-bezier(.12,.62,.08,1);will-change:transform}
+.bong{position:absolute;inset:0;pointer-events:none}
+.bong i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:#FFF6C8;box-shadow:0 0 8px 2px rgba(255,236,160,.9);animation:nhay 1s steps(2) infinite}
+.bong i:nth-child(odd){animation-delay:-.5s}
+@keyframes nhay{50%{background:#E0A526;box-shadow:none}}
+.kim{position:absolute;left:50%;top:-16px;transform:translateX(-50%);width:42px;z-index:3;filter:drop-shadow(0 5px 6px rgba(0,0,0,.5))}
+.kim.lac{animation:lac .12s ease-in-out}
+@keyframes lac{50%{transform:translateX(-50%) rotate(-12deg)}}
+.tam{position:absolute;left:50%;top:50%;width:27%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:2;border-radius:50%;
+  background:radial-gradient(circle,#FFF8E6 0 62%,#E0A526 63% 70%,#7A0E1F 71%);display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.tam img{width:80%}
+.ghi-chu{text-align:center;color:var(--chu2);font-size:13px;margin-bottom:14px}
+/* thẻ chọn chi nhánh */
+.the{background:linear-gradient(180deg,rgba(94,10,23,.85),rgba(60,6,15,.9));border:1px solid rgba(245,194,66,.45);border-radius:20px;padding:16px;box-shadow:0 18px 40px -20px rgba(0,0,0,.8);backdrop-filter:blur(6px)}
+.the h3{font:700 16px/1.3 'Be Vietnam Pro',sans-serif;color:#FFE1A0;margin-bottom:10px}
+.hang{display:flex;gap:8px}
+select,input[type=tel]{width:100%;min-width:0;padding:13px 14px;border-radius:12px;border:1.5px solid rgba(245,194,66,.6);background:#7A0E1F;color:#FFF3DE;font:600 15px/1.2 inherit;appearance:none;-webkit-appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,#F5C242 50%),linear-gradient(135deg,#F5C242 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+select:focus,input:focus{outline:none;border-color:#FFE7A8;box-shadow:0 0 0 3px rgba(245,194,66,.25)}
+input::placeholder{color:#E3A9A0}
+.gan{flex:none;border:1.5px solid rgba(245,194,66,.6);background:rgba(255,231,168,.1);color:#FFE7A8;border-radius:12px;padding:0 12px;font-weight:700;font-size:13.5px}
+.nut{display:block;width:100%;margin-top:12px;border:none;border-radius:14px;padding:16px;font:800 18px/1 'Be Vietnam Pro',sans-serif;letter-spacing:.06em;color:#6E0B1C;
+  background:linear-gradient(180deg,#FFF6CF 0%,#F5D27A 45%,#E0A526 100%);box-shadow:0 5px 0 #9C5A08,0 14px 24px -10px rgba(0,0,0,.7);transition:transform .1s}
+.nut:active{transform:translateY(3px);box-shadow:0 2px 0 #9C5A08}
+.nut[disabled]{filter:grayscale(.5) brightness(.85);cursor:not-allowed}
+.nut.nhip{animation:nhip 1.8s ease-in-out infinite}
+@keyframes nhip{50%{transform:scale(1.03)}}
+.nut.phu{background:transparent;color:#FFE7A8;border:1.5px solid rgba(245,194,66,.6);box-shadow:none;font-size:15px;padding:13px}
+.bao{margin-top:12px;font-size:14px;line-height:1.55;color:var(--chu2)}
+.bao b{color:#FFE7A8}
+.loi{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,120,120,.14);border:1px solid rgba(255,150,150,.4);color:#FFD9D0;font-size:14px;display:none}
+.loi.hien{display:block}
+.chan{text-align:center;margin-top:22px;font-size:12.5px;color:#D9A99A;line-height:1.6}
+.chan a{color:#FFE1A0}
+.chan b{color:#FFE1A0;letter-spacing:.06em}
+/* tình trạng chương trình */
+.trang-thai{text-align:center;padding:34px 18px}
+.trang-thai .icon{font-size:54px;animation:dua 3s ease-in-out infinite}
+.trang-thai h2{font:800 22px/1.25 'Baloo 2',sans-serif;color:#FFE7A8;margin:8px 0 6px}
+/* lớp phủ thẻ lộc */
+.lop{position:fixed;inset:0;z-index:20;background:rgba(25,2,6,.78);display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(3px)}
+.lop.mo{opacity:1;pointer-events:auto}
+.hop{position:relative;width:min(400px,100%);max-height:92vh;overflow:auto;text-align:center;border-radius:24px;padding:22px 18px 18px;
+  background:radial-gradient(120% 60% at 50% 0%,#B3122C,#7A0E1F 60%,#5E0A17);border:1.5px solid rgba(245,194,66,.6);box-shadow:0 30px 80px -20px #000;transform:scale(.86);transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
+.lop.mo .hop{transform:none}
+.dong{position:absolute;right:10px;top:8px;border:none;background:none;color:#FFE7A8;font-size:26px;line-height:1;padding:4px 8px}
+.sao{font-size:30px;color:#F5C242;animation:quay 6s linear infinite;display:inline-block}
+@keyframes quay{to{transform:rotate(360deg)}}
+.hop h2{font:800 21px/1.25 'Baloo 2',sans-serif;color:#FFE7A8;margin:6px 4px 14px;text-transform:uppercase;letter-spacing:.02em}
+.ve{position:relative;background:linear-gradient(180deg,#FFF8E8,#F7E3B5);color:#5E0A17;border-radius:18px;padding:16px 16px 14px;text-align:center;box-shadow:0 12px 24px -12px rgba(0,0,0,.6)}
+.ve .ve-logo{width:74px}
+.ve .nhan-ve{font-size:11.5px;font-weight:800;letter-spacing:.14em;color:#B3122C;margin:4px 0 8px}
+.ve .ten-ve{font:800 26px/1.15 'Baloo 2',sans-serif;color:#8E0F22}
+.ve .dk{font-size:13.5px;color:#7A3B2E;margin-top:4px}
+.ve .cat{position:relative;border-top:2px dashed #D9A55C;margin:14px -16px 12px}
+.ve .cat::before,.ve .cat::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:#7A0E1F}
+.ve .cat::before{left:-11px}.ve .cat::after{right:-11px}
+.o-ma{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:2px solid #E0A526;border-radius:12px;padding:8px 10px}
+.o-ma small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:#B3122C}
+.o-ma b{font:800 24px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:#2A0A12;word-break:break-all}
+.chep{flex:none;border:none;border-radius:10px;background:#8E0F22;color:#FFE7A8;font-weight:700;font-size:12.5px;padding:8px 10px}
+.ve .tt{font-size:13px;color:#5E0A17;margin-top:10px;line-height:1.55}
+.ve .tt b{color:#8E0F22}
+.loi-chuc{font:700 17px/1.5 'Be Vietnam Pro',sans-serif;color:#7A0E1F;margin-top:6px}
+.nut-hang{display:flex;gap:8px;margin-top:14px}
+.nut-hang .nut{margin-top:0;font-size:15.5px;padding:14px 10px}
+.ds-the{display:grid;gap:12px;text-align:left}
+.ds-the .ve{text-align:left}
+.ds-the .ten-ve{font-size:20px}
+.ds-the .luc{font-size:12px;color:#7A3B2E;margin-top:2px}
+.the-le{white-space:pre-wrap;text-align:left;font-size:14px;line-height:1.6;color:#FFE9D2;background:rgba(0,0,0,.2);border-radius:14px;padding:12px}
+canvas#phao{position:fixed;inset:0;z-index:30;pointer-events:none}
+.am{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:5;border:1px solid rgba(245,194,66,.5);background:rgba(60,6,15,.7);color:#FFE7A8;border-radius:50%;width:40px;height:40px;font-size:17px}
+@media(min-width:720px){.khung{padding-top:24px}.nam{font-size:64px}}
+</style>
+</head>
+<body>
+<svg class="den trai" viewBox="0 0 46 86" aria-hidden="true"><line x1="23" y1="0" x2="23" y2="16" stroke="#F5B428" stroke-width="2"/><rect x="15" y="14" width="16" height="6" rx="2" fill="#F5B428"/><ellipse cx="23" cy="42" rx="21" ry="23" fill="#D81E2C" stroke="#F5B428" stroke-width="2"/><path d="M23 19v46M12 24q-6 18 0 36M34 24q6 18 0 36" stroke="#F5B428" stroke-width="1.4" fill="none" opacity=".8"/><rect x="15" y="63" width="16" height="6" rx="2" fill="#F5B428"/><path d="M19 69v14M23 69v17M27 69v14" stroke="#F5B428" stroke-width="1.6"/></svg>
+<svg class="den phai" viewBox="0 0 46 86" aria-hidden="true"><line x1="23" y1="0" x2="23" y2="16" stroke="#F5B428" stroke-width="2"/><rect x="15" y="14" width="16" height="6" rx="2" fill="#F5B428"/><ellipse cx="23" cy="42" rx="21" ry="23" fill="#D81E2C" stroke="#F5B428" stroke-width="2"/><path d="M23 19v46M12 24q-6 18 0 36M34 24q6 18 0 36" stroke="#F5B428" stroke-width="1.4" fill="none" opacity=".8"/><rect x="15" y="63" width="16" height="6" rx="2" fill="#F5B428"/><path d="M19 69v14M23 69v17M27 69v14" stroke="#F5B428" stroke-width="1.6"/></svg>
+
+<main class="khung" id="khung">
+  <header class="dau">
+    <img class="logo" src="logo.png" alt="BOOM MUSICBOX">
+    <div class="nam">2027</div>
+    <div class="tieu-de" id="tieuDe">XOAY LỘC ĐÓN TẾT</div>
+    <div class="phu-de" id="phuDe">Rộn ràng đầu năm, đón lộc cùng BOOM MUSICBOX</div>
+  </header>
+  <div id="noi"><div class="trang-thai"><div class="icon">🧧</div><h2>Đang mở vòng quay…</h2></div></div>
+  <footer class="chan">
+    <b>BOOM MUSICBOX</b><br>Xuân sang, vạn sự như ý · <a href="https://boommusicbox.vn/" rel="noopener">boommusicbox.vn</a><br>
+    <a href="#" id="moTheLe">Thể lệ chương trình</a>
+  </footer>
+</main>
+<button class="am" id="am" type="button" aria-label="Bật/tắt âm thanh">🔊</button>
+
+<div class="lop" id="lopThe" role="dialog" aria-modal="true" aria-labelledby="tdThe"><div class="hop"><button class="dong" type="button" data-dong aria-label="Đóng">×</button><div id="noiThe"></div></div></div>
+<div class="lop" id="lopDs" role="dialog" aria-modal="true"><div class="hop"><button class="dong" type="button" data-dong aria-label="Đóng">×</button><div class="sao">✦</div><h2>Thẻ lộc của bạn</h2><div class="ds-the" id="noiDs"></div>
+  <button class="nut" type="button" data-dong>ĐÓNG</button></div></div>
+<div class="lop" id="lopTheLe" role="dialog" aria-modal="true"><div class="hop"><button class="dong" type="button" data-dong aria-label="Đóng">×</button><h2>Thể lệ</h2><div class="the-le" id="noiTheLe"></div>
+  <button class="nut" type="button" data-dong>ĐÃ HIỂU</button></div></div>
+<canvas id="phao"></canvas>
+<div id="ts" style="display:none"></div>
+
+<script>
+'use strict';
+const API = 'https://bmb-quanly-worker.vumanhhung85.workers.dev';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const p2 = n => String(n).padStart(2, '0');
+const qs = new URLSearchParams(location.search);
+const SLUG = (qs.get('ct') || '').trim();
+const KHOA = 'bmbg_';
+let D = null, XOAY = 0, DANG_QUAY = false, AM = localStorage.getItem(KHOA + 'am') !== '0', TS = null;
+
+/** Mã thiết bị ngẫu nhiên (tính lượt mỗi máy). Không chứa gì về khách. */
+function thietBi() {
+  let t = localStorage.getItem(KHOA + 'tb');
+  if (!t || t.length < 16) {
+    const a = new Uint8Array(16); crypto.getRandomValues(a);
+    t = 'w' + Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(KHOA + 'tb', t);
+  }
+  return t;
+}
+async function goiGet(action, them) {
+  const r = await fetch(API + '/?' + new URLSearchParams(Object.assign({ action }, them || {})), { method: 'GET' });
+  return r.json();
+}
+async function goiPost(action, body) {
+  const r = await fetch(API + '/', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, body || {})) });
+  return r.json();
+}
+const ngayGio = s => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : ''; };
+const ngayVN = s => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() : ''; };
+
+const TINH_TRANG = {
+  KHONG_CO_CHUONG_TRINH: ['🏮', 'Chưa có chương trình', 'BOOM MUSICBOX sẽ mở vòng quay mới sớm. Hẹn bạn quay lại nhé!'],
+  CHUA_MO: ['🏮', 'Chương trình sắp mở', 'Vòng quay chưa bắt đầu. Hẹn bạn quay lại nhé!'],
+  TAM_DUNG: ['⏸️', 'Vòng quay đang tạm nghỉ', 'Bạn quay lại sau ít phút nhé.'],
+  DA_KET_THUC: ['🌸', 'Chương trình đã kết thúc', 'Cảm ơn bạn đã đồng hành cùng BOOM MUSICBOX. Hẹn gặp ở chương trình sau!'],
+  CHUA_TOI_GIO: ['⏳', 'Sắp tới giờ quay', ''],
+  NGOAI_GIO: ['🌙', 'Ngoài giờ quay', '']
+};
+const LOI = {
+  HET_LUOT: 'Bạn đã dùng hết lượt quay hôm nay. Hẹn bạn ngày mai!',
+  QUA_NHIEU: 'Mạng này quay quá nhiều trong giờ qua. Bạn thử lại sau nhé.',
+  CHI_NHANH_KHONG_HOP_LE: 'Chi nhánh này không áp dụng chương trình. Bạn chọn chi nhánh khác nhé.',
+  SDT_KHONG_HOP_LE: 'Số điện thoại chưa đúng.',
+  XAC_MINH_THAT_BAI: 'Chưa xác minh được. Bạn tải lại trang rồi thử lại nhé.',
+  THIET_BI_SAI: 'Trình duyệt chặn bộ nhớ. Bạn mở bằng Chrome hoặc Safari thử nhé.',
+  CHUA_MO: 'Chương trình chưa mở.', TAM_DUNG: 'Vòng quay đang tạm nghỉ, bạn thử lại sau nhé.', DA_KET_THUC: 'Chương trình đã kết thúc.',
+  NGOAI_GIO: 'Đang ngoài giờ quay.', CHUA_TOI_GIO: 'Chương trình chưa bắt đầu.'
+};
+
+/* ─── âm thanh nhỏ (không cần file) ─── */
+let AC = null;
+function tieng(tan, dai, kieu = 'triangle', to = .05) {
+  if (!AM) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = kieu; o.frequency.value = tan; g.gain.value = to;
+    g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + dai);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + dai);
+  } catch (e) {}
+}
+function nhacThang() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tieng(f, .28, 'triangle', .07), i * 120)); }
+$('am').textContent = AM ? '🔊' : '🔇';
+$('am').onclick = () => { AM = !AM; localStorage.setItem(KHOA + 'am', AM ? '1' : '0'); $('am').textContent = AM ? '🔊' : '🔇'; };
+
+/* ─── hoa mai rơi ─── */
+(function () {
+  const ds = ['🌸', '✿', '🌼', '✨'];
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement('span'); s.className = 'hoa'; s.textContent = ds[i % ds.length];
+    s.style.left = (Math.random() * 100) + 'vw'; s.style.animationDuration = (9 + Math.random() * 9) + 's';
+    s.style.animationDelay = (-Math.random() * 15) + 's'; s.style.fontSize = (12 + Math.random() * 12) + 'px'; s.style.setProperty('--x', (Math.random() * 120 - 60) + 'px');
+    document.body.appendChild(s);
+  }
+})();
+
+/* ─── vẽ bánh xe ─── */
+const MAU_O = [['#F7E3B5', '#8E0F22'], ['#9E1328', '#FFE7A8']];
+function tachDong(t) {
+  t = String(t || '').toUpperCase().trim();
+  if (t.length <= 9) return [t];
+  const w = t.split(/\s+/); let best = [t], diem = 1e9;
+  for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' '), b = w.slice(i).join(' '); const d = Math.max(a.length, b.length); if (d < diem) { diem = d; best = [a, b]; } }
+  return best;
+}
+function sangToi(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 1; const n = parseInt(m[1], 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000; }
+function veBanh(o) {
+  const n = o.length, seg = 360 / n, R = 150, c = 150;
+  const g = [];
+  o.forEach((x, i) => {
+    const nen = x.mau && /^#[0-9a-f]{6}$/i.test(x.mau) ? x.mau : MAU_O[i % 2][0];
+    const chu = sangToi(nen) > 150 ? '#8E0F22' : '#FFE7A8';
+    const a0 = (-90 - seg / 2 + i * seg) * Math.PI / 180, a1 = (-90 + seg / 2 + i * seg) * Math.PI / 180;
+    g.push(`<path d="M${c},${c} L${(c + R * Math.cos(a0)).toFixed(2)},${(c + R * Math.sin(a0)).toFixed(2)} A${R},${R} 0 ${seg > 180 ? 1 : 0} 1 ${(c + R * Math.cos(a1)).toFixed(2)},${(c + R * Math.sin(a1)).toFixed(2)} Z" fill="${nen}" stroke="#D9A44A" stroke-width="1.2"/>`);
+    // Cỡ chữ vừa bề ngang ô ở bán kính đặt chữ (ô hẹp/chữ dài thì nhỏ lại)
+    const dong = tachDong(x.ten), rChu = R * .68, ngang = 2 * rChu * Math.sin(Math.PI / n) * .86;
+    const co = Math.max(8, Math.min(13, ngang / (Math.max(...dong.map(d => d.length)) * .64)));
+    const y0 = c - rChu - (dong.length - 1) * co * .55;
+    g.push(`<g transform="rotate(${i * seg} ${c} ${c})">${dong.map((d, k) => `<text x="${c}" y="${(y0 + k * co * 1.15).toFixed(1)}" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-weight="800" font-size="${co}" fill="${chu}">${esc(d)}</text>`).join('')}</g>`);
+  });
+  return `<svg class="banh" id="banh" viewBox="0 0 300 300" aria-label="Vòng quay ${n} ô">${g.join('')}<circle cx="150" cy="150" r="148" fill="none" stroke="#7A0E1F" stroke-width="3"/></svg>`;
+}
+function veBong() { let h = ''; for (let k = 0; k < 24; k++) { const a = k * 15 * Math.PI / 180; h += `<i style="transform:translate(${(Math.cos(a) * 48.2).toFixed(2)}cqw,${(Math.sin(a) * 48.2).toFixed(2)}cqw)"></i>`; } return h; }
+
+/* ─── màn chính ─── */
+function cnLuu() { return localStorage.getItem(KHOA + 'cn') || ''; }
+function veTrang() {
+  const c = D.ct, gd = c.giaoDien || {};
+  if (gd.tieuDe) $('tieuDe').textContent = gd.tieuDe;
+  if (gd.phuDe) $('phuDe').textContent = gd.phuDe;
+  document.title = c.ten + ' · BOOM MUSICBOX';
+  const tt = TINH_TRANG[D.tinhTrang];
+  const daChon = cnLuu();
+  const dsCn = D.chiNhanh || [];
+  $('noi').innerHTML = `
+    <div class="vong" style="container-type:inline-size">
+      <div class="vien"></div><div class="bong">${veBong()}</div>
+      ${veBanh(D.o)}
+      <svg class="kim" id="kim" viewBox="0 0 42 54" aria-hidden="true"><defs><linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4C4"/><stop offset="1" stop-color="#C98A12"/></linearGradient></defs><path d="M21 54 L4 14 A17 17 0 1 1 38 14 Z" fill="url(#gk)" stroke="#7A4706" stroke-width="2"/><circle cx="21" cy="17" r="6" fill="#B3122C"/></svg>
+      <div class="tam"><img src="logo.png" alt=""></div>
+    </div>
+    <div class="ghi-chu">${D.o.length} ô quyền lợi · Quay miễn phí${c.luotSo > 1 ? ' · ' + c.luotSo + ' lượt/' + (c.luotChuKy === 'ca_ct' ? 'chương trình' : 'ngày') : ''}</div>
+    <section class="the">
+      ${tt ? `<div class="trang-thai" style="padding:6px 4px"><div class="icon">${tt[0]}</div><h2>${tt[1]}</h2><div class="bao">${esc(moTaGio(D.tinhTrang))}</div></div>` : `
+      <h3>Chọn chi nhánh BOOM MUSICBOX bạn ghé</h3>
+      <div class="hang"><select id="cn" aria-label="Chọn chi nhánh"><option value="">— Chọn chi nhánh —</option>${dsCn.map(b => `<option value="${esc(b.id)}" ${b.id === daChon ? 'selected' : ''}>${esc(b.ten)}</option>`).join('')}</select>
+        ${navigator.geolocation ? '<button class="gan" type="button" id="gan">📍 Gần tôi</button>' : ''}</div>
+      ${c.canSdt ? '<div style="margin-top:10px"><input type="tel" id="sdt" inputmode="tel" maxlength="12" placeholder="Số điện thoại của bạn" autocomplete="tel"></div>' : ''}
+      <button class="nut nhip" type="button" id="quay">QUAY NGAY</button>`}
+      <button class="nut phu" type="button" id="xemThe" style="display:none">XEM LẠI THẺ LỘC</button>
+      <div class="loi" id="loi"></div>
+      <div class="bao" id="bao">Mã lộc dùng tại chi nhánh BOOM MUSICBOX${c.hanNgay ? ' trong <b>' + c.hanNgay + ' ngày</b>' : ''}. Khi thanh toán, bạn đưa mã cho thu ngân.</div>
+    </section>`;
+  const q = $('quay'); if (q) q.onclick = quay;
+  const g = $('gan'); if (g) g.onclick = ganToi;
+  const s = $('cn'); if (s) s.onchange = () => { localStorage.setItem(KHOA + 'cn', s.value); anLoi(); };
+  $('xemThe').onclick = xemThe;
+  napTheCu();
+  if (D.turnstile && !tt) napTurnstile();
+}
+function moTaGio(t) {
+  const c = D.ct;
+  if (t === 'CHUA_TOI_GIO') return 'Vòng quay mở lúc ' + ngayGio(c.tu) + '.';
+  if (t === 'NGOAI_GIO') return 'Mời bạn quay từ ' + p2(c.gioTu) + ':00 đến ' + p2(c.gioDen) + ':00 mỗi ngày.';
+  return (TINH_TRANG[t] || [])[2] || '';
+}
+const hienLoi = t => { const e = $('loi'); if (e) { e.textContent = t; e.classList.add('hien'); } };
+const anLoi = () => { const e = $('loi'); if (e) e.classList.remove('hien'); };
+
+async function ganToi() {
+  const b = $('gan'); b.textContent = '⏳';
+  navigator.geolocation.getCurrentPosition(p => {
+    const { latitude: la, longitude: lo } = p.coords;
+    const kc = x => x.lat && x.lng ? Math.hypot(x.lat - la, (x.lng - lo) * Math.cos(la * Math.PI / 180)) : 1e9;
+    const ds = (D.chiNhanh || []).slice().sort((a, b) => kc(a) - kc(b));
+    if (ds.length) { $('cn').value = ds[0].id; localStorage.setItem(KHOA + 'cn', ds[0].id); }
+    b.textContent = '📍 Gần tôi';
+  }, () => { b.textContent = '📍 Gần tôi'; hienLoi('Chưa lấy được vị trí. Bạn chọn chi nhánh trong danh sách nhé.'); }, { timeout: 8000, maximumAge: 600000 });
+}
+
+/* ─── Turnstile (chỉ khi Phòng Marketing/IT bật) ─── */
+function napTurnstile() {
+  if (window.turnstile) return veTs();
+  const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.onload = veTs; document.head.appendChild(s);
+}
+function veTs() { try { $('ts').style.display = ''; TS = window.turnstile.render('#ts', { sitekey: D.turnstile, size: 'flexible', appearance: 'interaction-only' }); } catch (e) {} }
+
+/* ─── QUAY ─── */
+async function quay() {
+  if (DANG_QUAY) return;
+  anLoi();
+  const cn = $('cn').value;
+  if (!cn) { hienLoi('Bạn chọn chi nhánh BOOM MUSICBOX trước nhé.'); $('cn').focus(); return; }
+  const sdtEl = $('sdt'); const sdt = sdtEl ? sdtEl.value.replace(/\D/g, '') : '';
+  if (sdtEl && !/^0\d{9}$/.test(sdt)) { hienLoi('Số điện thoại chưa đúng (10 số, bắt đầu bằng 0).'); sdtEl.focus(); return; }
+  let ts = '';
+  if (TS != null && window.turnstile) { ts = window.turnstile.getResponse(TS) || ''; }
+  DANG_QUAY = true;
+  const nut = $('quay'); nut.disabled = true; nut.textContent = 'ĐANG QUAY…'; nut.classList.remove('nhip');
+  let r;
+  try { r = await goiPost('mk_quay', { ct: D.ct.slug, chiNhanhId: cn, thietBi: thietBi(), sdt, ts }); }
+  catch (e) { r = { ok: false, error: 'MANG' }; }
+  if (!r.ok) {
+    DANG_QUAY = false; nut.disabled = false; nut.textContent = 'QUAY NGAY';
+    if (r.error === 'HET_LUOT') { daHetLuot(r.chuKy); return; }
+    if (TS != null && window.turnstile) try { window.turnstile.reset(TS); } catch (e) {}
+    hienLoi(LOI[r.error] || (r.error === 'MANG' ? 'Mạng chập chờn, bạn bấm lại giúp mình nhé.' : 'Chưa quay được, bạn thử lại nhé.'));
+    return;
+  }
+  // Quay tới đúng ô máy chủ chọn (lệch ngẫu nhiên trong ô cho tự nhiên)
+  const n = D.o.length, seg = 360 / n;
+  const lech = (Math.random() - .5) * seg * .6;
+  const dich = (360 - r.viTri * seg + lech) % 360;
+  const hienTai = ((XOAY % 360) + 360) % 360;
+  XOAY += 360 * 7 + ((dich - hienTai + 360) % 360);
+  const banh = $('banh');
+  banh.style.transform = `rotate(${XOAY}deg)`;
+  tichTac(6000, seg);
+  setTimeout(() => {
+    DANG_QUAY = false;
+    nhacThang(); if (r.the.loai === 'voucher') phaoHoa();
+    luuTheMay(r.the);
+    hienThe(r.the, true);
+    if (r.conLuot > 0) { nut.disabled = false; nut.textContent = 'QUAY TIẾP (' + r.conLuot + ')'; nut.classList.add('nhip'); }
+    else daHetLuot(D.ct.luotChuKy, true);
+  }, 6200);
+}
+/** Tiếng "tách" theo nhịp kim chạm vách ô (chậm dần). */
+function tichTac(ms, seg) {
+  const banh = $('banh'), kim = $('kim'); let truoc = -1, t0 = performance.now();
+  const buoc = () => {
+    const m = getComputedStyle(banh).transform; if (m && m !== 'none') {
+      const v = m.match(/matrix\(([^)]+)\)/); if (v) { const [a, b] = v[1].split(',').map(Number); const goc = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360; const o = Math.floor((goc + seg / 2) / seg);
+        if (o !== truoc) { truoc = o; tieng(1400, .03, 'square', .025); kim.classList.remove('lac'); void kim.offsetWidth; kim.classList.add('lac'); } }
+    }
+    if (performance.now() - t0 < ms) requestAnimationFrame(buoc);
+  };
+  requestAnimationFrame(buoc);
+}
+function daHetLuot(chuKy, vuaQuay) {
+  const nut = $('quay'); if (nut) nut.style.display = 'none';
+  const x = $('xemThe'); x.style.display = ''; x.classList.remove('phu'); x.classList.add('nhip');
+  $('bao').innerHTML = vuaQuay || true ? (chuKy === 'ca_ct' ? 'Bạn đã hoàn thành lượt trải nghiệm miễn phí của chương trình.' : 'Bạn đã hoàn thành lượt trải nghiệm miễn phí hôm nay. Hẹn bạn ngày mai!') +
+    '<br>Mã lộc dùng tại chi nhánh BOOM MUSICBOX. Khi thanh toán, bạn đưa mã cho thu ngân.' : '';
+}
+
+/* ─── thẻ lộc ─── */
+function luuTheMay(t) {
+  try { const k = KHOA + 'the_' + D.ct.slug; const ds = JSON.parse(localStorage.getItem(k) || '[]'); ds.unshift(t); localStorage.setItem(k, JSON.stringify(ds.slice(0, 30))); } catch (e) {}
+}
+async function napTheCu() {
+  try {
+    const r = await goiPost('mk_cua_toi', { ct: D.ct.slug, thietBi: thietBi() });
+    if (r.ok && r.data.length) {
+      $('xemThe').style.display = '';
+      if (r.conLuot <= 0 && !D.tinhTrang) daHetLuot(D.ct.luotChuKy);
+    }
+  } catch (e) {
+    try { if (JSON.parse(localStorage.getItem(KHOA + 'the_' + D.ct.slug) || '[]').length) $('xemThe').style.display = ''; } catch (e2) {}
+  }
+}
+function theHTML(t, gon) {
+  const vc = t.loai === 'voucher' && t.ma;
+  return `<div class="ve">
+    ${gon ? '' : '<img class="ve-logo" src="logo.png" alt="">'}
+    <div class="nhan-ve">BOOM MUSICBOX · ${esc((D.ct.giaoDien && D.ct.giaoDien.nhanThe) || (vc ? 'VOUCHER TẾT 2027' : 'LỘC ĐẦU NĂM'))}</div>
+    <div class="ten-ve">${esc(t.tenDayDu || t.ten)}</div>
+    ${vc ? `<div class="dk">${esc(t.dieuKien)}</div>` : `<div class="loi-chuc">${esc(t.dieuKien || 'Chúc bạn năm mới an khang thịnh vượng')}</div>`}
+    ${vc ? `<div class="cat"></div>
+      <div class="o-ma"><div><small>MÃ VOUCHER</small><b>${esc(t.ma)}</b></div><button class="chep" type="button" data-chep="${esc(t.ma)}">Chép</button></div>
+      <div class="tt">Chi nhánh: <b>${esc(t.chiNhanh)}</b><br>Thời hạn sử dụng: <b>đến ${ngayGio(t.hanLuc)}</b>${D.ct.hanNgay ? ' (' + p2(D.ct.hanNgay) + ' ngày)' : ''}<br>Đưa mã cho thu ngân khi thanh toán.</div>` :
+      `<div class="tt" style="margin-top:8px">Chi nhánh: <b>${esc(t.chiNhanh)}</b></div>`}
+    ${gon ? `<div class="luc">Quay lúc ${ngayGio(t.luc)}</div>` : ''}
+  </div>`;
+}
+function hienThe(t, vuaQuay) {
+  const vc = t.loai === 'voucher' && t.ma;
+  $('noiThe').innerHTML = `<div class="sao">✦</div>
+    <h2 id="tdThe">${vc ? 'Chúc mừng bạn đã săn lộc đầu năm thành công!' : 'Lộc may mắn đầu năm!'}</h2>
+    ${theHTML(t)}
+    <div class="nut-hang">${vc ? '<button class="nut phu" type="button" id="luuAnh">Lưu ảnh thẻ</button>' : ''}<button class="nut" type="button" data-dong>HOÀN THÀNH</button></div>`;
+  ganLop($('lopThe'));
+  const l = $('luuAnh'); if (l) l.onclick = () => luuAnh(t);
+  moLop('lopThe');
+}
+async function xemThe() {
+  let ds = [];
+  try { const r = await goiPost('mk_cua_toi', { ct: D.ct.slug, thietBi: thietBi() }); if (r.ok) ds = r.data; } catch (e) {}
+  if (!ds.length) try { ds = JSON.parse(localStorage.getItem(KHOA + 'the_' + D.ct.slug) || '[]'); } catch (e) {}
+  $('noiDs').innerHTML = ds.length ? ds.map(t => theHTML(t, true)).join('') : '<div class="bao">Bạn chưa có thẻ lộc nào trên máy này.</div>';
+  ganLop($('lopDs'));
+  moLop('lopDs');
+}
+function ganLop(l) {
+  l.querySelectorAll('[data-dong]').forEach(b => b.onclick = () => dongLop());
+  l.querySelectorAll('[data-chep]').forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.chep); b.textContent = 'Đã chép'; }
+    catch (e) { b.textContent = b.dataset.chep; }
+  });
+}
+let LOP_MO = null;
+function moLop(id) {
+  if (LOP_MO) $(LOP_MO).classList.remove('mo');
+  else history.pushState({ lop: 1 }, '');
+  LOP_MO = id; $(id).classList.add('mo');
+}
+function dongLop(tuBack) {
+  if (!LOP_MO) return;
+  $(LOP_MO).classList.remove('mo'); LOP_MO = null;
+  if (!tuBack) history.back();
+}
+addEventListener('popstate', () => { if (LOP_MO) dongLop(true); });
+document.querySelectorAll('.lop').forEach(l => l.addEventListener('click', e => { if (e.target === l) dongLop(); }));
+$('moTheLe').onclick = e => { e.preventDefault(); $('noiTheLe').textContent = (D && D.ct && D.ct.theLe) || 'Thể lệ đang được cập nhật.'; ganLop($('lopTheLe')); moLop('lopTheLe'); };
+
+/* ─── lưu thẻ thành ảnh ─── */
+async function luuAnh(t) {
+  const W = 720, H = 1000, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const nen = g.createLinearGradient(0, 0, 0, H); nen.addColorStop(0, '#B3122C'); nen.addColorStop(1, '#5E0A17'); g.fillStyle = nen; g.fillRect(0, 0, W, H);
+  const anh = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'logo.png'; });
+  g.textAlign = 'center';
+  g.fillStyle = '#FFE7A8'; g.font = '800 40px "Baloo 2",sans-serif';
+  g.fillText('CHÚC MỪNG BẠN ĐÃ SĂN LỘC', W / 2, 90); g.fillText('ĐẦU NĂM THÀNH CÔNG!', W / 2, 140);
+  const x = 60, y = 190, w = W - 120, h = 720, r = 30;
+  g.fillStyle = '#FFF6E2'; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
+  if (anh) g.drawImage(anh, W / 2 - 90, y + 30, 180, 180 * anh.height / anh.width);
+  g.fillStyle = '#B3122C'; g.font = '800 22px "Be Vietnam Pro",sans-serif'; g.fillText('BOOM MUSICBOX · VOUCHER TẾT 2027', W / 2, y + 190);
+  g.fillStyle = '#8E0F22'; g.font = '800 54px "Baloo 2",sans-serif'; g.fillText(t.tenDayDu || t.ten, W / 2, y + 265);
+  g.fillStyle = '#7A3B2E'; g.font = '500 26px "Be Vietnam Pro",sans-serif'; g.fillText(t.dieuKien || '', W / 2, y + 310);
+  g.setLineDash([12, 10]); g.strokeStyle = '#D9A55C'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + 360); g.lineTo(x + w, y + 360); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#fff'; g.strokeStyle = '#E0A526'; g.lineWidth = 4; g.beginPath(); g.roundRect(x + 50, y + 400, w - 100, 140, 20); g.fill(); g.stroke();
+  g.fillStyle = '#B3122C'; g.font = '800 20px "Be Vietnam Pro",sans-serif'; g.fillText('MÃ VOUCHER', W / 2, y + 440);
+  g.fillStyle = '#2A0A12'; g.font = '800 54px ui-monospace,Menlo,Consolas,monospace'; g.fillText(t.ma, W / 2, y + 505);
+  g.fillStyle = '#5E0A17'; g.font = '500 26px "Be Vietnam Pro",sans-serif';
+  g.fillText('Chi nhánh: ' + t.chiNhanh, W / 2, y + 600); g.fillText('Hạn dùng: đến ' + ngayGio(t.hanLuc), W / 2, y + 645); g.fillText('Đưa mã cho thu ngân khi thanh toán', W / 2, y + 690);
+  const a = document.createElement('a'); a.download = 'the-loc-boom-' + t.ma + '.png'; a.href = cv.toDataURL('image/png'); a.click();
+}
+
+/* ─── pháo hoa giấy ─── */
+function phaoHoa() {
+  const cv = $('phao'), g = cv.getContext('2d'); cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; g.scale(devicePixelRatio, devicePixelRatio);
+  const mau = ['#F5C242', '#FFE7A8', '#FF5A5F', '#FFFFFF', '#E0A526'];
+  const ds = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .35, vx: (Math.random() - .5) * 14, vy: -Math.random() * 12 - 4, s: 4 + Math.random() * 5, m: mau[Math.floor(Math.random() * mau.length)], q: Math.random() * 6, vq: (Math.random() - .5) * .4 }));
+  let t = 0;
+  (function buoc() {
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    ds.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .32; p.vx *= .99; p.q += p.vq; g.save(); g.translate(p.x, p.y); g.rotate(p.q); g.fillStyle = p.m; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore(); });
+    if (++t < 160) requestAnimationFrame(buoc); else g.clearRect(0, 0, innerWidth, innerHeight);
+  })();
+}
+
+/* ─── khởi động ─── */
+(async function () {
+  try {
+    D = await goiGet('mk_mo', SLUG ? { ct: SLUG } : {});
+    if (!D.ok) throw new Error(D.error || 'loi');
+    if (!D.ct) { const t = TINH_TRANG[D.tinhTrang] || TINH_TRANG.KHONG_CO_CHUONG_TRINH; $('noi').innerHTML = `<div class="the trang-thai"><div class="icon">${t[0]}</div><h2>${t[1]}</h2><div class="bao">${t[2]}</div></div>`; return; }
+    veTrang();
+  } catch (e) {
+    $('noi').innerHTML = '<div class="the trang-thai"><div class="icon">📡</div><h2>Chưa kết nối được</h2><div class="bao">Mạng chập chờn. Bạn tải lại trang giúp mình nhé.</div><button class="nut" type="button" onclick="location.reload()">TẢI LẠI</button></div>';
+  }
+})();
+</script>
+</body>
+</html>

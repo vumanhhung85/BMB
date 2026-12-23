@@ -616,14 +616,14 @@
   function veTrangChu(el) {
     const b = D.banner || {}, dang = (D.data || []).find(x => x.trangThai === 'dang_chay');
     let anhMoi = '', xoaAnh = false;
-    el.innerHTML = `<div class="mmk-goiy">Banner hiện trên trang chủ boommusicbox.vn (phía trên danh sách chi nhánh). Khách bấm vào sẽ sang trang trò chơi. Chỉ là khối chèn thêm, không ảnh hưởng phần đặt phòng.</div>
+    el.innerHTML = `<div class="mmk-goiy">Banner hiện ở đầu trang chủ boommusicbox.vn, thay chỗ logo lớn. Khách bấm nút sẽ sang trang trò chơi. Tắt banner thì trang chủ hiện lại logo như cũ. Có ảnh thì trang chủ dùng ảnh (nên là ảnh ngang khoảng 1600×600); không có ảnh thì dùng mẫu vòng quay đỏ vàng. Không ảnh hưởng phần đặt phòng.</div>
       <div class="mmk-the" style="--m:#B3122C"><div class="mmk-than" style="padding:0">
         <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="mmkBnBat" ${b.bat ? 'checked' : ''}> Hiện banner trên trang chủ</label>
         <div class="mmk-hang"><label>Tiêu đề<input type="text" id="mmkBnTd" maxlength="80" value="${esc(b.tieuDe || 'Xoay lộc đón Tết 2027')}"></label>
           <label>Dòng phụ<input type="text" id="mmkBnPd" maxlength="160" value="${esc(b.phuDe || 'Quay miễn phí, nhận lộc đầu năm từ BOOM MUSICBOX')}"></label>
           <label>Chữ trên nút<input type="text" id="mmkBnNut" maxlength="30" value="${esc(b.nut || 'Quay ngay')}"></label></div>
         <label>Đường dẫn khi bấm<input type="text" id="mmkBnLink" value="${esc(b.link || (dang ? linkGame(dang) : (D.linkGame || 'https://game.boommusicbox.vn/')))}"></label>
-        <label>Ảnh (tuỳ chọn, vuông hoặc ngang)<input type="file" id="mmkBnAnh" accept="image/*"></label>
+        <label>Ảnh banner (tuỳ chọn, ngang khoảng 1600×600)<input type="file" id="mmkBnAnh" accept="image/*"></label>
         ${b.anh ? '<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="mmkBnXoa"> Bỏ ảnh hiện tại</label>' : ''}
         <label>Địa chỉ trang trò chơi (dùng để tạo link từng chương trình)<input type="text" id="mmkLinkGame" value="${esc(D.linkGame || 'https://game.boommusicbox.vn/')}"></label>
         <h4 style="margin:4px 0 0">Xem trước</h4><div id="mmkBnXem"></div>
