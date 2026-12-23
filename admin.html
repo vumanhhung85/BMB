@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.23-1">
+<meta name="bmb-phien-ban" content="2026.12.23-2">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -545,7 +545,8 @@ button.stat:hover{border-color:var(--pri);transform:translateY(-1px)}
 /* modal "Lịch sử & trao đổi" */
 #modalOverlay{position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(3px);
   z-index:200;align-items:center;justify-content:center;padding:20px}
-#modalOverlay>.form-card{box-shadow:var(--shadow)}
+#modalOverlay>.form-card{box-shadow:var(--shadow);max-width:520px;max-height:80vh}
+@media(min-width:900px){#modalOverlay>.form-card{max-width:min(1100px,94vw);max-height:94vh}}
 .ls-timeline{position:relative;padding-left:22px}
 .ls-timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line)}
 .ls-item{position:relative;padding-bottom:16px}
@@ -1442,7 +1443,7 @@ select.ln-goc{display:none!important}
 </div><!-- /#app -->
 
 <div id="modalOverlay" style="display:none" onclick="if(event.target===this) dongLichSuNut()">
-  <div class="form-card" style="max-width:520px;width:100%;max-height:80vh;overflow-y:auto">
+  <div class="form-card" style="width:100%;overflow-y:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <h3 id="lsTieuDe" style="font-size:16px">Lịch sử xử lý</h3>
       <button class="btn btn-ghost btn-sm" onclick="dongLichSuNut()">✕</button>

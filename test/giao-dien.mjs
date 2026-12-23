@@ -1400,11 +1400,33 @@ kb('Thanh toán · Kế toán trưởng nhập danh mục từ file Excel MIS (x
     await trang.waitForFunction(() => !document.querySelector('.mtt-lop[data-ten="mis"]'), null, { timeout: 10000 });
     bang(m.sql('SELECT COUNT(*) n FROM tt_ncc')[0].n, 72); bang(m.sql('SELECT COUNT(*) n FROM tt_hang_muc')[0].n, 2);
     bang(m.sql(`SELECT ma_noi_bo || '=' || ma_ke_toan v FROM tt_anh_xa WHERE loai='chi_nhanh' ORDER BY ma_noi_bo`).map(x => x.v).join(), 'CN01=HCM-TH008,VP=HCM-VP011', 'Văn phòng (phiếu mua tập trung) ghép mã bộ phận Văn Phòng');
-    // ô tìm trong danh mục: 72 dòng, chỉ hiện 60; gõ thì thu hẹp
-    await trang.waitForFunction(() => (document.querySelector('#mttNoi') || {}).textContent.includes('Đang hiện 60 / 72'), null, { timeout: 8000 }).catch(() => {});   // danh sách tải lại sau khi nhập: chờ thay vì đọc ngay
-    dung((await trang.textContent('#mttNoi')).includes('Đang hiện 60 / 72'), 'giới hạn 60 dòng + gợi ý');
-    await trang.fill('#mttDmQ', 'thạch lam');
-    await trang.waitForFunction(() => document.querySelectorAll('.mtt-bang tbody tr').length > 0 && /Đá lạnh CN Thạch Lam/.test(document.querySelector('.mtt-bang tbody').textContent) && !/Đang hiện/.test(document.querySelector('#mttNoi').textContent), null, { timeout: 5000 });
+    // danh mục dài: cuộn trong khung, ô tìm lọc ngay (không dấu cũng ra)
+    await trang.waitForFunction(() => document.querySelectorAll('#mttNoi .mtt-khung tbody tr[data-tim]').length >= 74, null, { timeout: 8000 });
+    const khung = await trang.$eval('#mttDmQ + .mtt-khung', e => ({ cao: e.clientHeight, noiDung: e.scrollHeight }));
+    dung(khung.cao <= 442 && khung.noiDung > khung.cao * 2, 'nhà cung cấp cuộn trong khung: ' + JSON.stringify(khung));
+    const hien = sel => trang.$$eval(sel, ds => ds.filter(x => !x.hidden).map(x => x.textContent));
+    bang((await hien('#mttDmQ + .mtt-khung tbody tr')).length, 72);
+    await trang.click('#mttDmQ'); await trang.keyboard.type('thach lam');
+    const loc = await hien('#mttDmQ + .mtt-khung tbody tr');
+    bang(loc.length, 1, 'gõ không dấu vẫn ra'); dung(loc[0].includes('Đá lạnh CN Thạch Lam'));
+    await trang.fill('#mttHmQ', 'tien dien');
+    bang((await hien('#mttHmQ + .mtt-khung tbody tr')).length, 1, 'hạng mục cũng lọc được');
+    await trang.fill('#mttAxQ', 'vp011');
+    const sang = await trang.$$eval('.mtt-ax tr.mtt-sang td:first-child', ds => ds.map(x => x.textContent));
+    bang(sang.join(), 'Văn phòng (mua tập trung)', 'gõ mã → chi nhánh đó sáng lên');
+    await trang.fill('#mttAxQ', 'tay hoa');
+    bang(await trang.$$eval('.mtt-ax tr.mtt-sang td:first-child', ds => ds.map(x => x.textContent).join()), 'Tây Hòa', 'gõ tên không dấu');
+    dung((await trang.textContent('#mttAxKq')).includes('Tây Hòa'));
+    bang((await hien('.mtt-ax tbody tr')).length, 3, 'bảng mã không ẩn dòng nào');
+    await trang.locator('.mtt-ax').scrollIntoViewIfNeeded();
+    await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '53-tt-danh-muc-tim.png'), fullPage: true });
+    // khung nhập mở rộng trên máy tính
+    await trang.click('[data-act="nccMoi"]');
+    await trang.waitForSelector('.mtt-lop .mtt-tam'); await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, '54-tt-modal-rong.png') });
+    const rongTam = await trang.$eval('.mtt-lop .mtt-tam', e => [e.getBoundingClientRect().width, window.innerWidth]);
+    dung(rongTam[0] >= Math.min(1100, rongTam[1] * 0.94) - 2, 'khung nhập rộng: ' + rongTam.join('/'));
+    await trang.click('.mtt-lop [data-act="dong"]');
     // người lập: trả NCC, gõ tên rồi chọn
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
     await dangNhapUI(trang, 'ql01');

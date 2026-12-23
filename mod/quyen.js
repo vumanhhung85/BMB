@@ -71,6 +71,7 @@
     '@keyframes mqyMo{from{opacity:0}}@keyframes mqyKeo{from{transform:translateY(40px);opacity:0}}',
     '.mqy-ngan{width:100%;max-width:700px;background:var(--surface);color:var(--txt);border-radius:22px 22px 0 0;display:flex;flex-direction:column;max-height:94vh;animation:mqyKeo .3s cubic-bezier(.2,.9,.3,1) both;overflow:hidden}',
     '@media(min-width:700px){.mqy-phu{align-items:center}.mqy-ngan{border-radius:22px;max-height:90vh}}',
+    '@media(min-width:900px){.mqy-ngan{max-width:min(1100px,94vw);max-height:94vh}}',
     '.mqy-dau{position:relative;overflow:hidden;flex:none;padding:16px 50px 16px 16px;color:var(--hdr-txt);background:var(--hdr)}',
     '.mqy-dau::before{content:"";position:absolute;right:-40px;top:-60px;width:210px;height:210px;border-radius:50%;background:radial-gradient(circle,var(--acc) 0%,transparent 66%);opacity:.3;pointer-events:none}',
     '.mqy-dau-t{position:relative;display:flex;align-items:center;gap:12px}',

@@ -85,7 +85,7 @@
 .mns-lop{position:fixed;inset:0;z-index:180;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;animation:mnsMo .18s both}
 @keyframes mnsMo{from{opacity:0}}
 .mns-tam{width:min(620px,100%);max-height:94vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -20px 60px -20px rgba(0,0,0,.5);animation:mnsKeo .25s both}
-@media(min-width:900px){.mns-lop{align-items:center}.mns-tam{border-radius:22px;max-height:90vh}}
+@media(min-width:900px){.mns-lop{align-items:center}.mns-tam{width:min(1100px,94vw);border-radius:22px;max-height:94vh}}
 @keyframes mnsKeo{from{transform:translateY(50px);opacity:0}}
 .mns-dau{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--hdr);color:var(--hdr-txt)}
 .mns-dau h4{margin:0;flex:1;font:800 17px/1.25 'Baloo 2','Be Vietnam Pro',sans-serif}

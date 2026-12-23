@@ -139,6 +139,10 @@
 .mtt-chon{width:22px;height:22px;accent-color:var(--pri);align-self:center;flex:none}
 .mtt-ax input{width:128px;min-height:34px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--txt);padding:4px 8px;font:inherit}
 .mtt-ax td:first-child,.mtt-ax th:first-child{position:sticky;left:0;background:var(--surface);min-width:110px}
+.mtt-ax th:first-child{z-index:3;background:var(--surface2)}
+.mtt-ax tr.mtt-sang td{background:#FFD84D!important;color:#2B0A45;font-weight:800;animation:mttSang .9s ease-in-out 2}
+.mtt-ax tr.mtt-sang input{border-color:#7C3AED;border-width:2px;font-weight:700}
+@keyframes mttSang{50%{background:#FF9F43}}
 .mtt-cham{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .mtt-cham span{height:6px;width:26px;border-radius:9px;background:var(--line)}
 .mtt-cham span.xong{background:#15803D}.mtt-cham span.nay{background:#FFC928;animation:mttNhip 1.4s infinite}
@@ -148,7 +152,10 @@
 .mtt-lop{position:fixed;inset:0;z-index:180;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;animation:mttMo .18s both}
 @keyframes mttMo{from{opacity:0}}
 .mtt-tam{width:min(860px,100%);max-height:94vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -20px 60px -20px rgba(0,0,0,.5);animation:mttKeo .25s both;-webkit-overflow-scrolling:touch}
-@media(min-width:900px){.mtt-lop{align-items:center}.mtt-tam{border-radius:22px;max-height:90vh}}
+@media(min-width:900px){.mtt-lop{align-items:center}.mtt-tam{width:min(1100px,94vw);border-radius:22px;max-height:94vh}}
+@media(min-width:900px){.mtt-lop[data-ten="qr"] .mtt-tam{width:860px;max-width:94vw}}
+/* máy tính: mỗi dòng chi phí chia 6 cột, ô Nhà cung cấp và Hạng mục rộng gấp rưỡi vì tên dài */
+@media(min-width:900px){.mtt-sd .mtt-hai{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:row dense}.mtt-sd .mtt-hai>*{grid-column:span 2}.mtt-sd .mtt-hai>.mtt-c3{grid-column:span 3}}
 @keyframes mttKeo{from{transform:translateY(50px);opacity:0}}
 .mtt-dau{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--hdr);color:var(--hdr-txt)}
 .mtt-dau h4{margin:0;flex:1;font:800 17px/1.25 'Baloo 2','Be Vietnam Pro',sans-serif;min-width:0;overflow-wrap:anywhere}
@@ -244,6 +251,11 @@
 .mtt-bang th,.mtt-bang td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
 .mtt-bang th{font-size:11.5px;color:var(--txt-mute);text-transform:uppercase}
 .mtt-cuon{overflow-x:auto}
+.mtt-tim{width:100%;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--txt);padding:6px 10px;font:inherit;margin-bottom:8px}
+.mtt-tim:focus{border-color:var(--pri);outline:0}
+.mtt-khung{max-height:min(440px,55vh);overflow:auto;border:1px solid var(--line);border-radius:12px;position:relative;-webkit-overflow-scrolling:touch}
+.mtt-khung thead th{position:sticky;top:0;z-index:2;background:var(--surface2)}
+.mtt-khongkhop{padding:14px;text-align:center}
 .mtt-nho{font-size:12px;color:var(--txt-mute)}
 @media(max-width:600px){.mtt-the{flex-wrap:wrap}.mtt-the .tien{align-self:flex-start}.mtt-loai{grid-template-columns:1fr}}
 `;
@@ -706,8 +718,8 @@
         <label class="mtt-truong" style="grid-column:1/-1">Nội dung *<input data-k="noiDung" value="${esc(x.noiDung)}" maxlength="300" placeholder="vd: Mua 2 bóng đèn LED phòng 5"></label>
         <label class="mtt-truong">Số tiền đề nghị *<input data-k="soTien" inputmode="numeric" value="${x.soTien === '' ? '' : (Number(x.soTien) || 0).toLocaleString('vi-VN')}" placeholder="0"></label>
         <label class="mtt-truong">Số tiền trên chứng từ<input data-k="soTienChungTu" inputmode="numeric" value="${x.soTienChungTu === '' || x.soTienChungTu == null ? '' : Number(x.soTienChungTu).toLocaleString('vi-VN')}" placeholder="nếu làm tròn"></label>
-        <label class="mtt-truong">Nhà cung cấp ${s.loai === 'tra_ncc' ? '*' : ''}<span style="display:flex;gap:6px"><input data-k="nccTim" list="mttNccDl" autocomplete="off" value="${esc(x.nccMa ? nccNhanMa(x.nccMa) : '')}" placeholder="Gõ tên hoặc mã MIS để tìm…" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" data-act="nccNhanh" data-i="${i}" title="Thêm nhà cung cấp mới">➕ Mới</button></span></label>
-        <label class="mtt-truong">Hạng mục<select data-k="hangMucMa">${hmOpt(x.hangMucMa)}</select></label>
+        <label class="mtt-truong mtt-c3">Nhà cung cấp ${s.loai === 'tra_ncc' ? '*' : ''}<span style="display:flex;gap:6px"><input data-k="nccTim" list="mttNccDl" autocomplete="off" value="${esc(x.nccMa ? nccNhanMa(x.nccMa) : '')}" placeholder="Gõ tên hoặc mã MIS để tìm…" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" data-act="nccNhanh" data-i="${i}" title="Thêm nhà cung cấp mới">➕ Mới</button></span></label>
+        <label class="mtt-truong mtt-c3">Hạng mục<select data-k="hangMucMa">${hmOpt(x.hangMucMa)}</select></label>
         <label class="mtt-truong">Loại chứng từ<select data-k="loaiChungTu">${ctOpt(x.loaiChungTu)}</select></label>
         <label class="mtt-truong">Số hoá đơn / chứng từ<input data-k="soHoaDon" value="${esc(x.soHoaDon)}" maxlength="40"></label>
         <label class="mtt-truong">Ngày chứng từ<input data-k="ngayChungTu" type="date" value="${esc(x.ngayChungTu)}"></label>
@@ -788,32 +800,58 @@
   }
 
   /* ───────── danh mục / cài đặt ───────── */
-  let AX = null, DANH_MUC_Q = '', DM_TIMER = null;
+  let AX = null, DANH_MUC_Q = '', HM_Q = '', AX_Q = '';
   const AX_COT = [['chi_nhanh', 'Bộ phận'], ['tien_mat', 'TK quỹ tiền mặt'], ['kho', 'Mã kho hàng'], ['kho_ccdc', 'Mã kho CCDC']];
   async function veDanhMuc() {
     const noi = $('mttNoi');
     if (coQ('DM') && !AX) { try { AX = (await goi('tt_anh_xa', {})).data; } catch (e) { AX = []; } }
     const ma = (loai, id) => ((AX || []).find(x => x.loai === loai && x.maNoiBo === id) || {}).maKeToan || '';
     const sua = coQ('DM');
-    const q = (DANH_MUC_Q || '').trim().toLowerCase(), chuaMa = x => (x.ten + ' ' + x.ma + ' ' + x.maKeToan).toLowerCase();
-    const nccLoc = (DM.ncc || []).filter(n => !q || chuaMa(n).includes(q)), nccHien = nccLoc.slice(0, 60);
+    const cuonCu = [...noi.querySelectorAll('.mtt-khung')].map(e => e.scrollTop);   // lưu xong vẽ lại vẫn giữ chỗ đang xem
     noi.innerHTML = `${toanChuoi('DM') ? `<div class="mtt-box" style="border-color:#0EA5A4"><h5>📥 Nhập danh mục từ MIS</h5>
       <div class="mtt-nho" style="margin-bottom:8px">Chọn file Excel xuất từ MIS (có các trang Nhà cung cấp, Mã phí, Bộ phận). Mã đã có thì bỏ qua, không ghi đè phần kế toán đã sửa.</div>
       <button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="nhapMis">📂 Chọn file Excel MIS</button>
       <input type="file" id="mttMisFile" accept=".xlsx,.xls" hidden></div>` : ''}
-      <div class="mtt-box"><h5>🏪 Nhà cung cấp <span class="mtt-nho">(${nccLoc.length}${q ? ' khớp / ' + (DM.ncc || []).length : ''})</span>${sua ? '<button type="button" class="btn btn-y btn-sm" data-act="nccMoi">➕ Thêm</button>' : ''}</h5>
-      <input id="mttDmQ" value="${esc(DANH_MUC_Q)}" placeholder="Tìm nhà cung cấp theo tên hoặc mã…" autocomplete="off" style="width:100%;min-height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--txt);padding:6px 10px;font:inherit;margin-bottom:8px">
-      <div class="mtt-cuon"><table class="mtt-bang"><thead><tr><th>Mã</th><th>Tên</th><th>MST</th><th>Ngân hàng · STK</th><th>Mã MIS</th><th></th></tr></thead><tbody>
-      ${nccHien.map(n => `<tr style="${n.hoatDong ? '' : 'opacity:.5'}"><td>${esc(n.ma)}</td><td>${esc(n.ten)}</td><td>${esc(n.mst)}</td><td>${esc(n.nganHang)} ${esc(n.soTk)}</td><td>${n.maKeToan ? esc(n.maKeToan) : '<span style="color:var(--warn)">chưa có</span>'}</td><td>${sua ? `<button type="button" class="btn btn-ghost btn-sm" data-act="nccSua" data-ma="${esc(n.ma)}">✏️</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mtt-nho">Chưa có nhà cung cấp.</td></tr>'}
-      </tbody></table></div>${nccLoc.length > nccHien.length ? `<div class="mtt-nho" style="margin-top:6px">Đang hiện ${nccHien.length} / ${nccLoc.length} dòng — gõ vào ô tìm để thu hẹp.</div>` : ''}</div>
-      ${sua ? `<div class="mtt-box"><h5>🏷 Hạng mục chi phí <button type="button" class="btn btn-y btn-sm" data-act="hmMoi">➕ Thêm</button></h5>
-      <div class="mtt-cuon"><table class="mtt-bang"><thead><tr><th>Mã</th><th>Tên</th><th>Luồng gợi ý</th><th>Mã MIS</th><th></th></tr></thead><tbody>
-      ${(DM.hangMuc || []).map(h => `<tr style="${h.hoatDong ? '' : 'opacity:.5'}"><td>${esc(h.ma)}</td><td>${esc(h.ten)}</td><td>${esc(DM.luong[h.luongGoiY] || '')}</td><td>${esc(h.maKeToan)}</td><td><button type="button" class="btn btn-ghost btn-sm" data-act="hmSua" data-ma="${esc(h.ma)}">✏️</button></td></tr>`).join('') || '<tr><td colspan="5" class="mtt-nho">Chưa có hạng mục.</td></tr>'}
-      </tbody></table></div></div>
+      <div class="mtt-box"><h5>🏪 Nhà cung cấp <span class="mtt-nho" data-dem></span>${sua ? '<button type="button" class="btn btn-y btn-sm" data-act="nccMoi">➕ Thêm</button>' : ''}</h5>
+      <input id="mttDmQ" class="mtt-tim" type="search" value="${esc(DANH_MUC_Q)}" placeholder="🔎 Tìm nhà cung cấp theo tên, mã, mã MIS…" autocomplete="off">
+      <div class="mtt-cuon mtt-khung"><table class="mtt-bang"><thead><tr><th>Mã</th><th>Tên</th><th>MST</th><th>Ngân hàng · STK</th><th>Mã MIS</th><th></th></tr></thead><tbody>
+      ${(DM.ncc || []).map(n => `<tr data-tim="${esc(boDauTim(n.ten + ' ' + n.ma + ' ' + n.maKeToan))}" style="${n.hoatDong ? '' : 'opacity:.5'}"><td>${esc(n.ma)}</td><td>${esc(n.ten)}</td><td>${esc(n.mst)}</td><td>${esc(n.nganHang)} ${esc(n.soTk)}</td><td>${n.maKeToan ? esc(n.maKeToan) : '<span style="color:var(--warn)">chưa có</span>'}</td><td>${sua ? `<button type="button" class="btn btn-ghost btn-sm" data-act="nccSua" data-ma="${esc(n.ma)}">✏️</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mtt-nho">Chưa có nhà cung cấp.</td></tr>'}
+      </tbody></table><div class="mtt-nho mtt-khongkhop" data-khong hidden>Không có dòng nào khớp.</div></div></div>
+      ${sua ? `<div class="mtt-box"><h5>🏷 Hạng mục chi phí <span class="mtt-nho" data-dem></span><button type="button" class="btn btn-y btn-sm" data-act="hmMoi">➕ Thêm</button></h5>
+      <input id="mttHmQ" class="mtt-tim" type="search" value="${esc(HM_Q)}" placeholder="🔎 Tìm hạng mục theo tên hoặc mã phí…" autocomplete="off">
+      <div class="mtt-cuon mtt-khung"><table class="mtt-bang"><thead><tr><th>Mã</th><th>Tên</th><th>Luồng gợi ý</th><th>Mã MIS</th><th></th></tr></thead><tbody>
+      ${(DM.hangMuc || []).map(h => `<tr data-tim="${esc(boDauTim(h.ten + ' ' + h.ma + ' ' + h.maKeToan))}" style="${h.hoatDong ? '' : 'opacity:.5'}"><td>${esc(h.ma)}</td><td>${esc(h.ten)}</td><td>${esc(DM.luong[h.luongGoiY] || '')}</td><td>${esc(h.maKeToan)}</td><td><button type="button" class="btn btn-ghost btn-sm" data-act="hmSua" data-ma="${esc(h.ma)}">✏️</button></td></tr>`).join('') || '<tr><td colspan="5" class="mtt-nho">Chưa có hạng mục.</td></tr>'}
+      </tbody></table><div class="mtt-nho mtt-khongkhop" data-khong hidden>Không có dòng nào khớp.</div></div></div>
       <div class="mtt-box"><h5>🔗 Mã bên MIS của từng chi nhánh</h5><div class="mtt-nho" style="margin-bottom:8px">Dùng khi xuất UNC, phiếu chi, phiếu nhập kho. Ô nào sai thì sửa rồi bấm Lưu.</div>
-      <div class="mtt-cuon" style="max-height:420px"><table class="mtt-bang mtt-ax"><thead><tr><th>Chi nhánh</th>${AX_COT.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>
+      <input id="mttAxQ" class="mtt-tim" type="search" value="${esc(AX_Q)}" placeholder="🔎 Gõ tên chi nhánh hoặc mã, dòng khớp sẽ sáng lên…" autocomplete="off">
+      <div class="mtt-nho" id="mttAxKq" style="margin:-4px 0 6px" aria-live="polite"></div>
+      <div class="mtt-cuon mtt-khung"><table class="mtt-bang mtt-ax"><thead><tr><th>Chi nhánh</th>${AX_COT.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>
       ${[...(C.chiNhanh() || []), { id: 'VP', ten: 'Văn phòng (mua tập trung)' }].map(c => `<tr><td>${esc(c.ten)}</td>${AX_COT.map(k => `<td><input data-ax="${esc(c.id)}" data-loai="${k[0]}" value="${esc(ma(k[0], c.id))}" maxlength="40" aria-label="${esc(k[1] + ' ' + c.ten)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <button type="button" class="btn btn-y btn-sm" data-act="luuAx" style="margin-top:10px">💾 Lưu mã MIS</button></div>` : ''}`;
+    noi.querySelectorAll('.mtt-khung').forEach((e, i) => { e.scrollTop = cuonCu[i] || 0; });
+    for (const id of ['mttDmQ', 'mttHmQ']) if ($(id)) locBang($(id));
+    if ($('mttAxQ') && AX_Q) sangChiNhanh($('mttAxQ'), true);
+  }
+  const boDauTim = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().trim();
+  /** Lọc bảng danh mục ngay trên trang (không tải lại, không mất con trỏ đang gõ). */
+  function locBang(o) {
+    const hop = o.closest('.mtt-box'), q = boDauTim(o.value), dong = [...hop.querySelectorAll('tbody tr[data-tim]')];
+    let n = 0;
+    for (const tr of dong) { tr.hidden = !!q && !tr.dataset.tim.includes(q); if (!tr.hidden) n++; }
+    hop.querySelector('[data-dem]').textContent = q ? '(' + n + ' khớp / ' + dong.length + ')' : '(' + dong.length + ')';
+    hop.querySelector('[data-khong]').hidden = n > 0 || !dong.length;
+  }
+  /** Bảng mã MIS: không ẩn dòng nào, gõ tới đâu chi nhánh khớp sáng lên và khung tự cuộn tới dòng đầu tiên. */
+  function sangChiNhanh(o, giuCho) {
+    const hop = o.closest('.mtt-box'), khung = hop.querySelector('.mtt-khung'), q = boDauTim(o.value);
+    let dau = null; const ten = [];
+    for (const tr of hop.querySelectorAll('tbody tr')) {
+      const khop = !!q && boDauTim(tr.cells[0].textContent + ' | ' + [...tr.querySelectorAll('input')].map(i => i.value).join(' | ')).includes(q);
+      tr.classList.toggle('mtt-sang', khop);
+      if (khop) { dau = dau || tr; ten.push(tr.cells[0].textContent); }
+    }
+    $('mttAxKq').textContent = !q ? '' : !ten.length ? 'Không thấy chi nhánh nào khớp.' : 'Đang sáng ' + ten.length + ' chi nhánh' + (ten.length <= 3 ? ': ' + ten.join(', ') : '') + '.';
+    if (dau && !giuCho) { khung.scrollTop = Math.max(0, dau.offsetTop - khung.querySelector('thead').offsetHeight - 4); khung.scrollLeft = 0; }
   }
   async function moNccForm(n) {
     n = n || { ma: '', ten: '', mst: '', diaChi: '', sdt: '', nganHang: '', maNh: '', soTk: '', chuTk: '', maKeToan: '', ghiChu: '', hoatDong: true };
@@ -1490,11 +1528,9 @@
   function goChung(e) {
     const t = e.target;
     if (t.id === 'mttQ') return veDS();
-    if (t.id === 'mttDmQ') {
-      DANH_MUC_Q = t.value; clearTimeout(DM_TIMER);
-      DM_TIMER = setTimeout(async () => { await veDanhMuc(); const el = $('mttDmQ'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250);
-      return;
-    }
+    if (t.id === 'mttDmQ') { DANH_MUC_Q = t.value; return locBang(t); }
+    if (t.id === 'mttHmQ') { HM_Q = t.value; return locBang(t); }
+    if (t.id === 'mttAxQ') { AX_Q = t.value; return sangChiNhanh(t); }
     if (SUA && t.closest('.mtt-lop[data-ten="sua"]')) {
       if (t.dataset.f === 'gap') return;
       if (t.dataset.f) { SUA[t.dataset.f] = t.value; return; }

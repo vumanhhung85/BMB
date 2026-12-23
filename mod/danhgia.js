@@ -140,6 +140,7 @@
     '.mdg-lua button{border:1.5px solid var(--line);background:var(--surface2);color:var(--txt);border-radius:12px;padding:10px;text-align:left;cursor:pointer;font-weight:600;font-size:13.5px}',
     '.mdg-lua button.bat{border-color:var(--pri);background:var(--sel);color:var(--pri);font-weight:800}',
     '.mdg-ngan textarea{min-height:90px;resize:vertical}',
+    '@media(min-width:900px){.mdg-ngan{max-width:min(1100px,94vw);max-height:94vh}.mdg-ngan .mdg-lua{grid-template-columns:repeat(4,1fr)}.mdg-ngan textarea{min-height:200px}}',
     '.mdg-ngan .hang2{display:flex;gap:8px;margin-top:14px}.mdg-ngan .hang2 .btn{flex:1}',
     '.mdg-ngan .loi{color:var(--bad);font-size:13px;margin-top:8px;min-height:18px}',
     '.mdg-anhlon{position:fixed;inset:0;z-index:1600;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;padding:14px}',
