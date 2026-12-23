@@ -1,0 +1,699 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════
+   MODULE "MARKETING" — cắm vào vỏ admin.html (23/12/2026). Phòng Marketing BOOM MUSICBOX quản lý:
+   chương trình khuyến mãi / trò chơi (đợt 1: vòng quay "Xoay lộc đón Tết 2027"), kho mã voucher iPOS (nhập Excel/CSV
+   theo ô), báo cáo + xuất Excel, đối soát file iPOS mã đã dùng, banner trang chủ, phân quyền trong phòng.
+   Quyền MARKETING.* (XEM, SOAN, BAT_TAT, KHO_MA, DOISOAT, BAOCAO, XUAT, PHAN_QUYEN) — giao diện chỉ hiện phần có quyền;
+   máy chủ kiểm lại mọi thao tác. Mọi id/lớp CSS bắt đầu bằng "mmk".
+   Đăng ký window.BMB_MOD.marketing = { mo(khung, ctx, view), dongKhiBack() }.
+   ═══════════════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  let C = null, K = null, D = null, TAB = '', CT = '', LOP = [];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const p2 = n => String(n).padStart(2, '0');
+  const homNay = (cong = 0) => { const d = new Date(Date.now() + cong * 864e5); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  const ngayGio = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] : ''; };
+  const ngay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+  const so = n => Number(n || 0).toLocaleString('vi-VN');
+  const khongDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+  const LOI = {
+    FORBIDDEN: 'Tài khoản này không có quyền làm việc này.', KHONG_TIM_THAY: 'Không tìm thấy (có thể vừa bị đổi). Tải lại thử.',
+    CAN_TEN: 'Nhập tên chương trình.', SLUG_SAI: 'Đường dẫn chỉ gồm chữ không dấu, số và dấu gạch.', SLUG_TRUNG: 'Đường dẫn này đã có chương trình khác dùng.',
+    NGAY_SAI: 'Ngày giờ chưa đúng.', DEN_TRUOC_TU: 'Ngày kết thúc phải sau ngày bắt đầu.', GIO_SAI: 'Giờ quay chưa đúng (chọn cả giờ bắt đầu và giờ kết thúc, khác nhau).',
+    CAN_CHI_NHANH: 'Chọn ít nhất 1 chi nhánh.', BAD_BRANCH: 'Có chi nhánh không còn trong hệ thống.', LUOT_SAI: 'Số lượt chưa đúng.', HAN_SAI: 'Hạn dùng 0–365 ngày.',
+    CAN_IT_NHAT_2_O: 'Vòng quay cần ít nhất 2 ô.', QUA_NHIEU_O: 'Tối đa 16 ô.', TRUNG_MA_O: 'Hai ô trùng mã ô.', CAN_TEN_O: 'Ô nào cũng cần tên.',
+    TY_LE_SAI: 'Tỉ lệ phải là số từ 0 trở lên.', TRAN_SAI: 'Giới hạn chi nhánh/ngày phải là số nguyên từ 0.', CAN_O_LOI_CHUC: 'Cần ít nhất 1 ô lời chúc đang bật (nơi lượt quay rơi về khi hết mã).',
+    TY_LE_TAT_CA_0: 'Cần ít nhất 1 ô có tỉ lệ lớn hơn 0.', DANG_CHAY_TAM_DUNG_TRUOC: 'Chương trình đang chạy: muốn đổi ô, tỉ lệ, lượt, giờ, phạm vi… hãy Tạm dừng trước rồi sửa.',
+    DA_KET_THUC: 'Chương trình đã kết thúc, không sửa được.', CHUYEN_TRANG_THAI_SAI: 'Không chuyển được sang trạng thái này.', DA_QUA_NGAY_KET_THUC: 'Đã qua ngày kết thúc. Sửa ngày kết thúc trước khi bật.',
+    KHONG_CO_O: 'Không thấy ô này.', O_KHONG_CAN_MA: 'Ô lời chúc không cần mã.', FILE_TRONG: 'File không có dòng nào.', QUA_NHIEU_DONG: 'File quá 20.000 dòng, chia nhỏ ra giúp mình.',
+    KHONG_CO_MA_HOP_LE: 'Không có mã nào hợp lệ để nhập.', CAN_MA: 'Nhập mã cần tra.', KHONG_CO_MA: 'Không thấy mã này (hoặc mã không thuộc chi nhánh của bạn).',
+    CAN_LY_DO: 'Nhập lý do (ít nhất 3 ký tự).', KHONG_HUY_DUOC: 'Mã đã dùng hoặc đã hủy rồi.', LINK_SAI: 'Đường dẫn phải bắt đầu bằng https://', CAN_LINK: 'Bật banner thì cần đường dẫn.',
+    ANH_SAI_DINH_DANG: 'Ảnh phải là JPG, PNG hoặc WEBP.', ANH_QUA_LON: 'Ảnh quá lớn.', KHONG_TU_CAP: 'Không tự cấp quyền cho chính mình.', KHONG_TU_THU: 'Không tự thu quyền của chính mình.',
+    QUYEN_KHONG_HOP_LE: 'Chỉ cấp được quyền Marketing.', KHONG_CO_TAI_KHOAN: 'Tài khoản không hợp lệ (tài khoản chi nhánh/quầy không cấp được).',
+    THU_LAI: 'Máy chủ bận, bấm lại giúp mình.', CHUA_HO_TRO: 'Máy chủ chưa có chức năng này (Worker chưa cập nhật bản mới).'
+  };
+  const loiTxt = e => LOI[e && e.message] || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
+  async function goi(action, body) {
+    const j = await C.api(Object.assign({ action }, body || {}));
+    if (!j || !j.ok) { const e = new Error((j && j.error) || 'SERVER_ERROR'); e.j = j || {}; throw e; }
+    return j;
+  }
+  const coQ = q => C.coQ(q);
+  const TT_MAU = { nhap: ['#7C6A99', 'Nháp', '📝'], dang_chay: ['#15803D', 'Đang chạy', '🟢'], tam_dung: ['#C2610C', 'Tạm dừng', '⏸️'], ket_thuc: ['#6B7280', 'Kết thúc', '🏁'] };
+  const MA_TT = { chua_cap: 'Chưa cấp', da_cap: 'Đã cấp', da_dung: 'Đã dùng', het_han: 'Hết hạn', huy: 'Hủy' };
+  const MAU_TET = [
+    ['O01', 'Lộc về may mắn', 'Lộc về may mắn', 'Chúc bạn năm mới an khang thịnh vượng', 'loi_chuc'],
+    ['O02', 'Lộc về đúng nhịp', 'Lộc về đúng nhịp', 'Chúc bạn năm mới an khang thịnh vượng', 'loi_chuc'],
+    ['O03', 'Tặng 2 xu gắp gấu', 'Tặng 2 xu gắp gấu', 'Tặng luôn khi quay trúng', 'voucher'],
+    ['O04', 'Giảm 10K', 'Giảm 10K', 'Hóa đơn từ 70.000đ', 'voucher'],
+    ['O05', 'Giảm 40K', 'Giảm 40K', 'Hóa đơn từ 180.000đ', 'voucher'],
+    ['O06', 'Giảm 20K', 'Giảm 20K', 'Hóa đơn từ 125.000đ', 'voucher'],
+    ['O07', 'Tặng 1 nước ngọt', 'Tặng 1 nước ngọt bất kỳ', 'Áp dụng mã nước 15.000đ', 'voucher'],
+    ['O08', 'Tặng 10 xu gắp gấu', 'Tặng 10 xu gắp gấu', 'Hóa đơn từ 300.000đ', 'voucher'],
+    ['O09', 'Giảm 10%', 'Giảm 10%', 'Tặng luôn khi quay trúng', 'voucher']
+  ];
+
+  const CSS = `
+.mmk{animation:mmkLen .35s both}
+@keyframes mmkLen{from{opacity:0;transform:translateY(8px)}}
+.mmk-hero{position:relative;overflow:hidden;border-radius:22px;padding:18px 20px;margin-bottom:14px;color:#FFF7E0;background:radial-gradient(circle at 85% 10%,rgba(255,206,92,.35),transparent 40%),linear-gradient(120deg,#7A0E1F 0%,#B3122C 50%,#E0582A 100%);box-shadow:var(--shadow)}
+.mmk-hero::before{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent,rgba(255,215,120,.28),transparent 25%);animation:mmkXoay 12s linear infinite;pointer-events:none}
+.mmk-hero::after{content:"🧧";position:absolute;right:16px;top:4px;font-size:64px;opacity:.28;animation:mmkNay 4s ease-in-out infinite}
+@keyframes mmkXoay{to{transform:rotate(360deg)}}
+@keyframes mmkNay{50%{transform:translateY(-6px) rotate(-5deg)}}
+.mmk-hero h2{position:relative;margin:0 0 4px;font:800 22px/1.2 'Baloo 2','Be Vietnam Pro',sans-serif;color:#FFE2A0}
+.mmk-hero p{position:relative;margin:0;opacity:.92;font-size:13.5px;max-width:760px}
+.mmk-kpi{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px}
+.mmk-kpi>div{background:rgba(255,255,255,.13);border:1px solid rgba(255,226,160,.35);border-radius:14px;padding:10px 12px}
+.mmk-kpi b{display:block;font:800 24px/1 'Baloo 2',sans-serif;color:#FFE7A8}.mmk-kpi span{font-size:12px;opacity:.95}
+.mmk-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.mmk-tabs button{border:1px solid var(--line);background:var(--surface);color:var(--txt);border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer;transition:all .15s}
+.mmk-tabs button.on{background:#B3122C;color:#FFF3D6;border-color:#B3122C;box-shadow:0 6px 16px -8px #B3122C}
+.mmk-chon-ct{display:flex;justify-content:flex-end;margin:-4px 0 12px}.mmk-chon-ct select{min-width:260px;max-width:100%}
+.mmk-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.mmk-the{position:relative;background:var(--surface);border:1px solid var(--line-soft);border-radius:18px;padding:14px;box-shadow:var(--shadow-sm);border-top:5px solid var(--m,#B3122C);animation:mmkLen .3s both;min-width:0}
+.mmk-the h4{margin:0 0 6px;font:800 16px/1.25 'Baloo 2','Be Vietnam Pro',sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mmk-nhan{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#fff;background:var(--m,#7C6A99);border-radius:999px;padding:2px 9px}
+.mmk-dong{display:flex;gap:6px;align-items:baseline;font-size:13.5px;margin:4px 0;color:var(--txt-dim);flex-wrap:wrap}
+.mmk-dong b{color:var(--txt)}
+.mmk-thanh{height:8px;border-radius:99px;background:var(--hover);overflow:hidden;margin:6px 0 2px}
+.mmk-thanh i{display:block;height:100%;background:linear-gradient(90deg,#E0A526,#B3122C);border-radius:99px;transition:width .6s}
+.mmk-nut{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.mmk-trong{text-align:center;padding:36px 16px;color:var(--txt-mute);background:var(--surface);border:1px dashed var(--line);border-radius:16px}
+.mmk-trong .big{font-size:42px;animation:mmkNay 3s ease-in-out infinite}
+.mmk-goiy{background:var(--info-bg);color:var(--info);border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:12px}
+.mmk-canh{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:9px 12px;font-size:13px;margin:8px 0}
+.mmk-bang{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border-radius:14px;overflow:hidden}
+.mmk-bang th,.mmk-bang td{padding:8px 10px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:middle}
+.mmk-bang th{background:var(--sel);font-weight:800;white-space:nowrap}
+.mmk-bang td.so,.mmk-bang th.so{text-align:right;font-variant-numeric:tabular-nums}
+.mmk-cuon{overflow-x:auto;border-radius:14px;border:1px solid var(--line-soft);margin:8px 0}
+.mmk-o{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:22px;border-radius:7px;font-weight:800;font-size:11.5px;color:#7A0E1F;background:#F7E3B5;border:1px solid #E0A526}
+.mmk-o.do{background:#9E1328;color:#FFE7A8;border-color:#7A0E1F}
+.mmk-chip{display:inline-flex;align-items:center;gap:4px;background:var(--sel);color:var(--txt);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin:2px 3px 2px 0}
+.mmk-chip button{all:unset;cursor:pointer;font-weight:900;padding:0 2px;opacity:.7}.mmk-chip button:hover{opacity:1}
+.mmk-o-sua{display:grid;gap:8px}
+.mmk-o-dong{display:grid;grid-template-columns:62px 1fr 1fr;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line-soft);border-left:6px solid var(--m,#E0A526);border-radius:12px;padding:8px}
+.mmk-o-dong .day{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;align-items:center}
+.mmk-o-dong input,.mmk-o-dong select{width:100%;min-width:0}
+.mmk-o-dong .nho{font-size:11px;color:var(--txt-mute);display:block;margin-bottom:2px}
+.mmk-cot{display:flex;align-items:flex-end;gap:4px;height:150px;padding:10px 6px 0;background:var(--surface);border:1px solid var(--line-soft);border-radius:14px;overflow-x:auto}
+.mmk-cot>div{flex:1 0 18px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:18px;height:100%}
+.mmk-cot i{display:block;width:70%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#F3B23A,#B3122C);min-height:2px;transition:height .6s}
+.mmk-cot small{font-size:10px;color:var(--txt-mute);margin-top:3px;white-space:nowrap}
+.mmk-o-kq{display:grid;grid-template-columns:52px 1fr 70px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.mmk-tile{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+.mmk-tile>div{background:var(--surface);border:1px solid var(--line-soft);border-radius:14px;padding:10px 12px}
+.mmk-tile b{display:block;font:800 22px/1.1 'Baloo 2',sans-serif;color:#B3122C}.mmk-tile span{font-size:12px;color:var(--txt-mute)}
+.mmk-tile .xau b{color:var(--bad)}
+.mmk-bn{position:relative;overflow:hidden;border-radius:18px;padding:16px 18px;color:#FFF3D6;background:linear-gradient(115deg,#7A0E1F,#C2162F 55%,#E8892B);display:flex;gap:14px;align-items:center;min-height:96px}
+.mmk-bn img{width:86px;height:86px;object-fit:cover;border-radius:14px;flex:none;border:2px solid #F3C15B}
+.mmk-bn b{display:block;font:800 19px/1.2 'Baloo 2',sans-serif;color:#FFE2A0}
+.mmk-bn .n{margin-left:auto;background:linear-gradient(180deg,#FFE7A8,#E0A526);color:#7A0E1F;font-weight:800;border-radius:999px;padding:8px 14px;white-space:nowrap}
+.mmk-ls{display:grid;gap:8px}
+.mmk-ls>div{background:var(--surface);border:1px solid var(--line-soft);border-radius:14px;padding:10px 12px;font-size:13px;border-left:5px solid #E0A526;overflow-wrap:anywhere}
+.mmk-lop{position:fixed;inset:0;z-index:180;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;animation:mmkMo .18s both}
+@keyframes mmkMo{from{opacity:0}}
+.mmk-tam{width:min(760px,100%);max-height:94vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -20px 60px -20px rgba(0,0,0,.5);animation:mmkKeo .25s both}
+@media(min-width:900px){.mmk-lop{align-items:center}.mmk-tam{border-radius:22px;max-height:90vh}}
+@keyframes mmkKeo{from{transform:translateY(50px);opacity:0}}
+.mmk-dau{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(90deg,#7A0E1F,#B3122C);color:#FFE7A8}
+.mmk-dau h3{margin:0;font:800 17px/1.2 'Baloo 2',sans-serif;flex:1;min-width:0}
+.mmk-dau button{all:unset;cursor:pointer;font-size:22px;padding:0 6px}
+.mmk-than{padding:14px 16px 18px;display:grid;gap:10px}
+.mmk-than label{font-weight:700;font-size:13px;display:grid;gap:4px}
+.mmk-hang{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.mmk-than input[type=text],.mmk-than input[type=number],.mmk-than input[type=datetime-local],.mmk-than input[type=date],.mmk-than select,.mmk-than textarea{width:100%;min-width:0}
+.mmk-chon-cn{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px;max-height:220px;overflow:auto;background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:8px}
+.mmk-chon-cn label{font-weight:500;display:flex;gap:6px;align-items:center}
+.mmk-cuoi{position:sticky;bottom:0;display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;background:var(--bg);border-top:1px solid var(--line-soft);flex-wrap:wrap}
+.mmk-ma{font:800 17px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em}
+.mmk input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),.mmk select,.mmk textarea,.mmk-lop input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),.mmk-lop select,.mmk-lop textarea{padding:10px 12px;border-radius:12px;background:var(--input-bg,var(--surface));border:1.5px solid var(--line);font:500 14.5px/1.3 inherit;color:var(--txt);transition:border-color .15s,box-shadow .15s}
+.mmk input:focus,.mmk select:focus,.mmk textarea:focus,.mmk-lop input:focus,.mmk-lop select:focus,.mmk-lop textarea:focus{border-color:#B3122C;outline:none;box-shadow:0 0 0 3px rgba(179,18,44,.15)}
+.mmk-lop input[type=color]{width:100%;height:40px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:3px}
+.mmk input[type=file],.mmk-lop input[type=file]{font-size:13.5px;max-width:100%}
+.mmk-o-dong input:not([type=checkbox]):not([type=color]),.mmk-o-dong select{padding:8px 10px;font-size:13.5px}
+.mmk-cot i{max-width:46px}
+.mmk .mmk-hang label{display:grid;gap:4px;font-weight:700;font-size:13px;min-width:0}
+@media(max-width:600px){.mmk-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-left:-2px}.mmk-tabs::-webkit-scrollbar{display:none}.mmk-tabs button{flex:none}
+.mmk-chon-ct{width:100%;margin-bottom:12px}.mmk-chon-ct select{width:100%;min-width:0}.mmk-hero p{display:none}.mmk-hero{padding:14px 16px}.mmk-kpi b{font-size:20px}.mmk-tabs select{margin-left:0;width:100%}.mmk-o-dong{grid-template-columns:52px 1fr}.mmk-o-dong>input:nth-of-type(2){grid-column:1/-1}}
+`;
+
+  /* ─── khung chung ─── */
+  function napCSS() { if ($('mmkCSS')) return; const st = document.createElement('style'); st.id = 'mmkCSS'; st.textContent = CSS; document.head.appendChild(st); }
+  function cacTab() {
+    const t = [];
+    if (coQ('MARKETING.XEM') || coQ('MARKETING.SOAN')) t.push(['ct', '🎡 Chương trình']);
+    if (coQ('MARKETING.KHO_MA') || coQ('MARKETING.XEM') || coQ('MARKETING.BAOCAO')) t.push(['kho', '🎟️ Kho mã']);
+    if (coQ('MARKETING.BAOCAO')) t.push(['bc', '📊 Báo cáo']);
+    if (coQ('MARKETING.DOISOAT')) t.push(['ds', '🧾 Đối soát iPOS']);
+    if (coQ('MARKETING.SOAN')) t.push(['tc', '🏮 Banner trang chủ']);
+    if (coQ('MARKETING.PHAN_QUYEN')) t.push(['pq', '👥 Phân quyền']);
+    if (coQ('MARKETING.XEM')) t.push(['ls', '🕘 Lịch sử']);
+    return t;
+  }
+  const ctDangChon = () => (D && D.data || []).find(c => c.ma === CT) || null;
+  function veKhung() {
+    const tabs = cacTab();
+    if (!tabs.some(t => t[0] === TAB)) TAB = tabs.length ? tabs[0][0] : '';
+    const c = ctDangChon();
+    const dsCt = (D && D.data) || [];
+    K.innerHTML = `<div class="mmk">
+      <div class="mmk-hero"><h2>Marketing · BOOM MUSICBOX</h2>
+        <p>Chương trình khuyến mãi, trò chơi và kho mã voucher iPOS. Kết quả quay do máy chủ chọn; khách nhận mã có sẵn, thu ngân nhập mã vào iPOS như bình thường.</p>
+        <div class="mmk-kpi">
+          <div><b>${so(dsCt.filter(x => x.trangThai === 'dang_chay').length)}</b><span>chương trình đang chạy</span></div>
+          <div><b>${c ? so(c.luotHomNay) : '—'}</b><span>lượt hôm nay${c ? ' · ' + esc(c.ten) : ''}</span></div>
+          <div><b>${c ? so(c.maDaCap) : '—'}</b><span>mã đã cấp</span></div>
+          <div><b>${c ? so(c.maCon) : '—'}</b><span>mã còn trong kho</span></div>
+        </div></div>
+      <div class="mmk-tabs">${tabs.map(t => `<button type="button" data-tab="${t[0]}" class="${t[0] === TAB ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+      ${dsCt.length > 1 && TAB !== 'tc' && TAB !== 'pq' ? `<div class="mmk-chon-ct"><select id="mmkChonCt" aria-label="Chọn chương trình">${dsCt.map(x => `<option value="${esc(x.ma)}" ${x.ma === CT ? 'selected' : ''}>${esc(x.ten)} · ${esc(x.trangThaiTen)}</option>`).join('')}</select></div>` : ''}
+      <div id="mmkNoi"></div></div>`;
+    K.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; veKhung(); taiNgam(); });
+    const sel = $('mmkChonCt'); if (sel) sel.onchange = () => { CT = sel.value; veKhung(); };
+    C.baoView && C.baoView(TAB);
+    const v = { ct: veChuongTrinh, kho: veKho, bc: veBaoCao, ds: veDoiSoat, tc: veTrangChu, pq: vePhanQuyen, ls: veLichSu }[TAB];
+    if (v) v($('mmkNoi')); else $('mmkNoi').innerHTML = '<div class="mmk-trong"><div class="big">🧧</div>Tài khoản chưa có quyền Marketing.</div>';
+  }
+  /** Đổi thẻ: cập nhật số liệu trên đầu (lượt hôm nay, mã còn) mà không vẽ lại phần đang xem. */
+  async function taiNgam() {
+    try { const d = await goi('mk_tong_quan'); D = d; const c = ctDangChon(), k = K.querySelectorAll('.mmk-kpi b');
+      if (k.length === 4) { k[0].textContent = so(d.data.filter(x => x.trangThai === 'dang_chay').length); k[1].textContent = c ? so(c.luotHomNay) : '—'; k[2].textContent = c ? so(c.maDaCap) : '—'; k[3].textContent = c ? so(c.maCon) : '—'; }
+    } catch (e) { /* để lần sau */ }
+  }
+  async function taiLai(giuTab) {
+    try {
+      D = await goi('mk_tong_quan');
+      if (!D.data.some(c => c.ma === CT)) CT = (D.data.find(c => c.trangThai === 'dang_chay') || D.data[0] || {}).ma || '';
+      veKhung();
+    } catch (e) { K.innerHTML = '<div class="mmk-trong"><div class="big">📡</div>' + esc(loiTxt(e)) + '</div>'; }
+  }
+
+  /* ─── lớp phủ ─── */
+  function moLop(tieuDe, noiDung, cuoi) {
+    const d = document.createElement('div');
+    d.className = 'mmk-lop';
+    d.innerHTML = `<div class="mmk-tam" role="dialog" aria-modal="true"><div class="mmk-dau"><h3>${tieuDe}</h3><button type="button" aria-label="Đóng">✕</button></div>
+      <div class="mmk-than">${noiDung}</div>${cuoi ? `<div class="mmk-cuoi">${cuoi}</div>` : ''}</div>`;
+    d.querySelector('.mmk-dau button').onclick = () => dongLop();
+    d.addEventListener('click', e => { if (e.target === d) dongLop(); });
+    document.body.appendChild(d);
+    LOP.push(d);
+    C.moModalCoBack && C.moModalCoBack();
+    return d;
+  }
+  function dongLop(tuBack) {
+    const d = LOP.pop(); if (!d) return false;
+    d.remove();
+    if (!tuBack && C.dongModalCoBack) C.dongModalCoBack();
+    return true;
+  }
+
+  /* ─── Chương trình ─── */
+  function linkGame(c) { const g = (D && D.linkGame) || 'https://game.boommusicbox.vn/'; return g + (g.includes('?') ? '&' : '?') + 'ct=' + encodeURIComponent(c.slug); }
+  function veChuongTrinh(el) {
+    const ds = D.data || [];
+    const coSoan = coQ('MARKETING.SOAN'), coBat = coQ('MARKETING.BAT_TAT');
+    el.innerHTML = `${coSoan ? '<div class="mmk-nut" style="margin:0 0 12px"><button class="btn btn-y" type="button" id="mmkTao">＋ Tạo chương trình (mẫu Xoay lộc 9 ô)</button></div>' : ''}
+      ${ds.length ? '<div class="mmk-luoi">' + ds.map(c => {
+        const m = TT_MAU[c.trangThai] || TT_MAU.nhap;
+        const pct = c.maTong ? Math.round((c.maTong - c.maCon) / c.maTong * 100) : 0;
+        return `<div class="mmk-the" style="--m:${m[0]}"><h4>${m[2]} ${esc(c.ten)} <span class="mmk-nhan" style="--m:${m[0]}">${m[1]}</span></h4>
+          <div class="mmk-dong">🗓️ <b>${c.tu ? ngayGio(c.tu) : 'Chưa đặt'}</b> → <b>${c.den ? ngayGio(c.den) : 'Chưa đặt'}</b></div>
+          <div class="mmk-dong">🎯 ${c.phamVi === 'TATCA' ? 'Toàn chuỗi' : (c.phamVi || []).length + ' chi nhánh'} · ${c.luotSo} lượt/${c.luotChuKy === 'ca_ct' ? 'cả chương trình' : 'ngày'} mỗi máy · hạn mã ${c.hanNgay ? c.hanNgay + ' ngày' : 'theo iPOS'}${c.gioTu != null ? ' · quay ' + p2(c.gioTu) + ':00–' + p2(c.gioDen) + ':00' : ''}</div>
+          <div class="mmk-dong">🎡 <b>${so(c.luot)}</b> lượt (hôm nay ${so(c.luotHomNay)}) · 🎟️ đã cấp <b>${so(c.maDaCap)}</b> · đã dùng <b>${so(c.maDaDung)}</b></div>
+          <div class="mmk-thanh" title="Đã dùng hết ${pct}% kho mã"><i style="width:${pct}%"></i></div>
+          <div class="mmk-dong" style="font-size:12px">Kho: còn ${so(c.maCon)} / ${so(c.maTong)} mã · đường dẫn <code>${esc(c.slug)}</code></div>
+          <div class="mmk-nut">
+            <button class="btn btn-sm" type="button" data-xem="${esc(c.ma)}">Xem ô & kho</button>
+            ${coSoan && c.trangThai !== 'ket_thuc' ? `<button class="btn btn-sm" type="button" data-sua="${esc(c.ma)}">Sửa</button>` : ''}
+            ${coSoan ? `<button class="btn btn-sm" type="button" data-nb="${esc(c.ma)}">Nhân bản</button>` : ''}
+            <button class="btn btn-sm" type="button" data-thu="${esc(c.ma)}">Quay thử</button>
+            ${coBat && (c.trangThai === 'nhap' || c.trangThai === 'tam_dung') ? `<button class="btn btn-sm btn-y" type="button" data-tt="dang_chay" data-ma="${esc(c.ma)}">▶ Bật chạy</button>` : ''}
+            ${coBat && c.trangThai === 'dang_chay' ? `<button class="btn btn-sm" type="button" data-tt="tam_dung" data-ma="${esc(c.ma)}" style="color:var(--warn)">⏸ Tạm dừng</button>` : ''}
+            ${coBat && c.trangThai !== 'ket_thuc' ? `<button class="btn btn-sm" type="button" data-tt="ket_thuc" data-ma="${esc(c.ma)}" style="color:var(--bad)">Kết thúc</button>` : ''}
+            <button class="btn btn-sm" type="button" data-link="${esc(c.ma)}">🔗 Link trang khách</button>
+          </div></div>`;
+      }).join('') + '</div>' : '<div class="mmk-trong"><div class="big">🎡</div>Chưa có chương trình nào.' + (coSoan ? ' Bấm "Tạo chương trình" để bắt đầu từ mẫu Xoay lộc đón Tết 2027.' : '') + '</div>'}`;
+    const t = $('mmkTao'); if (t) t.onclick = () => moSua(null);
+    el.querySelectorAll('[data-xem]').forEach(b => b.onclick = () => moChiTiet(b.dataset.xem));
+    el.querySelectorAll('[data-sua]').forEach(b => b.onclick = () => moSua(b.dataset.sua));
+    el.querySelectorAll('[data-nb]').forEach(b => b.onclick = async () => {
+      if (!confirm('Nhân bản chương trình này thành bản Nháp mới (chép ô và cài đặt, không chép mã)?')) return;
+      try { const r = await goi('mk_ct_nhan_ban', { ma: b.dataset.nb }); C.toast('Đã nhân bản: ' + r.ma, 'ok'); CT = r.ma; await taiLai(); } catch (e) { C.toast(loiTxt(e), 'bad'); }
+    });
+    el.querySelectorAll('[data-thu]').forEach(b => b.onclick = () => moQuayThu(b.dataset.thu));
+    el.querySelectorAll('[data-tt]').forEach(b => b.onclick = () => doiTrangThai(b.dataset.ma, b.dataset.tt));
+    el.querySelectorAll('[data-link]').forEach(b => b.onclick = () => {
+      const c = ds.find(x => x.ma === b.dataset.link), url = linkGame(c);
+      moLop('Link trang khách · ' + esc(c.ten), `<div class="mmk-goiy">Gửi link này lên Facebook/Zalo hoặc in mã QR. Tên miền trang trò chơi đổi ở thẻ "Banner trang chủ".</div>
+        <input type="text" readonly value="${esc(url)}" id="mmkLinkO"><div class="mmk-nut"><button class="btn btn-y" type="button" id="mmkChepLink">Chép link</button>
+        <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Mở thử</a></div>`);
+      $('mmkChepLink').onclick = () => { const i = $('mmkLinkO'); i.select(); try { navigator.clipboard.writeText(url); } catch (e) { document.execCommand('copy'); } C.toast('Đã chép link', 'ok'); };
+    });
+  }
+  async function doiTrangThai(ma, tt) {
+    const ten = { dang_chay: 'BẬT CHẠY (khách quay được ngay)', tam_dung: 'TẠM DỪNG (khách không quay được cho tới khi bật lại)', ket_thuc: 'KẾT THÚC (không bật lại được)' }[tt];
+    let lyDo = '';
+    if (tt === 'tam_dung' || tt === 'ket_thuc') { lyDo = prompt('Chuyển sang ' + ten + '.\nLý do (ghi lịch sử):', tt === 'tam_dung' ? 'Tạm dừng để kiểm tra' : 'Hết thời gian chương trình'); if (lyDo === null) return; }
+    else if (!confirm('Chuyển sang ' + ten + '?')) return;
+    try { await goi('mk_ct_trang_thai', { ma, trangThai: tt, lyDo }); C.toast('Đã chuyển trạng thái', 'ok'); await taiLai(); } catch (e) { C.toast(loiTxt(e), 'bad'); }
+  }
+  async function moChiTiet(ma) {
+    try {
+      const r = await goi('mk_ct_chi_tiet', { ma });
+      const c = r.ct;
+      moLop('🎡 ' + esc(c.ten), `<div class="mmk-dong">Trạng thái <b>${esc(c.trangThaiTen)}</b> · cập nhật ${ngayGio(c.capNhatLuc)} bởi ${esc(c.capNhatBoi || c.taoBoi)}</div>
+        ${c.theLe ? `<div class="mmk-goiy" style="white-space:pre-wrap">${esc(c.theLe)}</div>` : '<div class="mmk-canh">Chưa có thể lệ. Nên điền thể lệ đã duyệt trước khi bật.</div>'}
+        <div class="mmk-cuon"><table class="mmk-bang"><thead><tr><th>Ô</th><th>Hiển thị</th><th>Điều kiện</th><th class="so">Tỉ lệ</th><th class="so">Trần/CN/ngày</th><th class="so">Mã còn</th><th class="so">Đã cấp</th><th class="so">Đã dùng</th></tr></thead><tbody>
+        ${r.o.map((o, i) => `<tr style="${o.hoatDong ? '' : 'opacity:.45'}"><td><span class="mmk-o ${i % 2 ? 'do' : ''}">${esc(o.maO)}</span></td><td><b>${esc(o.ten)}</b>${o.tenDayDu && o.tenDayDu !== o.ten ? '<br><small>' + esc(o.tenDayDu) + '</small>' : ''}</td>
+          <td>${esc(o.dieuKien)}</td><td class="so">${o.tyLe}</td><td class="so">${o.tranCnNgay == null ? '—' : o.tranCnNgay}</td>
+          <td class="so">${o.loai === 'voucher' ? so(o.kho.chua_cap) : 'lời chúc'}</td><td class="so">${o.loai === 'voucher' ? so(o.kho.da_cap) : '—'}</td><td class="so">${o.loai === 'voucher' ? so(o.kho.da_dung) : '—'}</td></tr>`).join('')}
+        </tbody></table></div>
+        ${r.o.some(o => o.loai === 'voucher' && o.hoatDong && !o.kho.chua_cap) ? '<div class="mmk-canh">Có ô voucher chưa có mã trong kho: lượt trúng ô đó sẽ rơi về ô lời chúc. Người giữ kho nhập mã ở thẻ "Kho mã".</div>' : ''}`);
+    } catch (e) { C.toast(loiTxt(e), 'bad'); }
+  }
+  async function moQuayThu(ma) {
+    try {
+      const r = await goi('mk_quay_thu', { ma, so: 10000 });
+      const max = Math.max(...r.o.map(o => o.phanTram), 1);
+      moLop('🎲 Quay thử ' + so(r.so) + ' lượt (không ghi thật)', `<div class="mmk-goiy">Mô phỏng theo tỉ lệ và kho mã hiện có. Ô hết mã thì lượt rơi về ô lời chúc. Trần theo chi nhánh/ngày không tính trong mô phỏng.</div>
+        ${r.o.map((o, i) => `<div class="mmk-o-kq"><span class="mmk-o ${i % 2 ? 'do' : ''}">${esc(o.maO)}</span>
+          <div><b>${esc(o.ten)}</b> <small style="color:var(--txt-mute)">tỉ lệ ${o.tyLe}${o.khoBanDau != null ? ' · kho ' + so(o.khoBanDau) + ' mã' + (o.hetSauLuot ? ' · <span style="color:var(--bad)">hết mã sau lượt ' + so(o.hetSauLuot) + '</span>' : '') : ''}</small>
+          <div class="mmk-thanh"><i style="width:${o.phanTram / max * 100}%"></i></div></div><b class="so" style="text-align:right">${o.phanTram}%</b></div>`).join('')}`);
+    } catch (e) { C.toast(loiTxt(e), 'bad'); }
+  }
+  /** Ô dạng hàng sửa được. */
+  function hangO(o, i) {
+    return `<div class="mmk-o-dong" data-i="${i}" style="--m:${esc(o.mau || (i % 2 ? '#9E1328' : '#E0A526'))}">
+      <input type="text" data-k="maO" value="${esc(o.maO)}" aria-label="Mã ô" maxlength="8">
+      <input type="text" data-k="ten" value="${esc(o.ten)}" placeholder="Chữ trên vòng quay" aria-label="Chữ trên vòng quay" maxlength="40">
+      <input type="text" data-k="tenDayDu" value="${esc(o.tenDayDu || '')}" placeholder="Tên trên thẻ lộc" aria-label="Tên trên thẻ lộc" maxlength="80">
+      <div class="day">
+        <label><span class="nho">Điều kiện</span><input type="text" data-k="dieuKien" value="${esc(o.dieuKien || '')}" maxlength="200"></label>
+        <label><span class="nho">Loại</span><select data-k="loai"><option value="voucher" ${o.loai === 'voucher' ? 'selected' : ''}>Voucher iPOS</option><option value="loi_chuc" ${o.loai === 'loi_chuc' ? 'selected' : ''}>Lời chúc</option></select></label>
+        <label><span class="nho">Tỉ lệ (trọng số)</span><input type="number" data-k="tyLe" min="0" step="any" value="${o.tyLe == null ? 1 : o.tyLe}"></label>
+        <label><span class="nho">Tối đa / CN / ngày</span><input type="number" data-k="tranCnNgay" min="0" step="1" placeholder="không giới hạn" value="${o.tranCnNgay == null ? '' : o.tranCnNgay}"></label>
+        <label><span class="nho">Màu ô</span><input type="color" data-k="mau" value="${esc(o.mau || (i % 2 ? '#9E1328' : '#F7E3B5'))}"></label>
+        <label style="flex-direction:row;display:flex;gap:6px;align-items:center"><input type="checkbox" data-k="hoatDong" ${o.hoatDong === false ? '' : 'checked'}> Bật</label>
+        <div style="display:flex;gap:4px"><button class="btn btn-sm" type="button" data-len="${i}" title="Lên">↑</button><button class="btn btn-sm" type="button" data-xuong="${i}" title="Xuống">↓</button><button class="btn btn-sm" type="button" data-bo="${i}" title="Bỏ ô" style="color:var(--bad)">✕</button></div>
+      </div></div>`;
+  }
+  async function moSua(ma) {
+    let c = null, dsO;
+    try {
+      if (ma) { const r = await goi('mk_ct_chi_tiet', { ma }); c = r.ct; dsO = r.o.filter(o => o.hoatDong || true).map(o => ({ id: o.id, maO: o.maO, ten: o.ten, tenDayDu: o.tenDayDu, dieuKien: o.dieuKien, loai: o.loai, tyLe: o.tyLe, tranCnNgay: o.tranCnNgay, mau: o.mau, hoatDong: o.hoatDong })); }
+      else dsO = MAU_TET.map((x, i) => ({ maO: x[0], ten: x[1], tenDayDu: x[2], dieuKien: x[3], loai: x[4], tyLe: 1, tranCnNgay: null, mau: i % 2 ? '#9E1328' : '#F7E3B5', hoatDong: true }));
+    } catch (e) { return C.toast(loiTxt(e), 'bad'); }
+    const dangChay = c && c.trangThai === 'dang_chay';
+    const cn = C.chiNhanh(), pv = c && c.phamVi !== 'TATCA' ? c.phamVi || [] : null;
+    const gd = (c && c.giaoDien) || {};
+    const d = moLop(ma ? '✏️ Sửa chương trình' : '＋ Tạo chương trình', `
+      ${dangChay ? '<div class="mmk-canh">Chương trình đang chạy: chỉ sửa được chữ (tên, mô tả, thể lệ, giao diện) và kéo dài ngày kết thúc. Muốn đổi ô, tỉ lệ, lượt… hãy Tạm dừng trước.</div>' : ''}
+      <div class="mmk-hang"><label>Tên chương trình<input type="text" id="mmkTen" maxlength="120" value="${esc(c ? c.ten : 'Xoay lộc đón Tết 2027')}"></label>
+        <label>Đường dẫn (link trang khách)<input type="text" id="mmkSlug" maxlength="60" value="${esc(c ? c.slug : 'xoay-loc-tet-2027')}"></label></div>
+      <div class="mmk-hang"><label>Bắt đầu<input type="datetime-local" id="mmkTu" value="${esc(c ? c.tu : '')}"></label>
+        <label>Kết thúc<input type="datetime-local" id="mmkDen" value="${esc(c ? c.den : '')}"></label>
+        <label>Giờ cho quay<select id="mmkGio"><option value="">Cả ngày</option>${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${c && c.gioTu === h ? 'selected' : ''}>Từ ${p2(h)}:00</option>`).join('')}</select></label>
+        <label>&nbsp;<select id="mmkGioDen"><option value="">—</option>${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${c && c.gioDen === h ? 'selected' : ''}>đến ${p2(h)}:00</option>`).join('')}</select></label></div>
+      <div class="mmk-hang"><label>Số lượt mỗi máy<input type="number" id="mmkLuot" min="1" max="50" value="${c ? c.luotSo : 1}"></label>
+        <label>Tính lượt theo<select id="mmkChuKy"><option value="ngay">Mỗi ngày</option><option value="ca_ct" ${c && c.luotChuKy === 'ca_ct' ? 'selected' : ''}>Cả chương trình</option></select></label>
+        <label>Hạn dùng mã (ngày, 0 = theo iPOS)<input type="number" id="mmkHan" min="0" max="365" value="${c ? c.hanNgay : 7}"></label>
+        <label>Tối đa lượt / mạng / giờ<input type="number" id="mmkIp" min="1" max="10000" value="${c ? c.luotIpGio : 30}"></label></div>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="mmkSdt" ${c && c.canSdt ? 'checked' : ''}> Bắt buộc khách nhập số điện thoại (tính lượt theo cả số điện thoại)</label>
+      <label>Chi nhánh áp dụng<select id="mmkPv"><option value="TATCA">Toàn chuỗi (mọi chi nhánh đang hoạt động)</option><option value="CHON" ${pv ? 'selected' : ''}>Chọn chi nhánh</option></select></label>
+      <div class="mmk-chon-cn" id="mmkCn" style="${pv ? '' : 'display:none'}">${cn.map(b => `<label><input type="checkbox" value="${esc(b.id)}" ${pv && pv.includes(b.id) ? 'checked' : ''}> ${esc(b.ten)}</label>`).join('')}</div>
+      <div class="mmk-hang"><label>Tiêu đề trên trang khách<input type="text" id="mmkTd" maxlength="200" value="${esc(gd.tieuDe || '')}" placeholder="XOAY LỘC ĐÓN TẾT"></label>
+        <label>Dòng phụ<input type="text" id="mmkPd" maxlength="200" value="${esc(gd.phuDe || '')}" placeholder="Rộn ràng đầu năm, đón lời chúc…"></label></div>
+      <label>Thể lệ (hiện cho khách)<textarea id="mmkTheLe" rows="4" maxlength="4000" placeholder="Dán thể lệ đã duyệt">${esc(c ? c.theLe : '')}</textarea></label>
+      <h4 style="margin:6px 0 0">Các ô trên vòng quay <small style="font-weight:500;color:var(--txt-mute)">— tỉ lệ là trọng số: ô tỉ lệ 2 trúng gấp đôi ô tỉ lệ 1. Để trống "Tối đa / CN / ngày" là không giới hạn.</small></h4>
+      <div class="mmk-o-sua" id="mmkO"></div>
+      <div><button class="btn btn-sm" type="button" id="mmkThemO">＋ Thêm ô</button></div>`,
+      `<button class="btn" type="button" id="mmkHuySua">Đóng</button><button class="btn btn-y" type="button" id="mmkLuu">Lưu</button>`);
+    const veO = () => { $('mmkO').innerHTML = dsO.map(hangO).join(''); ganO(); };
+    const docO = () => { d.querySelectorAll('.mmk-o-dong').forEach(r => { const o = dsO[+r.dataset.i]; r.querySelectorAll('[data-k]').forEach(i => { o[i.dataset.k] = i.type === 'checkbox' ? i.checked : i.value; }); }); };
+    const ganO = () => {
+      d.querySelectorAll('[data-len]').forEach(b => b.onclick = () => { docO(); const i = +b.dataset.len; if (i > 0) { [dsO[i - 1], dsO[i]] = [dsO[i], dsO[i - 1]]; veO(); } });
+      d.querySelectorAll('[data-xuong]').forEach(b => b.onclick = () => { docO(); const i = +b.dataset.xuong; if (i < dsO.length - 1) { [dsO[i + 1], dsO[i]] = [dsO[i], dsO[i + 1]]; veO(); } });
+      d.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { docO(); dsO.splice(+b.dataset.bo, 1); veO(); });
+    };
+    veO();
+    $('mmkThemO').onclick = () => { docO(); dsO.push({ maO: 'O' + p2(dsO.length + 1), ten: '', tenDayDu: '', dieuKien: '', loai: 'voucher', tyLe: 1, tranCnNgay: null, hoatDong: true }); veO(); };
+    $('mmkPv').onchange = () => { $('mmkCn').style.display = $('mmkPv').value === 'CHON' ? '' : 'none'; };
+    $('mmkHuySua').onclick = () => dongLop();
+    $('mmkLuu').onclick = async () => {
+      docO();
+      const body = {
+        ma: ma || '', ten: $('mmkTen').value, slug: $('mmkSlug').value, tu: $('mmkTu').value, den: $('mmkDen').value,
+        gioTu: $('mmkGio').value, gioDen: $('mmkGioDen').value, luotSo: $('mmkLuot').value, luotChuKy: $('mmkChuKy').value, hanNgay: $('mmkHan').value,
+        luotIpGio: $('mmkIp').value, canSdt: $('mmkSdt').checked, theLe: $('mmkTheLe').value,
+        phamVi: $('mmkPv').value === 'TATCA' ? 'TATCA' : [...d.querySelectorAll('#mmkCn input:checked')].map(i => i.value),
+        giaoDien: { tieuDe: $('mmkTd').value, phuDe: $('mmkPd').value }
+      };
+      if (!dangChay) body.o = dsO.map(o => ({ id: o.id || 0, maO: o.maO, ten: o.ten, tenDayDu: o.tenDayDu, dieuKien: o.dieuKien, loai: o.loai, tyLe: o.tyLe, tranCnNgay: o.tranCnNgay, mau: o.mau, hoatDong: o.hoatDong }));
+      $('mmkLuu').disabled = true;
+      try { const r = await goi('mk_ct_luu', body); dongLop(); C.toast('Đã lưu chương trình', 'ok'); CT = r.ma; await taiLai(); }
+      catch (e) { C.toast(loiTxt(e), 'bad'); } finally { const b = $('mmkLuu'); if (b) b.disabled = false; }
+    };
+  }
+
+  /* ─── Kho mã ─── */
+  async function veKho(el) {
+    const c = ctDangChon();
+    const giuKho = coQ('MARKETING.KHO_MA');
+    if (!c) { el.innerHTML = '<div class="mmk-trong"><div class="big">🎟️</div>Chưa có chương trình.</div>'; return; }
+    el.innerHTML = `<div class="mmk-the" style="--m:#E0A526"><h4>🔎 Tra một mã voucher</h4>
+        <div class="mmk-nut" style="margin-top:0"><input type="text" id="mmkTraMa" placeholder="Nhập mã khách đưa" style="flex:1;min-width:160px;text-transform:uppercase" maxlength="40"><button class="btn btn-y" type="button" id="mmkTra">Tra</button></div>
+        <div id="mmkKqTra"></div></div><div id="mmkKhoO" style="margin-top:12px">${coQ('MARKETING.XEM') || giuKho ? '⏳ Đang tải kho…' : ''}</div>`;
+    $('mmkTra').onclick = traMa;
+    $('mmkTraMa').onkeydown = e => { if (e.key === 'Enter') traMa(); };
+    if (!coQ('MARKETING.XEM') && !giuKho) return;
+    try {
+      const [r, lo] = await Promise.all([goi('mk_ct_chi_tiet', { ma: c.ma }), goi('mk_kho_lo', { ct: c.ma })]);
+      const ov = r.o.filter(o => o.loai === 'voucher');
+      $('mmkKhoO').innerHTML = `<h4 style="margin:0 0 6px">Kho mã theo ô · ${esc(c.ten)}</h4>
+        ${giuKho ? '<div class="mmk-goiy">Xuất danh sách mã từ iPOS (Excel/CSV), rồi bấm "Nhập mã" ở đúng ô. File có cột "Mã ô" (như file kho mã của BMB) thì nhập cả file một lần bằng nút bên dưới.</div><div class="mmk-nut" style="margin:0 0 8px"><button class="btn btn-y" type="button" id="mmkNhapCaFile">📥 Nhập cả file theo cột "Mã ô"</button></div>' : ''}
+        <div class="mmk-cuon"><table class="mmk-bang"><thead><tr><th>Ô</th><th>Quyền lợi</th><th class="so">Đã nhập</th><th class="so">Chưa cấp</th><th class="so">Đã cấp</th><th class="so">Đã dùng</th><th class="so">Hết hạn</th><th class="so">Hủy</th>${giuKho ? '<th></th>' : ''}</tr></thead><tbody>
+        ${ov.map((o, i) => `<tr><td><span class="mmk-o ${i % 2 ? 'do' : ''}">${esc(o.maO)}</span></td><td><b>${esc(o.ten)}</b><br><small>${esc(o.dieuKien)}</small></td>
+          <td class="so">${so(o.kho.tong)}</td><td class="so"><b style="color:${o.kho.chua_cap ? 'inherit' : 'var(--bad)'}">${so(o.kho.chua_cap)}</b></td><td class="so">${so(o.kho.da_cap)}</td>
+          <td class="so">${so(o.kho.da_dung)}</td><td class="so">${so(o.kho.het_han)}</td><td class="so">${so(o.kho.huy)}</td>
+          ${giuKho ? `<td><button class="btn btn-sm" type="button" data-nhap="${esc(o.maO)}">Nhập mã</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
+        <h4 style="margin:12px 0 6px">Các lần nhập</h4>
+        ${lo.data.length ? '<div class="mmk-ls">' + lo.data.map(l => `<div>📥 <b>${so(l.soNhan)}</b> mã vào ô ${esc(l.maO)} ${esc(l.tenO || '')} · file ${esc(l.tenFile || '—')} · ${so(l.soLoi)} dòng lỗi bỏ qua · ${esc(l.nguoi)} · ${ngayGio(l.luc)}</div>`).join('') + '</div>' : '<div class="mmk-trong" style="padding:16px">Chưa nhập lần nào.</div>'}`;
+      $('mmkKhoO').querySelectorAll('[data-nhap]').forEach(b => b.onclick = () => moNhapKho(c, b.dataset.nhap, ov));
+      const caFile = $('mmkNhapCaFile'); if (caFile) caFile.onclick = () => moNhapKho(c, '', ov);
+    } catch (e) { $('mmkKhoO').innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+  }
+  async function traMa() {
+    const ma = $('mmkTraMa').value.trim().toUpperCase(); if (!ma) return;
+    const kq = $('mmkKqTra'); kq.innerHTML = '⏳';
+    try {
+      const r = (await goi('mk_ma_tra', { ma })).ma;
+      const xau = r.trangThai === 'huy' || r.trangThai === 'het_han';
+      kq.innerHTML = `<div class="mmk-dong" style="margin-top:8px"><span class="mmk-ma">${esc(r.ma)}</span> <span class="mmk-nhan" style="--m:${xau ? '#DC3B40' : r.trangThai === 'da_dung' ? '#6B7280' : '#15803D'}">${esc(r.trangThaiTen)}</span></div>
+        <div class="mmk-dong">🎁 <b>${esc(r.maO)} · ${esc(r.tenO)}</b> — ${esc(r.dieuKien)}</div>
+        <div class="mmk-dong">${r.capLuc ? '📅 Cấp ' + ngayGio(r.capLuc) + ' · chi nhánh <b>' + esc(r.capCn) + '</b> · hạn đến <b>' + ngayGio(r.hanLuc) + '</b>' : 'Chưa cấp cho khách'}${r.iposDen ? ' · hạn trên iPOS ' + ngay(r.iposDen) : ''}</div>
+        ${r.dungLuc ? `<div class="mmk-dong">🧾 Đã dùng ${ngayGio(r.dungLuc)} ${r.dungCn ? '· ' + esc(r.dungCn) : ''} ${r.hoaDon ? '· HĐ ' + esc(r.hoaDon) : ''}</div>` : ''}
+        ${r.lyDoHuy ? `<div class="mmk-dong">⛔ Hủy: ${esc(r.lyDoHuy)}</div>` : ''}
+        ${coQ('MARKETING.KHO_MA') && (r.trangThai === 'chua_cap' || r.trangThai === 'da_cap') ? '<div class="mmk-nut"><button class="btn btn-sm" type="button" id="mmkHuyMa" style="color:var(--bad)">Hủy mã này</button></div>' : ''}`;
+      const h = $('mmkHuyMa'); if (h) h.onclick = async () => {
+        const lyDo = prompt('Hủy mã ' + r.ma + ' (vd mã bị lộ). Mã đã hủy không cấp cho khách nữa — nhớ khóa cả trên iPOS.\nLý do:'); if (!lyDo) return;
+        try { await goi('mk_ma_huy', { ma: r.ma, lyDo }); C.toast('Đã hủy mã', 'ok'); traMa(); } catch (e) { C.toast(loiTxt(e), 'bad'); }
+      };
+    } catch (e) { kq.innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+  }
+
+  /* Đọc file Excel/CSV thành mảng hàng (mảng ô dạng chữ). */
+  async function docFile(file) {
+    await C.napXLSX(); const XLSX = window.XLSX;
+    const buf = await file.arrayBuffer();
+    // CSV: đọc nguyên chữ (không để thư viện tự đoán ngày kiểu Mỹ). Excel: ngày → giờ đồng hồ trên máy (không đổi múi giờ).
+    const laCsv = /\.csv$/i.test(file.name || '');
+    const wb = XLSX.read(buf, { type: 'array', cellDates: true, raw: laCsv, codepage: 65001 });
+    const ngayMay = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+    const out = [];
+    for (const ten of wb.SheetNames) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[ten], { header: 1, raw: true, defval: '' });
+      out.push({ ten, rows: rows.map(r => r.map(v => v instanceof Date ? ngayMay(v) : String(v == null ? '' : v).replace(/^\ufeff/, '').trim())) });
+    }
+    return out;
+  }
+  /** Tìm dòng tiêu đề + vị trí các cột theo từ khoá. */
+  function timCot(rows, khoa) {
+    for (let i = 0; i < Math.min(rows.length, 15); i++) {
+      const h = rows[i].map(khongDau);
+      const vt = {};
+      for (const [k, ds] of Object.entries(khoa)) { const j = h.findIndex(x => ds.some(t => x.includes(t))); if (j >= 0) vt[k] = j; }
+      if (vt.ma != null) return { dong: i, vt, tieuDe: rows[i] };
+    }
+    return null;
+  }
+  /** '2026-12-31 23:59:59' | '31/12/2026 23:59' | ISO → 'YYYY-MM-DD HH:mm' hoặc 'YYYY-MM-DD'. */
+  function chuanNgay(v) {
+    v = String(v || '').trim(); if (!v) return '';
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/.exec(v);
+    if (m) return m[1] + '-' + p2(m[2]) + '-' + p2(m[3]) + (m[4] != null ? ' ' + p2(m[4]) + ':' + m[5] : '');
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(v);
+    if (m) return m[3] + '-' + p2(m[2]) + '-' + p2(m[1]) + (m[4] != null ? ' ' + p2(m[4]) + ':' + m[5] : '');
+    return v;
+  }
+  const KHOA_KHO = { ma: ['ma khuyen mai', 'ma voucher', 'voucher ipos', 'ma giam', 'code', 'ma km'], maO: ['ma o'], iposCt: ['ma chuong trinh'], iposTen: ['ten chuong trinh'],
+    tu: ['ngay bat dau', 'bat dau'], den: ['ngay ket thuc', 'ket thuc', 'ngay het han', 'het han'] };
+  function moNhapKho(c, maO, ov) {
+    const d = moLop('📥 Nhập mã iPOS · ' + esc(c.ten), `
+      <div class="mmk-goiy">Chọn file Excel/CSV xuất từ iPOS. Máy tìm cột "Mã khuyến mãi"/"Mã voucher", "Ngày kết thúc" (và "Mã ô" nếu có). Bấm "Kiểm tra" để xem trước lỗi; chưa ghi gì cho tới khi bấm "Nhập".</div>
+      <label>Nhập vào ô<select id="mmkNhapO">${maO ? '' : '<option value="">Theo cột "Mã ô" trong file</option>'}${ov.map(o => `<option value="${esc(o.maO)}" ${o.maO === maO ? 'selected' : ''}>${esc(o.maO)} · ${esc(o.ten)}</option>`).join('')}</select></label>
+      <label>File<input type="file" id="mmkNhapFile" accept=".xlsx,.xls,.csv"></label>
+      <div id="mmkNhapKq"></div>`, `<button class="btn" type="button" id="mmkNhapDong">Đóng</button><button class="btn" type="button" id="mmkNhapKiem">Kiểm tra</button><button class="btn btn-y" type="button" id="mmkNhapGhi" disabled>Nhập</button>`);
+    let nhom = null, tenFile = '';
+    $('mmkNhapDong').onclick = () => dongLop();
+    const kiem = async ghi => {
+      const f = $('mmkNhapFile').files[0];
+      const kq = $('mmkNhapKq');
+      if (!nhom) {
+        if (!f) return C.toast('Chọn file trước', 'bad');
+        kq.innerHTML = '⏳ Đang đọc file…';
+        try {
+          const sh = await docFile(f); tenFile = f.name; nhom = {};
+          for (const s of sh) {
+            const t = timCot(s.rows, KHOA_KHO); if (!t) continue;
+            for (const r of s.rows.slice(t.dong + 1)) {
+              const ma = r[t.vt.ma]; if (!ma) continue;
+              const o = $('mmkNhapO').value || (t.vt.maO != null ? String(r[t.vt.maO] || '').toUpperCase() : '');
+              if (!o) continue;
+              (nhom[o] = nhom[o] || []).push({ ma, iposCt: t.vt.iposCt != null ? r[t.vt.iposCt] : '', iposTen: t.vt.iposTen != null ? r[t.vt.iposTen] : '',
+                tu: t.vt.tu != null ? chuanNgay(r[t.vt.tu]) : '', den: t.vt.den != null ? chuanNgay(r[t.vt.den]) : '' });
+            }
+          }
+          if (!Object.keys(nhom).length) { nhom = null; kq.innerHTML = '<div class="mmk-canh">Không tìm thấy cột mã (Mã khuyến mãi / Mã voucher) hoặc không xác định được ô. Chọn ô cụ thể rồi thử lại.</div>'; return; }
+        } catch (e) { nhom = null; kq.innerHTML = '<div class="mmk-canh">Không đọc được file: ' + esc(e.message || e) + '</div>'; return; }
+      }
+      const htm = [];
+      let tongHopLe = 0;
+      for (const [o, rows] of Object.entries(nhom)) {
+        try {
+          const r = await goi('mk_kho_nhap', { ct: c.ma, maO: o, rows, tenFile, xacNhan: !!ghi });
+          const x = r.xemTruoc; tongHopLe += x.hopLe;
+          htm.push(`<div class="mmk-the" style="--m:${x.soLoi ? '#C2610C' : '#15803D'};margin-top:6px"><h4>${esc(o)} · ${esc(x.o.ten)}</h4>
+            <div class="mmk-dong">${ghi ? '✅ Đã nhập <b>' + so(r.daNhap) + '</b> mã' : 'Hợp lệ <b>' + so(x.hopLe) + '</b> / ' + so(x.soDong) + ' dòng'} · lỗi <b>${so(x.soLoi)}</b>
+              ${x.iposTen.length ? ' · iPOS: ' + esc(x.iposTen.join(', ')) : ''}${x.hetHanSomNhat ? ' · hết hạn iPOS sớm nhất ' + ngay(x.hetHanSomNhat) : ''}</div>
+            ${x.loi.length ? '<details><summary>Xem dòng lỗi</summary><div class="mmk-ls" style="margin-top:6px">' + x.loi.slice(0, 100).map(l => `<div>Dòng ${l.dong}: ${esc(l.ma)} — ${esc(l.lyDo)}</div>`).join('') + '</div></details>' : ''}</div>`);
+        } catch (e) { htm.push(`<div class="mmk-canh">${esc(o)}: ${esc(loiTxt(e))}</div>`); }
+      }
+      kq.innerHTML = htm.join('');
+      $('mmkNhapGhi').disabled = ghi || !tongHopLe;
+      $('mmkNhapGhi').textContent = ghi ? 'Đã nhập' : 'Nhập ' + so(tongHopLe) + ' mã';
+      if (ghi) { C.toast('Đã nhập kho mã', 'ok'); await taiLai(); }
+    };
+    $('mmkNhapFile').onchange = () => { nhom = null; $('mmkNhapGhi').disabled = true; $('mmkNhapGhi').textContent = 'Nhập'; };
+    $('mmkNhapO').onchange = () => { nhom = null; $('mmkNhapGhi').disabled = true; };
+    $('mmkNhapKiem').onclick = () => kiem(false);
+    $('mmkNhapGhi').onclick = () => { if (confirm('Nhập các mã hợp lệ vào kho? Mã nhập rồi sẽ được cấp cho khách khi chương trình chạy.')) kiem(true); };
+  }
+
+  /* ─── Báo cáo ─── */
+  let BC = null;
+  async function veBaoCao(el) {
+    const c = ctDangChon();
+    if (!c) { el.innerHTML = '<div class="mmk-trong"><div class="big">📊</div>Chưa có chương trình.</div>'; return; }
+    const pv = C.quyen()['MARKETING.BAOCAO'] || {};
+    const dsCn = pv.tatCa ? C.chiNhanh() : (pv.chiNhanh || []);
+    el.innerHTML = `<div class="mmk-nut" style="margin:0 0 8px;align-items:flex-end">
+        <label style="font-size:12px;font-weight:700">Từ ngày<br><input type="date" id="mmkBcTu" value="${esc(c.tu ? c.tu.slice(0, 10) : homNay(-30))}"></label>
+        <label style="font-size:12px;font-weight:700">Đến ngày<br><input type="date" id="mmkBcDen" value="${homNay()}"></label>
+        ${dsCn.length > 1 ? `<label style="font-size:12px;font-weight:700">Chi nhánh<br><select id="mmkBcCn"><option value="">${pv.tatCa ? 'Toàn chuỗi' : 'Tất cả chi nhánh của tôi'}</option>${dsCn.map(b => `<option value="${esc(b.id)}">${esc(b.ten)}</option>`).join('')}</select></label>` : ''}
+        <button class="btn btn-y" type="button" id="mmkBcXem">Xem</button>
+        ${coQ('MARKETING.XUAT') ? '<button class="btn" type="button" id="mmkBcXuat">⬇️ Xuất Excel</button>' : ''}</div><div id="mmkBcNoi">⏳</div>`;
+    const xem = async () => {
+      const noi = $('mmkBcNoi'); noi.innerHTML = '⏳ Đang tính…';
+      try {
+        BC = await goi('mk_baocao', { ct: c.ma, tu: $('mmkBcTu').value, den: $('mmkBcDen').value, cn: $('mmkBcCn') ? $('mmkBcCn').value : '' });
+        const t = BC.tong, max = Math.max(1, ...BC.theoNgay.map(x => x.luot)), maxCn = Math.max(1, ...BC.theoChiNhanh.map(x => x.luot));
+        noi.innerHTML = `<div class="mmk-tile"><div><b>${so(t.luot)}</b><span>lượt tham gia</span></div><div><b>${so(t.may)}</b><span>máy khác nhau</span></div>
+          <div><b>${so(t.maCap)}</b><span>mã đã cấp</span></div><div><b>${so(t.maDung)}</b><span>mã đã dùng (từ đối soát iPOS)</span></div><div><b>${t.tyLeDung}%</b><span>tỉ lệ dùng voucher</span></div></div>
+          <h4 style="margin:6px 0">Lượt theo ngày</h4>
+          ${BC.theoNgay.length ? `<div class="mmk-cot">${BC.theoNgay.map(x => `<div title="${ngay(x.ngay)}: ${x.luot} lượt, ${x.maCap} mã"><i style="height:${Math.round(x.luot / max * 100)}%"></i><small>${x.ngay.slice(8)}/${x.ngay.slice(5, 7)}</small></div>`).join('')}</div>` : '<div class="mmk-trong" style="padding:16px">Chưa có lượt nào trong khoảng này.</div>'}
+          <h4 style="margin:12px 0 6px">Theo chi nhánh</h4>
+          <div class="mmk-cuon"><table class="mmk-bang"><thead><tr><th>Chi nhánh</th><th class="so">Lượt</th><th class="so">Mã cấp</th><th class="so">Đã dùng</th><th style="min-width:120px"></th></tr></thead><tbody>
+          ${BC.theoChiNhanh.map(x => `<tr><td>${esc(x.ten)}</td><td class="so">${so(x.luot)}</td><td class="so">${so(x.maCap)}</td><td class="so">${so(x.maDung)}</td><td><div class="mmk-thanh"><i style="width:${x.luot / maxCn * 100}%"></i></div></td></tr>`).join('') || '<tr><td colspan="5">—</td></tr>'}</tbody></table></div>
+          <h4 style="margin:12px 0 6px">Theo ô</h4>
+          <div class="mmk-cuon"><table class="mmk-bang"><thead><tr><th>Ô</th><th>Quyền lợi</th><th class="so">Lượt trúng</th><th class="so">Đã dùng</th>${BC.toanChuoi ? '<th class="so">Còn trong kho</th><th class="so">Hết hạn</th>' : ''}</tr></thead><tbody>
+          ${BC.theoO.map((o, i) => `<tr><td><span class="mmk-o ${i % 2 ? 'do' : ''}">${esc(o.maO)}</span></td><td>${esc(o.ten)}</td><td class="so">${so(o.luot)}</td><td class="so">${o.loai === 'voucher' ? so(o.maDung) : '—'}</td>
+            ${BC.toanChuoi ? `<td class="so">${o.loai === 'voucher' && o.kho ? so(o.kho.chua_cap) : '—'}</td><td class="so">${o.loai === 'voucher' && o.kho ? so(o.kho.het_han) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+          <div class="mmk-goiy" style="margin-top:8px">Cột "Đã dùng" lấy từ file iPOS đã đối soát (thẻ "Đối soát iPOS"); các cột còn lại lấy từ website.</div>`;
+      } catch (e) { noi.innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+    };
+    $('mmkBcXem').onclick = xem;
+    const x = $('mmkBcXuat'); if (x) x.onclick = () => xuatExcel(c);
+    xem();
+  }
+  async function xuatExcel(c) {
+    try {
+      C.toast('Đang tạo file Excel…');
+      const tu = $('mmkBcTu').value, den = $('mmkBcDen').value, cn = $('mmkBcCn') ? $('mmkBcCn').value : '';
+      const [bc, ct] = await Promise.all([goi('mk_baocao', { ct: c.ma, tu, den, cn }), goi('mk_xuat', { ct: c.ma, tu, den, cn })]);
+      await C.napXLSX(); const XLSX = window.XLSX;
+      const wb = XLSX.utils.book_new();
+      const them = (ten, rows, rong) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = rong.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, ten); };
+      const t = bc.tong;
+      them('Tổng hợp', [['BÁO CÁO CHƯƠNG TRÌNH', c.ten], ['Khoảng ngày', (tu || '…') + ' → ' + (den || '…')], ['Nguồn', 'Lượt, mã cấp: website · Đã dùng: file iPOS đã đối soát'], [],
+        ['Lượt tham gia', t.luot], ['Máy khác nhau', t.may], ['Mã đã cấp', t.maCap], ['Mã đã dùng (iPOS)', t.maDung], ['Tỉ lệ dùng (%)', t.tyLeDung]], [26, 50]);
+      them('Theo ngày', [['Ngày', 'Lượt (web)', 'Mã cấp (web)'], ...bc.theoNgay.map(x => [ngay(x.ngay), x.luot, x.maCap])], [14, 12, 14]);
+      them('Theo chi nhánh', [['Chi nhánh', 'Lượt (web)', 'Mã cấp (web)', 'Đã dùng (iPOS)'], ...bc.theoChiNhanh.map(x => [x.ten, x.luot, x.maCap, x.maDung])], [32, 12, 14, 16]);
+      them('Theo ô', [['Ô', 'Quyền lợi', 'Lượt trúng (web)', 'Đã dùng (iPOS)', 'Còn trong kho', 'Hết hạn'], ...bc.theoO.map(o => [o.maO, o.ten, o.luot, o.loai === 'voucher' ? o.maDung : '', o.kho ? o.kho.chua_cap : '', o.kho ? o.kho.het_han : ''])], [6, 26, 16, 14, 14, 10]);
+      them('Chi tiết lượt', [['Thời điểm (web)', 'Chi nhánh (web)', 'Ô', 'Quyền lợi', 'Mã voucher', 'Trạng thái mã', 'Hạn dùng', 'SĐT', 'Mã CT iPOS', 'Ngày dùng (iPOS)', 'Chi nhánh dùng (iPOS)', 'Hóa đơn (iPOS)'],
+        ...ct.data.map(r => [ngayGio(r.luc), r.chiNhanh, r.maO, r.quyenLoi, r.ma, r.trangThaiMa, ngayGio(r.hanLuc), r.sdt, r.iposCt, ngayGio(r.dungLuc), r.dungCn, r.hoaDon])], [17, 22, 6, 22, 14, 12, 17, 12, 12, 17, 22, 14]);
+      XLSX.writeFile(wb, 'Marketing_' + c.slug + '_' + homNay() + '.xlsx');
+    } catch (e) { C.toast(loiTxt(e), 'bad'); }
+  }
+
+  /* ─── Đối soát iPOS ─── */
+  const KHOA_DS = { ma: ['ma khuyen mai', 'ma voucher', 'voucher', 'ma giam', 'code', 'ma km'], ngay: ['ngay su dung', 'ngay dung', 'thoi gian', 'ngay ban', 'ngay hoa don', 'ngay'],
+    cn: ['cua hang', 'chi nhanh', 'nha hang', 'diem ban'], hoaDon: ['so hoa don', 'ma hoa don', 'hoa don', 'so hd', 'ma hd'] };
+  async function veDoiSoat(el) {
+    const c = ctDangChon();
+    if (!c) { el.innerHTML = '<div class="mmk-trong"><div class="big">🧾</div>Chưa có chương trình.</div>'; return; }
+    el.innerHTML = `<div class="mmk-the" style="--m:#0D9488"><h4>🧾 Nhập file iPOS mã đã sử dụng</h4>
+      <div class="mmk-goiy">Xuất báo cáo voucher đã sử dụng từ iPOS (Excel/CSV), chọn file ở đây. Máy khớp theo mã: đánh dấu "Đã dùng", và chỉ ra mã dùng khác chi nhánh khách chọn, dùng quá hạn, hoặc iPOS báo dùng mà website chưa từng cấp (mã có thể bị lộ). Xem trước rồi mới ghi.</div>
+      <input type="file" id="mmkDsFile" accept=".xlsx,.xls,.csv"><div id="mmkDsCot"></div><div id="mmkDsKq"></div></div>
+      <h4 style="margin:14px 0 6px">Các lần đối soát</h4><div id="mmkDsLs">⏳</div>`;
+    let rowsDs = [], tenFile = '';
+    $('mmkDsFile').onchange = async () => {
+      const f = $('mmkDsFile').files[0]; if (!f) return;
+      $('mmkDsKq').innerHTML = '⏳ Đang đọc file…';
+      try {
+        const sh = await docFile(f); tenFile = f.name;
+        const s = sh.find(x => timCot(x.rows, KHOA_DS)) || sh[0];
+        const t = timCot(s.rows, KHOA_DS);
+        if (!t) { $('mmkDsKq').innerHTML = '<div class="mmk-canh">Không thấy cột mã voucher trong file.</div>'; return; }
+        const sel = (k, nhan) => `<label>${nhan}<select data-cot="${k}"><option value="">— không có —</option>${t.tieuDe.map((h, j) => `<option value="${j}" ${t.vt[k] === j ? 'selected' : ''}>${esc(h || ('Cột ' + (j + 1)))}</option>`).join('')}</select></label>`;
+        $('mmkDsCot').innerHTML = `<div class="mmk-hang" style="margin-top:8px">${sel('ma', 'Cột mã voucher')}${sel('ngay', 'Cột ngày sử dụng')}${sel('cn', 'Cột chi nhánh/cửa hàng')}${sel('hoaDon', 'Cột số hóa đơn')}</div>
+          <div class="mmk-nut"><button class="btn" type="button" id="mmkDsKiem">Kiểm tra</button><button class="btn btn-y" type="button" id="mmkDsGhi" disabled>Ghi đối soát</button></div>`;
+        const lay = () => { const v = {}; $('mmkDsCot').querySelectorAll('[data-cot]').forEach(x => { v[x.dataset.cot] = x.value === '' ? null : +x.value; });
+          rowsDs = s.rows.slice(t.dong + 1).filter(r => v.ma != null && r[v.ma]).map(r => ({ ma: r[v.ma], ngay: v.ngay != null ? chuanNgay(r[v.ngay]) : '', cn: v.cn != null ? r[v.cn] : '', hoaDon: v.hoaDon != null ? r[v.hoaDon] : '' })); };
+        const chay = async ghi => {
+          lay();
+          try {
+            const r = await goi('mk_doi_soat', { ct: c.ma, rows: rowsDs, tenFile, xacNhan: ghi });
+            const tt = r.tomTat, ct = r.chiTiet;
+            const nhom = (k, ten) => ct[k].length ? `<details><summary><b>${so(ct[k].length)}</b> ${ten}</summary><div class="mmk-ls" style="margin-top:6px">${ct[k].slice(0, 100).map(x => `<div><span class="mmk-ma" style="font-size:13px">${esc(x.ma)}</span> · ${esc(x.ngay)} · ${esc(x.cn || '')}${x.hoaDon ? ' · HĐ ' + esc(x.hoaDon) : ''}${x.cnCap ? ' · khách chọn ' + esc(x.cnCap) : ''}${x.han ? ' · hạn ' + ngay(x.han) : ''}</div>`).join('')}</div></details>` : '';
+            $('mmkDsKq').innerHTML = `<div class="mmk-tile"><div><b>${so(tt.soDong)}</b><span>dòng trong file</span></div><div><b>${so(tt.khop)}</b><span>${ghi ? 'mã đã đánh dấu dùng' : 'mã sẽ đánh dấu dùng'}</span></div>
+              <div><b>${so(tt.daDungTruoc)}</b><span>đã đối soát trước đó</span></div><div class="${tt.chuaCap ? 'xau' : ''}"><b>${so(tt.chuaCap)}</b><span>dùng mà web chưa cấp</span></div>
+              <div class="${tt.khacChiNhanh ? 'xau' : ''}"><b>${so(tt.khacChiNhanh)}</b><span>khác chi nhánh khách chọn</span></div><div class="${tt.quaHan ? 'xau' : ''}"><b>${so(tt.quaHan)}</b><span>dùng quá hạn</span></div>
+              <div><b>${so(tt.khongCoTrongKho + tt.khacChuongTrinh)}</b><span>không thuộc kho chương trình này</span></div></div>
+              ${nhom('chuaCap', 'mã iPOS báo đã dùng nhưng website chưa từng cấp (có thể bị lộ)')}${nhom('khacChiNhanh', 'mã dùng khác chi nhánh khách chọn')}${nhom('quaHan', 'mã dùng quá hạn')}${nhom('daHuy', 'mã đã hủy vẫn dùng')}${nhom('khongCoTrongKho', 'mã không có trong kho')}${nhom('khacChuongTrinh', 'mã của chương trình khác')}`;
+            $('mmkDsGhi').disabled = ghi || !tt.khop;
+            if (ghi) { C.toast('Đã ghi đối soát', 'ok'); taiLs(); }
+          } catch (e) { $('mmkDsKq').innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+        };
+        $('mmkDsKiem').onclick = () => chay(false);
+        $('mmkDsGhi').onclick = () => { if (confirm('Ghi kết quả đối soát (đánh dấu các mã khớp là Đã dùng)?')) chay(true); };
+        $('mmkDsKq').innerHTML = '<div class="mmk-goiy">Kiểm tra lại các cột rồi bấm "Kiểm tra".</div>';
+      } catch (e) { $('mmkDsKq').innerHTML = '<div class="mmk-canh">Không đọc được file: ' + esc(e.message || e) + '</div>'; }
+    };
+    const taiLs = async () => {
+      try {
+        const r = await goi('mk_doi_soat_ls', { ct: c.ma });
+        $('mmkDsLs').innerHTML = r.data.length ? '<div class="mmk-ls">' + r.data.map(x => `<div>🧾 ${esc(x.tenFile || '—')} · ${so(x.soDong)} dòng · <b>${so(x.soKhop)}</b> mã đánh dấu dùng · ${so(x.tomTat.chuaCap || 0)} mã web chưa cấp · ${esc(x.nguoi)} · ${ngayGio(x.luc)}</div>`).join('') + '</div>' : '<div class="mmk-trong" style="padding:16px">Chưa đối soát lần nào.</div>';
+      } catch (e) { $('mmkDsLs').innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+    };
+    taiLs();
+  }
+
+  /* ─── Banner trang chủ ─── */
+  function nenAnh(file) {
+    return new Promise((ok, loi) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const s = Math.min(1, 1280 / Math.max(img.width, img.height)); const cv = document.createElement('canvas'); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); ok(cv.toDataURL('image/jpeg', .86)); };
+      img.onerror = () => { URL.revokeObjectURL(url); loi(new Error('ANH_SAI_DINH_DANG')); };
+      img.src = url;
+    });
+  }
+  function veTrangChu(el) {
+    const b = D.banner || {}, dang = (D.data || []).find(x => x.trangThai === 'dang_chay');
+    let anhMoi = '', xoaAnh = false;
+    el.innerHTML = `<div class="mmk-goiy">Banner hiện trên trang chủ boommusicbox.vn (phía trên danh sách chi nhánh). Khách bấm vào sẽ sang trang trò chơi. Chỉ là khối chèn thêm, không ảnh hưởng phần đặt phòng.</div>
+      <div class="mmk-the" style="--m:#B3122C"><div class="mmk-than" style="padding:0">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="mmkBnBat" ${b.bat ? 'checked' : ''}> Hiện banner trên trang chủ</label>
+        <div class="mmk-hang"><label>Tiêu đề<input type="text" id="mmkBnTd" maxlength="80" value="${esc(b.tieuDe || 'Xoay lộc đón Tết 2027')}"></label>
+          <label>Dòng phụ<input type="text" id="mmkBnPd" maxlength="160" value="${esc(b.phuDe || 'Quay miễn phí, nhận lộc đầu năm từ BOOM MUSICBOX')}"></label>
+          <label>Chữ trên nút<input type="text" id="mmkBnNut" maxlength="30" value="${esc(b.nut || 'Quay ngay')}"></label></div>
+        <label>Đường dẫn khi bấm<input type="text" id="mmkBnLink" value="${esc(b.link || (dang ? linkGame(dang) : (D.linkGame || 'https://game.boommusicbox.vn/')))}"></label>
+        <label>Ảnh (tuỳ chọn, vuông hoặc ngang)<input type="file" id="mmkBnAnh" accept="image/*"></label>
+        ${b.anh ? '<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="mmkBnXoa"> Bỏ ảnh hiện tại</label>' : ''}
+        <label>Địa chỉ trang trò chơi (dùng để tạo link từng chương trình)<input type="text" id="mmkLinkGame" value="${esc(D.linkGame || 'https://game.boommusicbox.vn/')}"></label>
+        <h4 style="margin:4px 0 0">Xem trước</h4><div id="mmkBnXem"></div>
+        <div class="mmk-nut"><button class="btn btn-y" type="button" id="mmkBnLuu">Lưu banner</button></div></div></div>`;
+    const xemTruoc = () => {
+      const anh = anhMoi || (xoaAnh ? '' : b.anh);
+      $('mmkBnXem').innerHTML = `<div class="mmk-bn">${anh ? `<img src="${esc(anh)}" alt="">` : '<span style="font-size:52px">🧧</span>'}<div style="min-width:0"><b>${esc($('mmkBnTd').value)}</b><span>${esc($('mmkBnPd').value)}</span></div><span class="n">${esc($('mmkBnNut').value || 'Quay ngay')} →</span></div>
+        ${$('mmkBnBat').checked ? '' : '<div class="mmk-canh">Banner đang tắt: trang chủ không hiện.</div>'}`;
+    };
+    ['mmkBnTd', 'mmkBnPd', 'mmkBnNut', 'mmkBnBat'].forEach(id => { $(id).oninput = xemTruoc; $(id).onchange = xemTruoc; });
+    const xo = $('mmkBnXoa'); if (xo) xo.onchange = () => { xoaAnh = xo.checked; xemTruoc(); };
+    $('mmkBnAnh').onchange = async () => { const f = $('mmkBnAnh').files[0]; if (!f) return; try { anhMoi = await nenAnh(f); xemTruoc(); } catch (e) { C.toast(loiTxt(e), 'bad'); } };
+    xemTruoc();
+    $('mmkBnLuu').onclick = async () => {
+      try {
+        const r = await goi('mk_banner_luu', { bat: $('mmkBnBat').checked, tieuDe: $('mmkBnTd').value, phuDe: $('mmkBnPd').value, nut: $('mmkBnNut').value,
+          link: $('mmkBnLink').value.trim(), anh: anhMoi || '', xoaAnh, linkGame: $('mmkLinkGame').value.trim() });
+        D.banner = r.banner; D.linkGame = $('mmkLinkGame').value.trim() || D.linkGame;
+        C.toast('Đã lưu banner trang chủ', 'ok'); anhMoi = ''; veKhung();
+      } catch (e) { C.toast(loiTxt(e), 'bad'); }
+    };
+  }
+
+  /* ─── Phân quyền trong phòng ─── */
+  async function vePhanQuyen(el) {
+    el.innerHTML = '⏳';
+    try {
+      const r = await goi('mk_quyen_list');
+      const nguoi = {};
+      r.data.forEach(x => { (nguoi[x.taiKhoan] = nguoi[x.taiKhoan] || { hoTen: x.hoTen, ds: [] }).ds.push(x); });
+      el.innerHTML = `<div class="mmk-the" style="--m:#6A1FA0"><h4>👥 Thêm người vào Phòng Marketing</h4>
+          <div class="mmk-hang"><label>Tài khoản<select id="mmkPqTk"><option value="">— chọn —</option>${r.taiKhoan.map(t => `<option value="${esc(t.taiKhoan)}">${esc(t.hoTen)} (${esc(t.taiKhoan)})</option>`).join('')}</select></label>
+            <label>Vai trong phòng<select id="mmkPqBo">${Object.entries(r.boQuyen).map(([k, v]) => `<option value="${k}">${esc(v.ten)}</option>`).join('')}</select></label></div>
+          <div class="mmk-dong" id="mmkPqMoTa" style="font-size:12.5px"></div>
+          <div class="mmk-nut"><button class="btn btn-y" type="button" id="mmkPqCap">Cấp quyền</button></div>
+          <div class="mmk-goiy" style="margin-top:8px">Tài khoản người làm Marketing tạo ở Cài đặt → Tài khoản (vai Nghiệp vụ). Quyền "phân quyền" chỉ quản trị IT cấp.</div></div>
+        <h4 style="margin:14px 0 6px">Đang có quyền Marketing</h4>
+        ${Object.keys(nguoi).length ? '<div class="mmk-luoi">' + Object.entries(nguoi).map(([tk, n]) => `<div class="mmk-the" style="--m:#6A1FA0"><h4>${esc(n.hoTen)} <small style="color:var(--txt-mute)">${esc(tk)}</small></h4>
+          <div>${n.ds.map(x => `<span class="mmk-chip" title="${esc(x.quyenTen)}">${esc(x.quyen.replace('MARKETING.', ''))}${x.quyen !== 'MARKETING.PHAN_QUYEN' ? `<button type="button" data-thu="${x.id}" title="Thu quyền">✕</button>` : ''}</span>`).join('')}</div></div>`).join('') + '</div>' : '<div class="mmk-trong">Chưa có ai.</div>'}`;
+      const moTa = () => { const b = r.boQuyen[$('mmkPqBo').value]; $('mmkPqMoTa').innerHTML = b ? b.quyen.map(q => '• ' + esc(r.danhMuc[q])).join('<br>') : ''; };
+      $('mmkPqBo').onchange = moTa; moTa();
+      $('mmkPqCap').onclick = async () => {
+        const tk = $('mmkPqTk').value; if (!tk) return C.toast('Chọn tài khoản', 'bad');
+        try { const x = await goi('mk_quyen_cap', { taikhoan: tk, boQuyen: $('mmkPqBo').value }); C.toast(x.them ? 'Đã cấp ' + x.them + ' quyền' : 'Người này đã có đủ các quyền đó', 'ok'); vePhanQuyen(el); } catch (e) { C.toast(loiTxt(e), 'bad'); }
+      };
+      el.querySelectorAll('[data-thu]').forEach(b => b.onclick = async () => {
+        if (!confirm('Thu quyền này? Có hiệu lực ngay.')) return;
+        try { await goi('mk_quyen_thu', { id: +b.dataset.thu }); C.toast('Đã thu quyền', 'ok'); vePhanQuyen(el); } catch (e) { C.toast(loiTxt(e), 'bad'); }
+      });
+    } catch (e) { el.innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+  }
+
+  /* ─── Lịch sử ─── */
+  const LS_ICON = { TAO: '✨', SUA: '✏️', TRANG_THAI: '🔁', NHAP_KHO: '📥', HUY_MA: '⛔', DOI_SOAT: '🧾', BANNER: '🏮', PHAN_QUYEN: '👥', XUAT: '⬇️' };
+  async function veLichSu(el) {
+    el.innerHTML = '⏳';
+    try {
+      const r = await goi('mk_lich_su', {});
+      el.innerHTML = r.data.length ? '<div class="mmk-ls">' + r.data.map(x => `<div>${LS_ICON[x.hanhDong] || '•'} <b>${ngayGio(x.luc)}</b> · ${esc(x.nguoi)}${x.ct ? ' · ' + esc(x.ct) : ''}<br>${esc(x.noiDung)}</div>`).join('') + '</div>' : '<div class="mmk-trong">Chưa có thay đổi nào.</div>';
+    } catch (e) { el.innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+  }
+
+  window.BMB_MOD = window.BMB_MOD || {};
+  window.BMB_MOD.marketing = {
+    mo: function (khung, ctx, view) {
+      C = ctx; K = khung; napCSS();
+      if (view) TAB = view;
+      if (!D) K.innerHTML = '<div class="mmk-trong"><div class="big">🧧</div>Đang tải Marketing…</div>';
+      taiLai();
+    },
+    dongKhiBack: function () { return LOP.length ? dongLop(true) : false; }
+  };
+})();

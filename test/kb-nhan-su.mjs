@@ -33,7 +33,7 @@ async function nsChuanBi() {
 kb('Nhân sự · "ngủ": chưa có nhân viên/phân công thì tài khoản chi nhánh báo sự cố, nhận tin, xác nhận như cũ; chỉ admin mở được màn', async () => {
   const m = await nsChuanBi();
   const q = await m.quyen('ql01');
-  bang(Object.keys(q).sort().join(','), 'BAOTRI.BAO,BAOTRI.XACNHAN,BAOTRI.XEM,DANHGIA.QR_XEM,DANHGIA.XEM,DANHGIA.XEM_SDT,DANHGIA.XUAT,DANHGIA.XULY,DATPHONG.DUYET,DATPHONG.XEM', 'quyền tài khoản chi nhánh không đổi');
+  bang(Object.keys(q).sort().join(','), 'BAOTRI.BAO,BAOTRI.XACNHAN,BAOTRI.XEM,DANHGIA.QR_XEM,DANHGIA.XEM,DANHGIA.XEM_SDT,DANHGIA.XUAT,DANHGIA.XULY,DATPHONG.DUYET,DATPHONG.XEM,MARKETING.BAOCAO', 'quyền tài khoản chi nhánh không đổi');
   m.xoaTin();
   const t = await m.bao('ql02');
   dung(t.ok, t.error);

@@ -1934,4 +1934,140 @@ kb('Nhân sự: admin giao quản lý theo người trên giao diện (1 chi nh�
   } finally { await b.trinh.close(); }
 });
 
+/* ─── Marketing (23/12/2026): chỉ MÃ GIẢ ─── */
+kb('Marketing · trưởng phòng: tạo chương trình mẫu 9 ô, nhập kho từ file (cột Mã ô), bật chạy, báo cáo + xuất Excel, đối soát file iPOS, banner trang chủ, cấp quyền trong phòng; Back đóng lớp phủ; 390px không tràn; quản lý chỉ thấy Báo cáo/Kho mã', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  for (const u of ['mkttp', 'mktnv']) dung((await m.goi('taikhoan_them', { taikhoan: u, hoten: u === 'mkttp' ? 'Trưởng phòng MKT' : 'Nhân viên MKT', vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok, 'tạo ' + u);
+  for (const q of ['PHAN_QUYEN', 'XEM', 'SOAN', 'BAT_TAT', 'KHO_MA', 'DOISOAT', 'BAOCAO', 'XUAT'])
+    dung((await m.goi('quyen_cap', { taikhoan: 'mkttp', quyen: 'MARKETING.' + q, phamVi: 'TATCA' }, admin)).ok, 'cấp ' + q);
+  const cong = async (action, body, ip) => (await m.worker.fetch(new Request('https://bmb-test.local/', { method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8', 'CF-Connecting-IP': ip || '10.9.9.9' }, body: JSON.stringify({ action, ...body }) }), m.env, { waitUntil: () => {} })).json();
+  const ngay = c => new Date(Date.now() + 7 * 3600e3 + c * 864e5).toISOString().slice(0, 10);
+  const csv = (ten, dong) => ({ name: ten, mimeType: 'text/csv', buffer: Buffer.from('\ufeff' + dong.map(r => r.join(',')).join('\n'), 'utf-8') });
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(trang, 'mkttp');
+    await trang.waitForSelector('#mod_marketing .mmk-hero', { state: 'visible', timeout: 10000 });
+    dung(await trang.isVisible('#sideMarketing') || await trang.isVisible('.tab[data-t="marketing"]'), 'có lối vào Marketing (thanh bên hoặc tab)');
+    const tabs = await trang.$$eval('.mmk-tabs [data-tab]', d => d.map(x => x.dataset.tab).join(','));
+    bang(tabs, 'ct,kho,bc,ds,tc,pq,ls', 'trưởng phòng đủ thẻ');
+    // Tạo chương trình từ mẫu
+    await trang.click('#mmkTao');
+    await trang.waitForSelector('.mmk-lop #mmkO .mmk-o-dong');
+    bang(await trang.$$eval('.mmk-lop .mmk-o-dong', d => d.length), 9, 'mẫu 9 ô');
+    // Back của điện thoại đóng lớp phủ trước, vẫn ở Marketing
+    await trang.goBack(); await trang.waitForSelector('.mmk-lop', { state: 'detached', timeout: 5000 });
+    dung(await trang.isVisible('#mod_marketing'), 'Back chỉ đóng lớp phủ');
+    await trang.click('#mmkTao');
+    await trang.waitForSelector('.mmk-lop #mmkLuu');
+    await trang.fill('#mmkTheLe', 'Thể lệ thử');
+    await trang.click('#mmkLuu');
+    await trang.waitForSelector('.mmk-the:has-text("Xoay lộc đón Tết 2027")', { timeout: 8000 });
+    const ct = m.sql(`SELECT ma, slug FROM mk_chuong_trinh`)[0];
+    bang(m.sql(`SELECT COUNT(*) n FROM mk_quyen_loi WHERE ct_ma='${ct.ma}'`)[0].n, 9, 'D1 9 ô');
+    // Kho mã: nhập cả file theo cột "Mã ô" (mã giả), có 1 dòng lỗi + 1 dòng trùng
+    await trang.click('.mmk-tabs [data-tab="kho"]');
+    await trang.waitForSelector('#mmkNhapCaFile', { timeout: 8000 });
+    await trang.click('#mmkNhapCaFile');
+    await trang.setInputFiles('#mmkNhapFile', csv('kho-ma-gia.csv', [['Mã ô', 'Mã khuyến mãi', 'Ngày bắt đầu', 'Ngày kết thúc'],
+      ...['GIA10A01', 'GIA10A02', 'GIA10A03'].map(x => ['O04', x, ngay(-1), ngay(30)]), ['O04', 'GIA10A03', ngay(-1), ngay(30)],
+      ...['GIA40B01', 'GIA40B02', 'GIA40B03'].map(x => ['O05', x, ngay(-1), ngay(30)]), ['O05', 'A!', ngay(-1), ngay(30)]]));
+    await trang.click('#mmkNhapKiem');
+    await trang.waitForFunction(() => /Nhập 6 mã/.test(document.querySelector('#mmkNhapGhi').textContent), null, { timeout: 8000 });
+    dung(/Trùng trong file/.test(await trang.textContent('#mmkNhapKq')) || /lỗi <b>1/.test(await trang.innerHTML('#mmkNhapKq')), 'xem trước báo dòng trùng/lỗi');
+    bang(m.sql(`SELECT COUNT(*) n FROM mk_ma`)[0].n, 0, 'Kiểm tra chưa ghi gì');
+    trang.once('dialog', d => d.accept());
+    await trang.click('#mmkNhapGhi');
+    await trang.waitForFunction(() => /Đã nhập/.test(document.querySelector('#mmkNhapGhi') ? document.querySelector('#mmkNhapGhi').textContent : 'Đã nhập'), null, { timeout: 8000 });
+    bang(m.sql(`SELECT COUNT(*) n FROM mk_ma WHERE trang_thai='chua_cap'`)[0].n, 6, 'D1 có 6 mã giả');
+    await trang.click('.mmk-lop .mmk-dau button');
+    // Bật chạy
+    await trang.click('.mmk-tabs [data-tab="ct"]');
+    trang.once('dialog', d => d.accept());
+    await trang.click('[data-tt="dang_chay"]');
+    await trang.waitForSelector('.mmk-nhan:has-text("Đang chạy")', { timeout: 8000 });
+    // Khách quay (trang công khai) 5 lượt ở 2 chi nhánh
+    for (let i = 0; i < 5; i++) { const r = await cong('mk_quay', { ct: ct.slug, chiNhanhId: i < 3 ? 'CN01' : 'CN02', thietBi: 'may-thu-' + i }, '10.1.1.' + i); dung(r.ok, 'quay: ' + r.error); }
+    // Quay thử (mô phỏng)
+    await trang.click('[data-thu]'); await trang.waitForSelector('.mmk-lop .mmk-o-kq', { timeout: 8000 });
+    bang(await trang.$$eval('.mmk-lop .mmk-o-kq', d => d.length), 9, 'quay thử 9 dòng');
+    await trang.screenshot({ path: join(ANH_CHUP, '60-marketing-quay-thu.png') });
+    await trang.click('.mmk-lop .mmk-dau button');
+    await trang.screenshot({ path: join(ANH_CHUP, '61-marketing-chuong-trinh.png') });
+    // Báo cáo
+    await trang.click('.mmk-tabs [data-tab="bc"]');
+    await trang.waitForSelector('.mmk-tile', { timeout: 8000 });
+    dung(/5\s*lượt tham gia/.test((await trang.textContent('.mmk-tile')).replace(/\s+/g, ' ')), 'báo cáo 5 lượt: ' + await trang.textContent('.mmk-tile'));
+    await trang.waitForTimeout(700);
+    await trang.screenshot({ path: join(ANH_CHUP, '62-marketing-bao-cao.png'), fullPage: true });
+    if (process.env.XLSX_BUNDLE) {
+      const [tai] = await Promise.all([trang.waitForEvent('download', { timeout: 15000 }), trang.click('#mmkBcXuat')]);
+      const XL = createRequire(import.meta.url)(process.env.XLSX_BUNDLE.replace(/xlsx\.bundle\.js$/, '../'));
+      const wb = XL.read(readFileSync(await tai.path()));
+      bang(wb.SheetNames.join('|'), 'Tổng hợp|Theo ngày|Theo chi nhánh|Theo ô|Chi tiết lượt', 'sheet Excel');
+      bang(XL.utils.sheet_to_json(wb.Sheets['Chi tiết lượt']).length, 5, '5 dòng chi tiết');
+    } else console.log('     (bỏ qua xuất Excel: chưa đặt XLSX_BUNDLE)');
+    // Đối soát: 1 mã đã cấp + 1 mã lạ
+    const daCap = m.sql(`SELECT ma FROM mk_ma WHERE trang_thai='da_cap' LIMIT 1`);
+    if (process.env.XLSX_BUNDLE && daCap.length) {
+      await trang.click('.mmk-tabs [data-tab="ds"]');
+      await trang.setInputFiles('#mmkDsFile', csv('ipos-da-dung.csv', [['Mã voucher', 'Ngày sử dụng', 'Cửa hàng', 'Số hóa đơn'], [daCap[0].ma, ngay(0), 'Tây Hòa', 'HD001'], ['KHONGCO99', ngay(0), 'Tây Hòa', 'HD002']]));
+      await trang.waitForSelector('#mmkDsKiem', { timeout: 8000 });
+      await trang.click('#mmkDsKiem');
+      await trang.waitForSelector('#mmkDsKq .mmk-tile', { timeout: 8000 });
+      trang.once('dialog', d => d.accept());
+      await trang.click('#mmkDsGhi');
+      await trang.waitForSelector('#mmkDsLs .mmk-ls', { timeout: 8000 });
+      bang(m.sql(`SELECT COUNT(*) n FROM mk_ma WHERE trang_thai='da_dung'`)[0].n, 1, 'D1 1 mã đã dùng');
+      await trang.waitForTimeout(700);
+      await trang.screenshot({ path: join(ANH_CHUP, '63-marketing-doi-soat.png'), fullPage: true });
+    }
+    // Banner trang chủ
+    await trang.click('.mmk-tabs [data-tab="tc"]');
+    await trang.check('#mmkBnBat');
+    await trang.click('#mmkBnLuu');
+    await trang.waitForFunction(() => document.querySelector('.mmk-tabs [data-tab="tc"]') && !document.querySelector('#mmkBnXem .mmk-canh'), null, { timeout: 8000 });
+    bang(m.sql(`SELECT gia_tri FROM cai_dat WHERE khoa='mk_bn_bat'`)[0].gia_tri, 'Y', 'D1 bật banner');
+    // Phân quyền trong phòng
+    await trang.click('.mmk-tabs [data-tab="pq"]');
+    await trang.waitForSelector('#mmkPqTk', { timeout: 8000 });
+    await trang.selectOption('#mmkPqTk', 'mktnv'); await trang.selectOption('#mmkPqBo', 'nhan_vien');
+    await trang.click('#mmkPqCap');
+    await trang.waitForSelector('.mmk-the:has-text("Nhân viên MKT")', { timeout: 8000 });
+    bang(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='mktnv' AND quyen LIKE 'MARKETING.%' AND thu_hoi_luc IS NULL`)[0].n, 3, 'D1 cấp 3 quyền');
+    await trang.click('.mmk-tabs [data-tab="ls"]');
+    await trang.waitForSelector('.mmk-ls', { timeout: 8000 });
+    dung(/Nhập 3 mã vào ô O04/.test(await trang.textContent('.mmk-ls')), 'lịch sử có nhập kho');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+    // 390px: mọi thẻ không tràn
+    await trang.setViewportSize({ width: 390, height: 844 });
+    for (const t of ['ct', 'kho', 'bc', 'tc', 'pq', 'ls']) {
+      await trang.click('.mmk-tabs [data-tab="' + t + '"]'); await trang.waitForTimeout(500);
+      bang(await tranNgang(trang), 0, 'thẻ ' + t + ' không tràn ngang 390px');
+    }
+    await trang.click('.mmk-tabs [data-tab="ct"]'); await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, '64-marketing-dien-thoai.png') });
+    await trang.click('[data-sua]'); await trang.waitForSelector('.mmk-lop .mmk-o-dong'); await trang.waitForTimeout(400);
+    bang(await tranNgang(trang), 0, 'màn sửa không tràn 390px');
+    await trang.screenshot({ path: join(ANH_CHUP, '65-marketing-sua-dien-thoai.png') });
+  } finally { await trinh.close(); }
+  // Quản lý chi nhánh: chỉ Kho mã (tra) + Báo cáo chi nhánh mình; kỹ thuật không có Marketing
+  const b = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    await dangNhapUI(b.trang, 'ql01');
+    dung(await b.trang.isVisible('.tab[data-t="marketing"]'), 'quản lý thấy tab Marketing');
+    await b.trang.click('.tab[data-t="marketing"]');
+    await b.trang.waitForSelector('#mod_marketing .mmk-tabs [data-tab]', { timeout: 10000 });
+    bang(await b.trang.$$eval('.mmk-tabs [data-tab]', d => d.map(x => x.dataset.tab).join(',')), 'kho,bc', 'quản lý chỉ Kho mã + Báo cáo');
+    await b.trang.click('.mmk-tabs [data-tab="bc"]');
+    await b.trang.waitForSelector('.mmk-tile', { timeout: 8000 });
+    dung(/3\s*lượt tham gia/.test((await b.trang.textContent('.mmk-tile')).replace(/\s+/g, ' ')), 'quản lý CN01 thấy 3 lượt');
+    bang(b.loiJS.length, 0, 'lỗi JS: ' + b.loiJS.join(' | '));
+    await b.trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
+    await dangNhapUI(b.trang, 'kt1');
+    dung(!(await b.trang.isVisible('.tab[data-t="marketing"]')), 'kỹ thuật không có Marketing');
+  } finally { await b.trinh.close(); }
+});
+
 await chayTatCa();
