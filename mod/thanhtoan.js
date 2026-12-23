@@ -59,7 +59,7 @@
     BAD_FILE: 'Chỉ nhận ảnh (JPG, PNG, WEBP) hoặc PDF.', FILE_QUA_LON: 'File quá 5 MB.', QUA_NHIEU_FILE: 'Tối đa 40 file / phiếu.',
     CAN_UNC: 'Nhập số UNC và ngày chi.', CAN_FILE_UNC: 'Đính kèm file UNC trước khi xác nhận chi.', SAI_LUONG: 'Dòng {dong} thuộc kế toán khác kiểm.',
     SAI_BUOC: 'Không đúng bước.', BAD_BRANCH: 'Chọn chi nhánh.', BAD_LOAI: 'Chọn loại phiếu.', CAN_TEN: 'Nhập tên.',
-    TRUNG_NCC: 'Nhà cung cấp này đã có ({ma}).', TRUNG_MA_MIS: 'Mã MIS này đã gán cho nhà cung cấp {ma} ({ten}).', NOT_FOUND: 'Không tìm thấy.', CAN_PHIEU: 'Chọn ít nhất 1 phiếu.',
+    TRUNG_NCC: 'Nhà cung cấp này đã có ({ma}).', TRUNG_MA_MIS: 'Mã MIS này đã gán cho nhà cung cấp {ma} ({ten}).', NOT_FOUND: 'Không tìm thấy.', CAN_PHIEU: 'Chọn ít nhất 1 phiếu.', KHONG_CO_DONG_KHO: 'Phiếu không có dòng hàng nhập kho.',
     FILE_MIS_SAI: 'Không đọc được file: cần file Excel xuất từ MIS có trang Nhà cung cấp / Mã phí / Bộ phận.', BAD_VALUE: 'Giá trị không hợp lệ.', BAD_KEY: 'Không có gì để lưu.', SERVER_ERROR: 'Máy chủ đang bận, thử lại sau.'
   };
   const loiTxt = e => { const j = e && e.j || {}; const t = LOI[e && e.message]; if (!t) return (e && e.message) || LOI.SERVER_ERROR; return t.replace(/\{(\w+)\}/g, (_, k) => j[k] != null ? (typeof j[k] === 'number' && k === 'lamTron' ? j[k].toLocaleString('vi-VN') : j[k]) : ''); };
@@ -137,6 +137,8 @@
 .mtt-view button.on{background:var(--pri);color:#fff}
 @media(max-width:700px){.mtt-kb{flex-direction:column;overflow:visible}.mtt-kbc{flex:none;width:100%}}
 .mtt-chon{width:22px;height:22px;accent-color:var(--pri);align-self:center;flex:none}
+.mtt-ax input{width:128px;min-height:34px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--txt);padding:4px 8px;font:inherit}
+.mtt-ax td:first-child,.mtt-ax th:first-child{position:sticky;left:0;background:var(--surface);min-width:110px}
 .mtt-cham{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
 .mtt-cham span{height:6px;width:26px;border-radius:9px;background:var(--line)}
 .mtt-cham span.xong{background:#15803D}.mtt-cham span.nay{background:#FFC928;animation:mttNhip 1.4s infinite}
@@ -386,7 +388,7 @@
       </div>`;
     }).join('') : `<div class="mtt-trong"><div class="big">${TAB === 'cho' ? '🎉' : '🗂'}</div>${TAB === 'cho' ? 'Không có phiếu nào chờ bạn xử lý.' : 'Chưa có phiếu nào.'}${TAB === 'cua' && coQ('TAO') ? '<br><br><button type="button" class="btn btn-y btn-sm" data-act="lap">➕ Lập đề nghị đầu tiên</button>' : ''}</div>`;
     for (const ma of [...CHON]) if (!DS.some(p => p.ma === ma && xuatDuoc(p))) CHON.delete(ma);
-    $('mttXuat').innerHTML = CHON.size ? `<div class="mtt-xuat"><span>Đã chọn <b>${CHON.size}</b> phiếu</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${coLenh ? '<button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="xuatCk">🏦 File chuyển khoản ACB</button>' : ''}<button type="button" class="btn btn-sm" style="background:var(--acc);color:var(--on-acc)" data-act="xuatUnc">📥 Xuất Excel UNC (MIS)</button><button type="button" class="btn btn-ghost btn-sm" data-act="boChon">Bỏ chọn</button></span></div>` : '';
+    $('mttXuat').innerHTML = CHON.size ? `<div class="mtt-xuat"><span>Đã chọn <b>${CHON.size}</b> phiếu</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${coLenh ? '<button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="xuatCk">🏦 File chuyển khoản ACB</button>' : ''}<button type="button" class="btn btn-sm" style="background:var(--acc);color:var(--on-acc)" data-act="xuatUnc">📥 Xuất Excel UNC (MIS)</button><button type="button" class="btn btn-sm" style="background:#D97706;color:#fff" data-act="xuatChi">💵 Xuất phiếu chi (tiền mặt)</button><button type="button" class="btn btn-ghost btn-sm" data-act="boChon">Bỏ chọn</button></span></div>` : '';
   }
 
   /* ───────── lớp phủ (Back của điện thoại đóng lớp trên cùng) ───────── */
@@ -469,7 +471,9 @@
     const coKho = (d.dong || []).some(x => x.luong === 'kho');
     const khoLai = coQ('KT_KHO') && coKho && d.trangThai === 'cho_duyet' && bh !== 'KIEM_KHO' && !d.coTheSua
       ? '<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="phieu_nhap" title="Nhập sai kho / sai tên hàng: đẩy lại phiếu nhập, file cũ vẫn được giữ">📦 Đẩy lại phiếu nhập</button>' : '';
-    const themFile = khoLai + ((d.coTheSua || (d.toiLam && bh && bh !== 'CHI')) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="${d.coTheSua ? 'chung_tu' : (bh === 'KIEM_KHO' ? 'phieu_nhap' : 'khac')}">📎 ${bh === 'KIEM_KHO' && !d.coTheSua ? 'Đính phiếu nhập kho' : 'Thêm file'}</button><button type="button" class="btn btn-ghost btn-sm" data-act="chup" data-loai="${d.coTheSua ? 'chung_tu' : 'khac'}">📷 Chụp</button>` : '');
+    const nutNk = coKho && d.trangThai !== 'nhap' && d.trangThai !== 'da_huy' && (coQ('KT_KHO') || coQ('KTT') || coQ('CHI'))
+      ? '<button type="button" class="btn btn-sm" style="background:#7C3AED;color:#fff" data-act="xuatNk">📦 Xuất phiếu nhập kho (MIS)</button>' : '';
+    const themFile = nutNk + khoLai + ((d.coTheSua || (d.toiLam && bh && bh !== 'CHI')) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="${d.coTheSua ? 'chung_tu' : (bh === 'KIEM_KHO' ? 'phieu_nhap' : 'khac')}">📎 ${bh === 'KIEM_KHO' && !d.coTheSua ? 'Đính phiếu nhập kho' : 'Thêm file'}</button><button type="button" class="btn btn-ghost btn-sm" data-act="chup" data-loai="${d.coTheSua ? 'chung_tu' : 'khac'}">📷 Chụp</button>` : '');
     return `<div class="mtt-dau"><h4>${esc(d.ma)} · ${tien(d.tongTien)}</h4><span class="mtt-pill" style="--mau:${m[0]}">${m[2]} ${m[1]}</span><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
       <div class="mtt-than">
         ${d.gap ? `<div class="mtt-gap-bao">⚡ <div><b>CHI GẤP ngoài lịch Thứ 5</b> · Kế toán trưởng rồi Tổng Giám đốc duyệt, chi ngay sau khi duyệt.${d.lyDoGap ? '<br>Lý do: ' + esc(d.lyDoGap) : ''}</div></div>` : ''}
@@ -785,6 +789,7 @@
 
   /* ───────── danh mục / cài đặt ───────── */
   let AX = null, DANH_MUC_Q = '', DM_TIMER = null;
+  const AX_COT = [['chi_nhanh', 'Bộ phận'], ['tien_mat', 'TK quỹ tiền mặt'], ['kho', 'Mã kho hàng'], ['kho_ccdc', 'Mã kho CCDC']];
   async function veDanhMuc() {
     const noi = $('mttNoi');
     if (coQ('DM') && !AX) { try { AX = (await goi('tt_anh_xa', {})).data; } catch (e) { AX = []; } }
@@ -805,9 +810,10 @@
       <div class="mtt-cuon"><table class="mtt-bang"><thead><tr><th>Mã</th><th>Tên</th><th>Luồng gợi ý</th><th>Mã MIS</th><th></th></tr></thead><tbody>
       ${(DM.hangMuc || []).map(h => `<tr style="${h.hoatDong ? '' : 'opacity:.5'}"><td>${esc(h.ma)}</td><td>${esc(h.ten)}</td><td>${esc(DM.luong[h.luongGoiY] || '')}</td><td>${esc(h.maKeToan)}</td><td><button type="button" class="btn btn-ghost btn-sm" data-act="hmSua" data-ma="${esc(h.ma)}">✏️</button></td></tr>`).join('') || '<tr><td colspan="5" class="mtt-nho">Chưa có hạng mục.</td></tr>'}
       </tbody></table></div></div>
-      <div class="mtt-box"><h5>🔗 Mã "Bộ phận" bên MIS của từng chi nhánh</h5><div class="mtt-hai">
-      ${(C.chiNhanh() || []).map(c => `<label class="mtt-truong">${esc(c.ten)}<input data-ax="${esc(c.id)}" value="${esc(ma('chi_nhanh', c.id))}" maxlength="40"></label>`).join('')}</div>
-      <button type="button" class="btn btn-y btn-sm" data-act="luuAx" style="margin-top:10px">💾 Lưu mã bộ phận</button></div>` : ''}`;
+      <div class="mtt-box"><h5>🔗 Mã bên MIS của từng chi nhánh</h5><div class="mtt-nho" style="margin-bottom:8px">Dùng khi xuất UNC, phiếu chi, phiếu nhập kho. Ô nào sai thì sửa rồi bấm Lưu.</div>
+      <div class="mtt-cuon" style="max-height:420px"><table class="mtt-bang mtt-ax"><thead><tr><th>Chi nhánh</th>${AX_COT.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>
+      ${[...(C.chiNhanh() || []), { id: 'VP', ten: 'Văn phòng (mua tập trung)' }].map(c => `<tr><td>${esc(c.ten)}</td>${AX_COT.map(k => `<td><input data-ax="${esc(c.id)}" data-loai="${k[0]}" value="${esc(ma(k[0], c.id))}" maxlength="40" aria-label="${esc(k[1] + ' ' + c.ten)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <button type="button" class="btn btn-y btn-sm" data-act="luuAx" style="margin-top:10px">💾 Lưu mã MIS</button></div>` : ''}`;
   }
   async function moNccForm(n) {
     n = n || { ma: '', ten: '', mst: '', diaChi: '', sdt: '', nganHang: '', maNh: '', soTk: '', chuTk: '', maKeToan: '', ghiChu: '', hoatDong: true };
@@ -898,7 +904,7 @@
           <li>🔗 Mã bộ phận ghép được cho <b>${ghep.length}</b> chi nhánh</li></ul></div>
         <div class="mtt-box"><h5>🔗 Ghép chi nhánh ↔ bộ phận MIS</h5><div class="mtt-cuon"><table class="mtt-bang"><tbody>
           ${ghep.map(x => `<tr><td>${esc(x.ten)}</td><td>${esc(x.ma)}</td><td class="mtt-nho">${esc(x.tenMis)}</td></tr>`).join('')}</tbody></table></div>
-          ${chua.length ? `<div class="mtt-canh" style="margin-top:8px">⚠️ Chưa ghép được (nhập tay ở mục "Mã Bộ phận" bên dưới): <b>${chua.map(x => esc(x.ten)).join(', ')}</b></div>` : ''}</div>
+          ${chua.length ? `<div class="mtt-canh" style="margin-top:8px">⚠️ Chưa ghép được (nhập tay ở mục "Mã bên MIS của từng chi nhánh" bên dưới): <b>${chua.map(x => esc(x.ten)).join(', ')}</b></div>` : ''}</div>
         <button type="button" class="btn btn-y" id="mttMisOk">✅ Nhập vào hệ thống</button></div>`, 'mis');
       d.querySelector('#mttMisOk').onclick = () => lamRoi(async () => {
         const r = await goi('tt_nhap_mis', body);
@@ -933,25 +939,38 @@
       </div><button type="button" class="btn btn-y" data-act="luuCd" style="margin-top:12px">💾 Lưu cài đặt</button></div>`;
   }
 
-  /* ───────── xuất Excel UNC (mẫu 11 cột BMB gửi 14/12) ───────── */
-  async function xuatUnc(nut) {
+  /* ───────── xuất Excel theo mẫu import MIS 11 cột của kế toán BMB: UNC, phiếu chi tiền mặt, phiếu nhập kho ───────── */
+  /** cotSo = cột duy nhất là số (Tiền); mọi mã (số CT, mã NCC, TK, kho, bộ phận, phí) giữ dạng CHỮ. rong = độ rộng cột; cotChu = cột chữ dài (xuống dòng). */
+  async function ghiExcelMis(j, tenSheet, tenFile, cotSo, rong, cotChu) {
+    await C.napXLSX();
+    const XL = window.XLSX, ws = {}, nen = { fgColor: { rgb: '4B1272' } };
+    const vien = { top: { style: 'thin', color: { rgb: 'D9CCEB' } }, bottom: { style: 'thin', color: { rgb: 'D9CCEB' } }, left: { style: 'thin', color: { rgb: 'D9CCEB' } }, right: { style: 'thin', color: { rgb: 'D9CCEB' } } };
+    j.cot.forEach((t, c) => { ws[XL.utils.encode_cell({ r: 0, c })] = { t: 's', v: t, s: { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: nen, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: vien } }; });
+    j.hang.forEach((h, r) => h.forEach((v, c) => {
+      ws[XL.utils.encode_cell({ r: r + 1, c })] = c === cotSo && typeof v === 'number' ? { t: 'n', v, z: '#,##0', s: { border: vien } }
+        : { t: 's', v: String(v == null ? '' : v), s: { border: vien, alignment: { vertical: 'top', wrapText: cotChu.includes(c) } } };
+    }));
+    ws['!ref'] = XL.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: j.hang.length, c: j.cot.length - 1 } });
+    ws['!cols'] = rong.map(w => ({ wch: w }));
+    ws['!rows'] = [{ hpx: 30 }].concat(j.hang.map(h => ({ hpx: Math.min(6, Math.max(1, ...cotChu.map(c => Math.ceil(String(h[c] || '').length / (rong[c] - 2))))) * 15 + 6 })));   // tối đa ~6 dòng
+    const wb = XL.utils.book_new(); XL.utils.book_append_sheet(wb, ws, tenSheet);
+    XL.writeFile(wb, tenFile + '_' + (typeof window.dauGioFile === 'function' ? window.dauGioFile() : homNay()) + '.xlsx');
+  }
+  async function xuatUnc(nut, mau) {
     await lamRoi(async () => {
-      const j = await goi('tt_xuat_unc', { ma: [...CHON] });
+      const chi = mau === 'chi';
+      const j = await goi('tt_xuat_unc', { ma: [...CHON], mau: chi ? 'chi' : 'unc' });
       if (!j.hang.length) return C.toast('Các phiếu đã chọn chưa tới bước chi.', 'bad');
-      await C.napXLSX();
-      const XL = window.XLSX, ws = {}, nen = { fgColor: { rgb: '4B1272' } };
-      const vien = { top: { style: 'thin', color: { rgb: 'D9CCEB' } }, bottom: { style: 'thin', color: { rgb: 'D9CCEB' } }, left: { style: 'thin', color: { rgb: 'D9CCEB' } }, right: { style: 'thin', color: { rgb: 'D9CCEB' } } };
-      j.cot.forEach((t, c) => { ws[XL.utils.encode_cell({ r: 0, c })] = { t: 's', v: t, s: { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: nen, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: vien } }; });
-      j.hang.forEach((h, r) => h.forEach((v, c) => {
-        const laSo = c === 8 && typeof v === 'number';   // chỉ cột Tiền là số; mọi mã (số CT, mã NCC, TK, bộ phận) giữ dạng CHỮ
-        ws[XL.utils.encode_cell({ r: r + 1, c })] = laSo ? { t: 'n', v, z: '#,##0', s: { border: vien } } : { t: 's', v: String(v == null ? '' : v), s: { border: vien, alignment: { vertical: 'top', wrapText: c === 3 || c === 7 } } };
-      }));
-      ws['!ref'] = XL.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: j.hang.length, c: j.cot.length - 1 } });
-      ws['!cols'] = [14, 12, 14, 34, 8, 8, 14, 40, 14, 10, 8].map(w => ({ wch: w }));
-      ws['!rows'] = [{ hpx: 30 }].concat(j.hang.map(h => ({ hpx: Math.min(6, Math.max(1, Math.ceil(String(h[7] || '').length / 38), Math.ceil(String(h[3] || '').length / 32))) * 15 + 6 })));   // tối đa ~6 dòng
-      const wb = XL.utils.book_new(); XL.utils.book_append_sheet(wb, ws, 'UNC');
-      XL.writeFile(wb, 'BMB-UNC-MIS_' + (typeof window.dauGioFile === 'function' ? window.dauGioFile() : homNay()) + '.xlsx');
-      C.toast('Đã xuất ' + j.hang.length + ' dòng UNC. Cách điền cột đang là phương án tạm, chờ kế toán BMB xác nhận.', 'ok');
+      await ghiExcelMis(j, chi ? 'phieu chi' : 'UNC', chi ? 'BMB-Phieu-chi-MIS' : 'BMB-UNC-MIS', 8, [14, 12, 14, 34, 10, 10, 14, 40, 14, 12, 8], [3, 7]);
+      const thieuQuy = chi && j.hang.some(h => !h[4]);
+      C.toast('Đã xuất ' + j.hang.length + ' dòng ' + (chi ? 'phiếu chi' : 'UNC') + '.' + (thieuQuy ? ' Có dòng chưa có tài khoản quỹ tiền mặt (Tk có), điền ở tab Danh mục.' : ''), thieuQuy ? 'bad' : 'ok');
+    }, nut);
+  }
+  async function xuatNk(nut) {
+    await lamRoi(async () => {
+      const j = await goi('tt_xuat_nk', { ma: CT.ma });
+      await ghiExcelMis(j, 'Sheet1', 'BMB-Phieu-nhap-kho-MIS', 9, [14, 12, 14, 40, 12, 8, 14, 10, 12, 14, 12], [3]);
+      C.toast('Đã xuất ' + j.hang.length + ' dòng phiếu nhập kho. Điền thêm Mã hàng, Đvt, Số lượng, Giá mua trước khi nhập MIS.', 'ok');
     }, nut);
   }
 
@@ -1353,6 +1372,8 @@
     if (act === 'boChon') { CHON.clear(); return veDS(); }
     if (act === 'chonDot') { DS.filter(p => p.dotChi === a.dataset.dot && p.buocHienTai === 'CHI').forEach(p => CHON.add(p.ma)); return veDS(); }
     if (act === 'xuatUnc') return xuatUnc(a);
+    if (act === 'xuatChi') return xuatUnc(a, 'chi');
+    if (act === 'xuatNk') return xuatNk(a);
     if (act === 'xuatCk') return xuatCk([...CHON], a);
     if (act === 'xuatCk1') return xuatCk([CT.ma], a);
     if (act === 'doiDot') return lamRoi(async () => { const j = await goi('tt_doi_dot', { ma: CT.ma }); await sauThaoTac('Đã đưa ' + CT.ma + ' vào đợt chi ' + dotTxt(j.dotChi, true) + '.'); }, a);
@@ -1424,8 +1445,11 @@
     if (act === 'nhapMis') return $('mttMisFile').click();
     if (act === 'hmSua') return moHmForm((DM.hangMuc || []).find(h => h.ma === a.dataset.ma));
     if (act === 'luuAx') return lamRoi(async () => {
-      const ds = [...document.querySelectorAll('[data-ax]')].map(el => ({ maNoiBo: el.dataset.ax, maKeToan: el.value.trim() }));
-      await goi('tt_anh_xa', { luu: true, loai: 'chi_nhanh', ds }); AX = null; C.toast('Đã lưu mã bộ phận MIS.', 'ok'); veDanhMuc();
+      for (const [loai] of AX_COT) {
+        const ds = [...document.querySelectorAll('[data-ax][data-loai="' + loai + '"]')].map(el => ({ maNoiBo: el.dataset.ax, maKeToan: el.value.trim() }));
+        await goi('tt_anh_xa', { luu: true, loai, ds });
+      }
+      AX = null; C.toast('Đã lưu mã MIS.', 'ok'); veDanhMuc();
     }, a);
     if (act === 'luuCd') return lamRoi(async () => {
       const cd = {}; document.querySelectorAll('[data-cd]').forEach(el => { cd[el.dataset.cd] = el.tagName === 'SELECT' || el.dataset.chu ? el.value.trim() : soTien(el.value); });

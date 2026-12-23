@@ -925,3 +925,49 @@ kb('Thanh toán · thêm NCC mới có mã MIS điền tay (người lập hoặ
   dung((await m.goi('tt_ncc_luu', { ma: c.ma, ten: 'NCC Chưa Có Mã 2', maKeToan: 'MIS-002' }, tk.ktt)).ok);
   bang(m.sql('SELECT ma_ke_toan m FROM tt_ncc WHERE ma=?', c.ma)[0].m, 'MIS-002');
 });
+
+kb('Thanh toán · mẫu MIS: phiếu nhập kho (đúng kho theo mã phí), phiếu chi tiền mặt (TK quỹ theo chi nhánh), mã phí, mã nhân viên theo tên người nhận', async () => {
+  const m = await ttChuanBi(), tk = m.tk;
+  const ncc = (await m.goi('tt_ncc_luu', { ten: 'Cửa hàng Đèn', maKeToan: 'NCC01-0099' }, tk.ktt)).ma;
+  const hmSua = (await m.goi('tt_hm_luu', { ten: 'Sửa chữa máy móc', maKeToan: '0716' }, tk.ktt)).ma;
+  const hmCc = (await m.goi('tt_hm_luu', { ten: 'CCDC dùng ngay', luongGoiY: 'kho', maKeToan: '0306' }, tk.ktt)).ma;
+  for (const [loai, ma] of [['chi_nhanh', 'HCM-TH008'], ['tien_mat', '1111118'], ['kho', 'KHO-TH001'], ['kho_ccdc', 'CCDC-TH002']])
+    dung((await m.goi('tt_anh_xa', { luu: true, loai, ds: [{ maNoiBo: 'CN01', maKeToan: ma }] }, tk.ktt)).ok, loai);
+  bang(m.sql(`SELECT COUNT(*) n FROM tt_anh_xa WHERE ma_noi_bo='CN01'`)[0].n, 4, 'mỗi loại mã một dòng, không đè nhau');
+  m.sql(`INSERT INTO tt_anh_xa (loai, ma_noi_bo, ma_ke_toan) VALUES ('nv','quan ly tay hoa','NV001-0050')`);
+  const dong = [
+    { noiDung: 'Mua 2 bóng đèn', luong: 'kho', soTien: 200000, loaiChungTu: 'ban_le', soPhieuNhap: 'PN-001', nccMa: ncc, hangMucMa: hmCc, ngayChungTu: '2026-12-22' },
+    { noiDung: 'Công sửa máy lạnh', luong: 'dichvu', soTien: 1500000, loaiChungTu: 'bien_nhan_tay', hangMucMa: hmSua }
+  ];
+  const ma = await m.lapPhieu({ dong });
+  bang((await m.goi('tt_xuat_nk', { ma }, tk.ktkho)).error, 'FORBIDDEN', 'phiếu nháp chỉ người lập thấy');
+  await m.gui(ma);
+  bang((await m.goi('tt_xuat_nk', { ma }, tk.ql01)).error, 'FORBIDDEN', 'người lập không xuất');
+  const nk = await m.goi('tt_xuat_nk', { ma }, tk.ktkho);
+  dung(nk.ok, JSON.stringify(nk));
+  bang(nk.cot.join(), 'Số chứng từ,Ngày hạch toán,Mã NCC,Diễn giải,Mã hàng,Đvt,Mã kho,Số lượng,Giá mua,Tiền,Mã bộ phận');
+  bang(nk.hang.length, 1, 'chỉ dòng hàng nhập kho');
+  bang(nk.hang[0].join('|'), 'PN-001|22/12/2026|NCC01-0099|Mua 2 bóng đèn|||CCDC-TH002|||200000|HCM-TH008', 'mã phí CCDC vào kho CCDC');
+  m.sql('UPDATE tt_dong SET hang_muc_ma=? WHERE ma_yc=? AND luong=?', hmSua, ma, 'kho');
+  bang((await m.goi('tt_xuat_nk', { ma }, tk.ktkho)).hang[0][6], 'KHO-TH001', 'mã phí khác thì vào kho hàng');
+  m.sql('UPDATE tt_dong SET hang_muc_ma=? WHERE ma_yc=? AND luong=?', hmCc, ma, 'kho');
+
+  await m.kiemHet(ma);
+  dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
+  m.sql("UPDATE tt_yeu_cau SET nhan_ten='Quản Lý  Tây Hòa' WHERE ma=?", ma);
+  const chi = await m.goi('tt_xuat_unc', { ma: [ma], mau: 'chi' }, tk.ktchi);
+  dung(chi.ok, JSON.stringify(chi));
+  bang(chi.hang.length, 2);
+  bang(chi.hang.map(h => h[0]).join(), ma + ',' + ma);
+  bang(chi.hang.map(h => h[2]).join(), 'NV001-0050,NV001-0050', 'mã nhân viên MIS theo tên người nhận (bỏ dấu, gộp khoảng trắng)');
+  bang(chi.hang.map(h => h[4]).join(), '1111118,1111118', 'Tk có = quỹ tiền mặt của chi nhánh');
+  bang(chi.hang.map(h => h[10]).join(), '0306,0716', 'cột Phí lấy theo hạng mục');
+  dung((await m.goi('tt_caidat_luu', { caiDat: { tt_tk_co: '1121201' } }, tk.ktt)).ok);
+  bang((await m.goi('tt_xuat_unc', { ma: [ma] }, tk.ktchi)).hang[0][4], '1121201', 'UNC vẫn dùng tài khoản ngân hàng chung');
+  await m.uncVaChi(ma);
+  bang((await m.goi('tt_xuat_unc', { ma: [ma], mau: 'chi' }, tk.ktchi)).hang[0][0], ma, 'phiếu chi không lấy số UNC làm số chứng từ');
+
+  const dv = await m.lapPhieu({ dong: [{ noiDung: 'Công thợ', luong: 'dichvu', soTien: 100000, loaiChungTu: 'bien_nhan_tay' }] });
+  await m.gui(dv);
+  bang((await m.goi('tt_xuat_nk', { ma: dv }, tk.ktkho)).error, 'KHONG_CO_DONG_KHO');
+});

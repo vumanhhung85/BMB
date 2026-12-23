@@ -1235,6 +1235,7 @@ kb('Thanh toán · kế toán thanh toán: mở từ nút Telegram (?tt=), xuấ
   dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
   dung((await m.goi('tt_anh_xa', { luu: true, loai: 'chi_nhanh', ds: [{ maNoiBo: 'CN01', maKeToan: '0042' }] }, tk.ktt)).ok);
   bang(m.buocTT(ma), 'CHI');
+  for (const [loai, v] of [['tien_mat', '1111118'], ['kho', 'KHO-TH001']]) dung((await m.goi('tt_anh_xa', { luu: true, loai, ds: [{ maNoiBo: 'CN01', maKeToan: v }] }, tk.ktt)).ok);
   const { trinh, trang, loiJS } = await moTrinhDuyet(m);
   try {
     await trang.goto('https://bmb.test/admin.html?tt=' + ma);
@@ -1259,6 +1260,20 @@ kb('Thanh toán · kế toán thanh toán: mở từ nút Telegram (?tt=), xuấ
       bang(ws.A1.v, 'Số chứng từ'); bang(ws.K1.v, 'Phí');
       bang(ws.J2.t, 's', 'Bộ phận là chữ'); bang(ws.J2.v, '0042', 'giữ số 0 đầu');
       bang(ws.I2.t, 'n', 'Tiền là số'); bang(ws.F2.v, '331111');
+      const [dlc] = await Promise.all([trang.waitForEvent('download'), trang.click('[data-act="xuatChi"]')]);
+      dung(dlc.suggestedFilename().startsWith('BMB-Phieu-chi-MIS_'), dlc.suggestedFilename());
+      const fc2 = join(ANH_CHUP, 'tt-phieu-chi.xlsx'); await dlc.saveAs(fc2);
+      const wc = XL.readFile(fc2).Sheets['phieu chi'];
+      bang(wc.A2.v, ma); bang(wc.E2.v, '1111118', 'Tk có = quỹ tiền mặt chi nhánh'); bang(wc.K1.v, 'Phí'); bang(wc.I2.t, 'n');
+      await trang.click('.mtt-the[data-mo="' + ma + '"]');
+      await trang.waitForSelector('.mtt-lop [data-act="xuatNk"]');
+      await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '51-tt-nut-phieu-nhap-kho.png') });
+      const [dln] = await Promise.all([trang.waitForEvent('download'), trang.click('.mtt-lop [data-act="xuatNk"]')]);
+      const fn = join(ANH_CHUP, 'tt-phieu-nhap-kho.xlsx'); await dln.saveAs(fn);
+      const wn = XL.readFile(fn).Sheets.Sheet1;
+      bang(wn.A1.v, 'Số chứng từ'); bang(wn.K1.v, 'Mã bộ phận'); bang(wn.A2.v, 'PN-001'); bang(wn.G2.v, 'KHO-TH001'); bang(wn.J2.t, 'n', 'Tiền là số'); bang(wn.J2.v, 199000);
+      bang(wn.K2.v, '0042');
+      await trang.click('.mtt-lop [data-act="dong"]');
     } else console.log('     (bỏ qua phần Excel: chưa đặt XLSX_BUNDLE)');
     await trang.click('.mtt-the[data-mo="' + ma + '"]');
     await trang.waitForSelector('#mttSoUnc');
@@ -1298,6 +1313,14 @@ kb('Thanh toán · điện thoại 360px: màn lập phiếu, danh mục, cài �
     await trang.click('.mtt-tabs [data-tab="dm"]');
     await trang.waitForSelector('[data-act="luuAx"]');
     bang(await tranNgang(trang), 0, 'danh mục');
+    await trang.fill('[data-ax="CN01"][data-loai="kho"]', ' KHO-TH001 ');
+    await trang.fill('[data-ax="VP"][data-loai="chi_nhanh"]', 'HCM-VP011');
+    await trang.screenshot({ path: join(ANH_CHUP, '52-tt-ma-mis-360.png'), fullPage: false });
+    await trang.click('[data-act="luuAx"]');
+    await trang.waitForFunction(() => /Đã lưu mã MIS/.test(document.querySelector('#toast').textContent), null, { timeout: 8000 });
+    bang(m.sql(`SELECT loai || ':' || ma_noi_bo || '=' || ma_ke_toan v FROM tt_anh_xa WHERE ma_ke_toan<>'' ORDER BY 1`).map(x => x.v).join(), 'chi_nhanh:VP=HCM-VP011,kho:CN01=KHO-TH001', 'mỗi cột lưu đúng loại');
+    await trang.locator('.mtt-ax').scrollIntoViewIfNeeded();
+    await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '52-tt-ma-mis-360.png') });
     await trang.click('.mtt-tabs [data-tab="cd"]');
     await trang.waitForSelector('[data-act="luuCd"]');
     bang(await tranNgang(trang), 0, 'cài đặt');
