@@ -1990,6 +1990,32 @@ kb('Marketing · trưởng phòng: tạo chương trình mẫu 9 ô, nhập kho 
     await trang.waitForFunction(() => /Đã nhập/.test(document.querySelector('#mmkNhapGhi') ? document.querySelector('#mmkNhapGhi').textContent : 'Đã nhập'), null, { timeout: 8000 });
     bang(m.sql(`SELECT COUNT(*) n FROM mk_ma WHERE trang_thai='chua_cap'`)[0].n, 6, 'D1 có 6 mã giả');
     await trang.click('.mmk-lop .mmk-dau button');
+    // File mẫu Excel: tải ở hộp "Nhập mã" của ô O06, điền 2 mã (có số 0 đầu), nhập lại → đúng 2 mã, sheet Hướng dẫn bị bỏ qua
+    if (process.env.XLSX_BUNDLE) {
+      await trang.waitForSelector('[data-nhap="O06"]', { timeout: 8000 });
+      await trang.click('[data-nhap="O06"]');
+      const [dlm] = await Promise.all([trang.waitForEvent('download', { timeout: 15000 }), trang.click('#mmkNhapMau')]);
+      dung(/^Mau_nhap_ma_O06_/.test(dlm.suggestedFilename()), 'tên file mẫu: ' + dlm.suggestedFilename());
+      const XL = createRequire(import.meta.url)(process.env.XLSX_BUNDLE.replace(/xlsx\.bundle\.js$/, '../'));
+      const wbm = XL.read(readFileSync(await dlm.path()), { cellStyles: true });
+      bang(wbm.SheetNames.join('|'), 'Mã voucher|Hướng dẫn|Danh sách ô', 'sheet file mẫu kho');
+      const wsm = wbm.Sheets['Mã voucher'];
+      bang(XL.utils.sheet_to_json(wsm, { header: 1 })[0].join('|'), 'Mã ô|Mã khuyến mãi|Ngày bắt đầu|Ngày kết thúc|Mã chương trình|Tên chương trình', 'cột file mẫu kho');
+      bang(wsm.B2 && wsm.B2.z, '@', 'cột mã để dạng chữ');
+      dung(XL.utils.sheet_to_json(wbm.Sheets['Danh sách ô'], { header: 1 }).some(r => r[0] === 'O06'), 'danh sách ô có O06');
+      XL.utils.sheet_add_aoa(wsm, [['', '0012345', ngay(-1), ngay(30)], ['', 'GIA20C02', ngay(-1), ngay(30)]], { origin: 'A2' });
+      const buf = XL.write(wbm, { type: 'buffer', bookType: 'xlsx' });
+      await trang.setInputFiles('#mmkNhapFile', { name: 'mau-da-dien.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: buf });
+      await trang.click('#mmkNhapKiem');
+      await trang.waitForFunction(() => /Nhập 2 mã/.test(document.querySelector('#mmkNhapGhi').textContent), null, { timeout: 8000 });
+      dung(/lỗi <b>0<\/b>/.test(await trang.innerHTML('#mmkNhapKq')), 'file mẫu không sinh dòng lỗi (sheet Hướng dẫn được bỏ qua)');
+      trang.once('dialog', d => d.accept());
+      await trang.click('#mmkNhapGhi');
+      await trang.waitForFunction(() => !document.querySelector('#mmkNhapGhi') || /Đã nhập/.test(document.querySelector('#mmkNhapGhi').textContent), null, { timeout: 8000 });
+      bang(m.sql(`SELECT ma FROM mk_ma WHERE ma='0012345'`).length, 1, 'mã có số 0 đầu giữ nguyên');
+      bang(m.sql(`SELECT COUNT(*) n FROM mk_ma`)[0].n, 8, 'D1 thêm đúng 2 mã từ file mẫu');
+      await trang.click('.mmk-lop .mmk-dau button');
+    } else console.log('     (bỏ qua file mẫu: chưa đặt XLSX_BUNDLE)');
     // Bật chạy
     await trang.click('.mmk-tabs [data-tab="ct"]');
     trang.once('dialog', d => d.accept());
@@ -2020,6 +2046,13 @@ kb('Marketing · trưởng phòng: tạo chương trình mẫu 9 ô, nhập kho 
     const daCap = m.sql(`SELECT ma FROM mk_ma WHERE trang_thai='da_cap' LIMIT 1`);
     if (process.env.XLSX_BUNDLE && daCap.length) {
       await trang.click('.mmk-tabs [data-tab="ds"]');
+      await trang.waitForSelector('#mmkDsMau', { timeout: 8000 });
+      const [dld] = await Promise.all([trang.waitForEvent('download', { timeout: 15000 }), trang.click('#mmkDsMau')]);
+      const XL2 = createRequire(import.meta.url)(process.env.XLSX_BUNDLE.replace(/xlsx\.bundle\.js$/, '../'));
+      const wbd = XL2.read(readFileSync(await dld.path()));
+      bang(wbd.SheetNames.join('|'), 'Mã đã dùng|Hướng dẫn|Danh sách chi nhánh', 'sheet file mẫu đối soát');
+      bang(XL2.utils.sheet_to_json(wbd.Sheets['Mã đã dùng'], { header: 1 })[0].join('|'), 'Mã voucher|Ngày sử dụng|Chi nhánh|Số hóa đơn', 'cột file mẫu đối soát');
+      dung(XL2.utils.sheet_to_json(wbd.Sheets['Danh sách chi nhánh'], { header: 1 }).length > 1, 'có danh sách chi nhánh');
       await trang.setInputFiles('#mmkDsFile', csv('ipos-da-dung.csv', [['Mã voucher', 'Ngày sử dụng', 'Cửa hàng', 'Số hóa đơn'], [daCap[0].ma, ngay(0), 'Tây Hòa', 'HD001'], ['KHONGCO99', ngay(0), 'Tây Hòa', 'HD002']]));
       await trang.waitForSelector('#mmkDsKiem', { timeout: 8000 });
       await trang.click('#mmkDsKiem');

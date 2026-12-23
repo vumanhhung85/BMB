@@ -182,6 +182,7 @@
 .mmk input[type=file],.mmk-lop input[type=file]{font-size:13.5px;max-width:100%}
 .mmk-o-dong input:not([type=checkbox]):not([type=color]),.mmk-o-dong select{padding:8px 10px;font-size:13.5px}
 .mmk-cot i{max-width:46px}
+.mmk-mau{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px;padding:8px 10px;border:1px dashed var(--line);border-radius:12px;font-size:13.5px}.mmk-mau small{flex-basis:100%;opacity:.75}
 .mmk-oc{position:relative;min-width:0}
 .mmk-the:has(.mmk-oc.mo),.mmk-tabs+.mmk-chon-ct:has(.mmk-oc.mo),label:has(.mmk-oc.mo){position:relative;z-index:60}
 .mmk-oc-nut{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px 12px;border-radius:12px;background:var(--input-bg,var(--surface));border:1.5px solid var(--line);font:600 14.5px/1.3 inherit;color:var(--txt);cursor:pointer;min-height:42px}
@@ -287,7 +288,8 @@
   }
   function ganTrongCt(el) { const b = el.querySelector('[data-sang-ct]'); if (b) b.onclick = () => { TAB = 'ct'; veKhung(); setTimeout(() => moSua(null), 50); }; }
   /* ─── Chương trình ─── */
-  function linkGame(c) { const g = (D && D.linkGame) || 'https://game.boommusicbox.vn/'; return g + (g.includes('?') ? '&' : '?') + 'ct=' + encodeURIComponent(c.slug); }
+  const LINK_GAME_MD = 'https://game.bmb.id.vn/';   // tên miền tạm (23/12/2026); đổi trong thẻ Banner trang chủ khi có game.boommusicbox.vn
+  function linkGame(c) { const g = (D && D.linkGame) || LINK_GAME_MD; return g + (g.includes('?') ? '&' : '?') + 'ct=' + encodeURIComponent(c.slug); }
   function veChuongTrinh(el) {
     const ds = D.data || [];
     const coSoan = coQ('MARKETING.SOAN'), coBat = coQ('MARKETING.BAT_TAT');
@@ -453,7 +455,7 @@
       const [r, lo] = await Promise.all([goi('mk_ct_chi_tiet', { ma: c.ma }), goi('mk_kho_lo', { ct: c.ma })]);
       const ov = r.o.filter(o => o.loai === 'voucher');
       $('mmkKhoO').innerHTML = `<h4 style="margin:0 0 6px">Kho mã theo ô · ${esc(c.ten)}</h4>
-        ${giuKho ? '<div class="mmk-goiy">Xuất danh sách mã từ iPOS (Excel/CSV), rồi bấm "Nhập mã" ở đúng ô. File có cột "Mã ô" (như file kho mã của BMB) thì nhập cả file một lần bằng nút bên dưới.</div><div class="mmk-nut" style="margin:0 0 8px"><button class="btn btn-y" type="button" id="mmkNhapCaFile">📥 Nhập cả file theo cột "Mã ô"</button></div>' : ''}
+        ${giuKho ? '<div class="mmk-goiy">Xuất danh sách mã từ iPOS (Excel/CSV), rồi bấm "Nhập mã" ở đúng ô. File có cột "Mã ô" (như file kho mã của BMB) thì nhập cả file một lần bằng nút bên dưới.</div><div class="mmk-nut" style="margin:0 0 8px"><button class="btn btn-y" type="button" id="mmkNhapCaFile">📥 Nhập cả file theo cột "Mã ô"</button><button class="btn" type="button" id="mmkMauKho">📄 Tải file mẫu Excel</button></div>' : ''}
         <div class="mmk-cuon"><table class="mmk-bang"><thead><tr><th>Ô</th><th>Quyền lợi</th><th class="so">Đã nhập</th><th class="so">Chưa cấp</th><th class="so">Đã cấp</th><th class="so">Đã dùng</th><th class="so">Hết hạn</th><th class="so">Hủy</th>${giuKho ? '<th></th>' : ''}</tr></thead><tbody>
         ${ov.map((o, i) => `<tr><td><span class="mmk-o ${i % 2 ? 'do' : ''}">${esc(o.maO)}</span></td><td><b>${esc(o.ten)}</b><br><small>${esc(o.dieuKien)}</small></td>
           <td class="so">${so(o.kho.tong)}</td><td class="so"><b style="color:${o.kho.chua_cap ? 'inherit' : 'var(--bad)'}">${so(o.kho.chua_cap)}</b></td><td class="so">${so(o.kho.da_cap)}</td>
@@ -463,6 +465,7 @@
         ${lo.data.length ? dsDai(lo.data.map(l => { const t = `📥 <b>${so(l.soNhan)}</b> mã vào ô ${esc(l.maO)} ${esc(l.tenO || '')} · file ${esc(l.tenFile || '—')} · ${so(l.soLoi)} dòng lỗi bỏ qua · ${esc(l.nguoi)} · ${ngayGio(l.luc)}`; return `<div data-k="${dk(t)}">${t}</div>`; }), { goiY: 'Tìm theo ô, tên file, người nhập…' }) : '<div class="mmk-trong" style="padding:16px">Chưa nhập lần nào.</div>'}`;
       $('mmkKhoO').querySelectorAll('[data-nhap]').forEach(b => b.onclick = () => moNhapKho(c, b.dataset.nhap, ov));
       const caFile = $('mmkNhapCaFile'); if (caFile) caFile.onclick = () => moNhapKho(c, '', ov);
+      const mk = $('mmkMauKho'); if (mk) mk.onclick = () => mauKho(c, ov, '');
     } catch (e) { $('mmkKhoO').innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
   }
   async function traMa() {
@@ -484,6 +487,64 @@
     } catch (e) { kq.innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
   }
 
+  /* ─── File mẫu Excel (nhập kho mã, đối soát) ─── */
+  const SHEET_PHU = ['huong dan', 'danh sach o', 'danh sach chi nhanh'];
+  /** Tạo file mẫu: sheet dữ liệu (dòng tiêu đề tô màu, cột mã để dạng chữ cho khỏi mất số 0 đầu),
+   *  sheet "Hướng dẫn" và một sheet danh sách tra cứu. Các sheet phụ được bỏ qua khi nhập lại. */
+  async function taiFileMau(tenFile, tenSheet, cot, huongDan, phu) {
+    try {
+      await C.napXLSX(); const XLSX = window.XLSX;
+      const wb = XLSX.utils.book_new();
+      const vien = { style: 'thin', color: { rgb: 'D9C9E8' } };
+      const kieuDau = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: 'B3122C' } }, alignment: { vertical: 'center', wrapText: true },
+        border: { top: vien, bottom: vien, left: vien, right: vien } };
+      const ws = XLSX.utils.aoa_to_sheet([cot.map(x => x.ten)]);
+      cot.forEach((x, j) => { const o = ws[XLSX.utils.encode_cell({ r: 0, c: j })]; o.s = Object.assign({}, kieuDau, x.batBuoc ? { fill: { fgColor: { rgb: '7A0C1E' } } } : {}); });
+      // Cột chữ (mã, mã ô, hóa đơn): định dạng Text sẵn 2.000 dòng để Excel giữ nguyên số 0 đầu và mã dài.
+      cot.forEach((x, j) => { if (!x.chu) return; for (let r = 1; r <= 2000; r++) ws[XLSX.utils.encode_cell({ r, c: j })] = { t: 's', v: '', z: '@', s: { numFmt: '@' } }; });
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 2000, c: cot.length - 1 } });
+      ws['!cols'] = cot.map(x => ({ wch: x.rong || 18 }));
+      ws['!rows'] = [{ hpt: 30 }];
+      ws['!freeze'] = { xSplit: 0, ySplit: 1 }; ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+      XLSX.utils.book_append_sheet(wb, ws, tenSheet);
+      const hd = XLSX.utils.aoa_to_sheet([['HƯỚNG DẪN'], ...huongDan.map(x => [x])]);
+      hd.A1.s = { font: { bold: true, sz: 14, color: { rgb: 'B3122C' } } };
+      hd['!cols'] = [{ wch: 110 }];
+      XLSX.utils.book_append_sheet(wb, hd, 'Hướng dẫn');
+      if (phu) { const w2 = XLSX.utils.aoa_to_sheet([phu.dau, ...phu.dong]); phu.dau.forEach((_, j) => { w2[XLSX.utils.encode_cell({ r: 0, c: j })].s = kieuDau; });
+        w2['!cols'] = phu.rong.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, w2, phu.ten); }
+      XLSX.writeFile(wb, tenFile);
+    } catch (e) { C.toast('Chưa tạo được file mẫu (kiểm tra kết nối mạng rồi thử lại).', 'bad'); }
+  }
+  function mauKho(c, ov, maO) {
+    const o1 = maO && ov.find(o => o.maO === maO);
+    return taiFileMau('Mau_nhap_ma_' + (o1 ? o1.maO + '_' : '') + c.slug + '.xlsx', 'Mã voucher', [
+      { ten: 'Mã ô', chu: true, rong: 10 }, { ten: 'Mã khuyến mãi', chu: true, batBuoc: true, rong: 22 }, { ten: 'Ngày bắt đầu', rong: 18 },
+      { ten: 'Ngày kết thúc', batBuoc: true, rong: 18 }, { ten: 'Mã chương trình', chu: true, rong: 18 }, { ten: 'Tên chương trình', rong: 30 }], [
+      'File mẫu nhập kho mã voucher cho chương trình "' + c.ten + '".',
+      'Mỗi dòng là một mã voucher đã tạo trên iPOS. Dán từ dòng 2 của sheet "Mã voucher", giữ nguyên dòng tiêu đề.',
+      'Mã khuyến mãi (bắt buộc): đúng mã trên iPOS. Cột này đã để dạng chữ nên số 0 đầu không bị mất.',
+      'Ngày kết thúc (bắt buộc): ngày hết hạn của mã trên iPOS, dạng 31/01/2027 23:59 hoặc 31/01/2027.',
+      'Mã ô: ghi mã ô nhận mã này (xem sheet "Danh sách ô"). Có thể để trống nếu nhập bằng nút "Nhập mã" của từng ô.',
+      'Ngày bắt đầu, Mã chương trình, Tên chương trình (của iPOS): không bắt buộc, có thì máy ghi lại để đối chiếu.',
+      'Một mã chỉ nhập một lần; mã trùng, thiếu ngày kết thúc hoặc đã hết hạn sẽ hiện ở phần "Xem dòng lỗi" khi bấm Kiểm tra.',
+      'Sheet "Hướng dẫn" và "Danh sách ô" chỉ để đọc, máy bỏ qua khi nhập.'],
+      { ten: 'Danh sách ô', dau: ['Mã ô', 'Quyền lợi', 'Điều kiện'], dong: ov.map(o => [o.maO, o.ten, o.dieuKien || '']), rong: [10, 30, 60] });
+  }
+  function mauDoiSoat(c) {
+    return taiFileMau('Mau_doi_soat_iPOS_' + c.slug + '.xlsx', 'Mã đã dùng', [
+      { ten: 'Mã voucher', chu: true, batBuoc: true, rong: 22 }, { ten: 'Ngày sử dụng', rong: 20 }, { ten: 'Chi nhánh', rong: 32 }, { ten: 'Số hóa đơn', chu: true, rong: 18 }], [
+      'File mẫu đối soát mã voucher đã dùng cho chương trình "' + c.ten + '".',
+      'Dùng khi file iPOS xuất ra có cột khác tên hoặc thừa nhiều cột: chép 4 cột tương ứng sang sheet "Mã đã dùng", từ dòng 2.',
+      'Mã voucher (bắt buộc): mã khách đã dùng trên iPOS.',
+      'Ngày sử dụng: ngày giờ dùng trên hóa đơn, dạng 31/01/2027 20:15. Có ngày thì máy phát hiện được mã dùng quá hạn.',
+      'Chi nhánh: tên chi nhánh như trong sheet "Danh sách chi nhánh". Có chi nhánh thì máy phát hiện được mã dùng khác chi nhánh khách chọn.',
+      'Số hóa đơn: không bắt buộc, có thì ghi lại để tra.',
+      'Máy chỉ đánh dấu "Đã dùng" cho mã thuộc chương trình này; bấm Kiểm tra để xem trước, chưa ghi gì cho tới khi bấm "Ghi đối soát".',
+      'Sheet "Hướng dẫn" và "Danh sách chi nhánh" chỉ để đọc, máy bỏ qua khi nhập.'],
+      { ten: 'Danh sách chi nhánh', dau: ['Chi nhánh'], dong: (C.chiNhanh() || []).map(b => [b.ten]), rong: [40] });
+  }
+
   /* Đọc file Excel/CSV thành mảng hàng (mảng ô dạng chữ). */
   async function docFile(file) {
     await C.napXLSX(); const XLSX = window.XLSX;
@@ -494,6 +555,7 @@
     const ngayMay = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
     const out = [];
     for (const ten of wb.SheetNames) {
+      if (SHEET_PHU.includes(khongDau(ten))) continue;   // sheet "Hướng dẫn"/"Danh sách…" của file mẫu: không phải dữ liệu
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[ten], { header: 1, raw: true, defval: '' });
       out.push({ ten, rows: rows.map(r => r.map(v => v instanceof Date ? ngayMay(v) : String(v == null ? '' : v).replace(/^\ufeff/, '').trim())) });
     }
@@ -525,9 +587,11 @@
       <div class="mmk-goiy">Chọn file Excel/CSV xuất từ iPOS. Máy tìm cột "Mã khuyến mãi"/"Mã voucher", "Ngày kết thúc" (và "Mã ô" nếu có). Bấm "Kiểm tra" để xem trước lỗi; chưa ghi gì cho tới khi bấm "Nhập".</div>
       <label>Nhập vào ô<select id="mmkNhapO">${maO ? '' : '<option value="">Theo cột "Mã ô" trong file</option>'}${ov.map(o => `<option value="${esc(o.maO)}" ${o.maO === maO ? 'selected' : ''}>${esc(o.maO)} · ${esc(o.ten)}</option>`).join('')}</select></label>
       <label>File<input type="file" id="mmkNhapFile" accept=".xlsx,.xls,.csv"></label>
+      <div class="mmk-mau">📄 Chưa có file đúng cột? <button class="btn btn-sm" type="button" id="mmkNhapMau">Tải file mẫu Excel</button><small>Điền mã vào file mẫu rồi chọn lại file ở trên.</small></div>
       <div id="mmkNhapKq"></div>`, `<button class="btn" type="button" id="mmkNhapDong">Đóng</button><button class="btn" type="button" id="mmkNhapKiem">Kiểm tra</button><button class="btn btn-y" type="button" id="mmkNhapGhi" disabled>Nhập</button>`);
     let nhom = null, tenFile = '';
     $('mmkNhapDong').onclick = () => dongLop();
+    $('mmkNhapMau').onclick = () => mauKho(c, ov, $('mmkNhapO').value);
     const kiem = async ghi => {
       const f = $('mmkNhapFile').files[0];
       const kq = $('mmkNhapKq');
@@ -638,9 +702,12 @@
     if (!c) { el.innerHTML = trongCt('🧾'); ganTrongCt(el); return; }
     el.innerHTML = `<div class="mmk-the" style="--m:#0D9488"><h4>🧾 Nhập file iPOS mã đã sử dụng</h4>
       <div class="mmk-goiy">Xuất báo cáo voucher đã sử dụng từ iPOS (Excel/CSV), chọn file ở đây. Máy khớp theo mã: đánh dấu "Đã dùng", và chỉ ra mã dùng khác chi nhánh khách chọn, dùng quá hạn, hoặc iPOS báo dùng mà website chưa từng cấp (mã có thể bị lộ). Xem trước rồi mới ghi.</div>
-      <input type="file" id="mmkDsFile" accept=".xlsx,.xls,.csv"><div id="mmkDsCot"></div><div id="mmkDsKq"></div></div>
+      <input type="file" id="mmkDsFile" accept=".xlsx,.xls,.csv">
+      <div class="mmk-mau">📄 File iPOS khác cột hoặc thừa cột? <button class="btn btn-sm" type="button" id="mmkDsMau">Tải file mẫu Excel</button><small>Chép 4 cột Mã voucher, Ngày sử dụng, Chi nhánh, Số hóa đơn sang file mẫu rồi chọn lại.</small></div>
+      <div id="mmkDsCot"></div><div id="mmkDsKq"></div></div>
       <h4 style="margin:14px 0 6px">Các lần đối soát</h4><div id="mmkDsLs">⏳</div>`;
     let rowsDs = [], tenFile = '';
+    $('mmkDsMau').onclick = () => mauDoiSoat(c);
     $('mmkDsFile').onchange = async () => {
       const f = $('mmkDsFile').files[0]; if (!f) return;
       $('mmkDsKq').innerHTML = '⏳ Đang đọc file…';
@@ -702,10 +769,10 @@
         <div class="mmk-hang"><label>Tiêu đề<input type="text" id="mmkBnTd" maxlength="80" value="${esc(b.tieuDe || 'Xoay lộc đón Tết 2027')}"></label>
           <label>Dòng phụ<input type="text" id="mmkBnPd" maxlength="160" value="${esc(b.phuDe || 'Quay miễn phí, nhận lộc đầu năm từ BOOM MUSICBOX')}"></label>
           <label>Chữ trên nút<input type="text" id="mmkBnNut" maxlength="30" value="${esc(b.nut || 'Quay ngay')}"></label></div>
-        <label>Đường dẫn khi bấm<input type="text" id="mmkBnLink" value="${esc(b.link || (dang ? linkGame(dang) : (D.linkGame || 'https://game.boommusicbox.vn/')))}"></label>
+        <label>Đường dẫn khi bấm<input type="text" id="mmkBnLink" value="${esc(b.link || (dang ? linkGame(dang) : (D.linkGame || LINK_GAME_MD)))}"></label>
         <label>Ảnh banner (tuỳ chọn, ngang khoảng 1600×600)<input type="file" id="mmkBnAnh" accept="image/*"></label>
         ${b.anh ? '<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="mmkBnXoa"> Bỏ ảnh hiện tại</label>' : ''}
-        <label>Địa chỉ trang trò chơi (dùng để tạo link từng chương trình)<input type="text" id="mmkLinkGame" value="${esc(D.linkGame || 'https://game.boommusicbox.vn/')}"></label>
+        <label>Địa chỉ trang trò chơi (dùng để tạo link từng chương trình)<input type="text" id="mmkLinkGame" value="${esc(D.linkGame || LINK_GAME_MD)}"></label>
         <h4 style="margin:4px 0 0">Xem trước</h4><div id="mmkBnXem"></div>
         <div class="mmk-nut"><button class="btn btn-y" type="button" id="mmkBnLuu">Lưu banner</button></div></div></div>`;
     const xemTruoc = () => {
