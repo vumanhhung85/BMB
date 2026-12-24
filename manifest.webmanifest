@@ -1,7 +1,7 @@
 {
   "name": "Boom Music Box",
   "short_name": "Boom",
-  "description": "Tìm chi nhánh karaoke mini gần bạn và giữ phòng trước.",
+  "description": "Tìm chi nhánh Music Box gần bạn và giữ phòng trước.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#14061F",
