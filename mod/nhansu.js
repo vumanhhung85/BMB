@@ -24,7 +24,7 @@
 
   const LOI = {
     FORBIDDEN: 'Tài khoản này không có quyền làm việc này.', CAN_HO_TEN: 'Nhập họ tên nhân viên.', KHONG_CO_TAI_KHOAN: 'Không thấy tài khoản đăng nhập này.',
-    TAI_KHOAN_CHI_NHANH: 'Tài khoản chi nhánh / quầy / quản trị dùng chung nên không gắn cho một người. Tạo tài khoản riêng (vai Nghiệp vụ) ở Cài đặt → Tài khoản.',
+    TAI_KHOAN_CHI_NHANH: 'Tài khoản chi nhánh / quầy / quản trị dùng chung nên không gắn cho một người. Tạo tài khoản riêng (vai Tài khoản cá nhân) ở Cài đặt → Tài khoản.',
     TAI_KHOAN_DA_GAN: 'Tài khoản này đã gắn cho nhân viên khác.', DANG_CO_PHAN_CONG: 'Người này đang có phân công. Kết thúc phân công trước rồi mới bỏ gắn tài khoản.',
     NOT_FOUND: 'Không tìm thấy (có thể vừa bị đổi). Tải lại thử.', DA_NGHI: 'Nhân viên này đã nghỉ việc.', CHUA_CO_TAI_KHOAN: 'Người trực thay phải có tài khoản đăng nhập (để nhận tin và xác nhận sự cố).',
     KHONG_TU_GIAO: 'Không tự giao việc cho chính mình — nhờ người khác giao.', DA_LA_QUAN_LY: 'Người này đang là quản lý của chi nhánh rồi.',
@@ -376,14 +376,14 @@
   function moNV(ma) {
     const n = ma ? nvCua(ma) : null;
     const tks = (D.taiKhoanGanDuoc || []).slice();
-    const vaiTen = { nghiepvu: 'Nghiệp vụ', giamsat: 'Giám sát', kythuat: 'Kỹ thuật', kythuat_mang: 'Kỹ thuật mạng' };
+    const vaiTen = { nghiepvu: 'Cá nhân', giamsat: 'Giám sát', kythuat: 'Kỹ thuật', kythuat_mang: 'Kỹ thuật mạng' };
     const d = moLop(n ? '✏️ Sửa nhân viên ' + n.ma : '➕ Thêm nhân viên', `
       ${n ? `<div class="mns-goiy">Mã <b>${esc(n.ma)}</b> giữ cố định, không đổi, không cấp lại cho người khác.</div>` : '<div class="mns-goiy">Mã nhân viên (NS0001…) do máy tự cấp, không gắn chi nhánh. Chỉ lưu họ tên, chức danh, mã MIS / HRM, ghi chú. Không nhập SĐT, CCCD, năm sinh ở đây.</div>'}
       <label for="mnsHoTen">Họ tên <span style="color:var(--bad)">*</span></label><input id="mnsHoTen" maxlength="80" value="${esc(n ? n.hoTen : '')}">
       <label for="mnsChucDanh">Chức danh</label><input id="mnsChucDanh" maxlength="80" value="${esc(n ? n.chucDanh || '' : '')}" placeholder="vd: Quản lý chi nhánh">
       <label for="mnsTk">Tài khoản đăng nhập (có thể gắn sau)</label>
       ${oChon('mnsTk', [['', '— Chưa gắn —']].concat(n && n.username ? [[n.username, n.username + ' (đang gắn)']] : [], tks.map(t => [t.username, t.username + ' · ' + (t.hoTen || '') + ' · ' + (vaiTen[t.vaiTro] || t.vaiTro)])), n ? n.username : '')}
-      <small style="color:var(--txt-mute);display:block;margin-top:4px">Tạo tài khoản vai <b>Nghiệp vụ</b> ở Cài đặt → Tài khoản trước. Tài khoản chi nhánh / quầy / quản trị không gắn được.</small>
+      <small style="color:var(--txt-mute);display:block;margin-top:4px">Tạo tài khoản vai <b>Tài khoản cá nhân</b> ở Cài đặt → Tài khoản trước. Tài khoản chi nhánh / quầy / quản trị không gắn được.</small>
       <label for="mnsMis">Mã nhân viên bên MIS (nếu có)</label><input id="mnsMis" maxlength="30" value="${esc(n ? n.maMis : '')}">
       <label for="mnsHrm">Mã nhân viên bên iPOS HRM (nếu có)</label><input id="mnsHrm" maxlength="30" value="${esc(n ? n.maHrm || '' : '')}">
       <label for="mnsGhiChu">Ghi chú</label><input id="mnsGhiChu" maxlength="200" value="${esc(n ? n.ghiChu : '')}" placeholder="vd: Quản lý vùng Thủ Đức">

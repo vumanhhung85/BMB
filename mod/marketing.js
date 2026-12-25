@@ -917,7 +917,7 @@
     el.innerHTML = '⏳';
     try {
       const r = await goi('mk_quyen_list');
-      const VT = { nghiepvu: 'Nghiệp vụ', giamsat: 'Giám sát chất lượng', admin: 'Quản trị', manager: 'Quản lý chi nhánh' };
+      const VT = { nghiepvu: 'Cá nhân', giamsat: 'Giám sát chất lượng', admin: 'Quản trị', manager: 'Quản lý chi nhánh' };
       const dsTk = r.taiKhoan.map(t => ({ v: t.taiKhoan, t: t.hoTen, phu: t.taiKhoan + ' · ' + (VT[t.vaiTro] || t.vaiTro || '') }));
       const nguoi = {};
       r.data.forEach(x => { (nguoi[x.taiKhoan] = nguoi[x.taiKhoan] || { hoTen: x.hoTen, ds: [] }).ds.push(x); });
@@ -926,7 +926,7 @@
             <label>Vai trong phòng<select id="mmkPqBo">${Object.entries(r.boQuyen).map(([k, v]) => `<option value="${k}">${esc(v.ten)}</option>`).join('')}</select></label></div>
           <div class="mmk-dong" id="mmkPqMoTa" style="font-size:12.5px"></div>
           <div class="mmk-nut"><button class="btn btn-y" type="button" id="mmkPqCap">Cấp quyền</button></div>
-          <div class="mmk-goiy" style="margin-top:8px">Tài khoản người làm Marketing tạo ở Cài đặt → Tài khoản (vai Nghiệp vụ). Quyền "phân quyền" chỉ quản trị IT cấp. Trưởng phòng luôn có quyền Menu; muốn giao cho nhân viên thì chọn vai "Phụ trách menu chi nhánh" (cộng thêm vào quyền đang có).</div></div>
+          <div class="mmk-goiy" style="margin-top:8px">Tài khoản người làm Marketing tạo ở Cài đặt → Tài khoản (vai Tài khoản cá nhân). Quyền "phân quyền" chỉ quản trị IT cấp. Trưởng phòng luôn có quyền Menu; muốn giao cho nhân viên thì chọn vai "Phụ trách menu chi nhánh" (cộng thêm vào quyền đang có).</div></div>
         <h4 style="margin:14px 0 6px">Đang có quyền Marketing</h4>
         ${Object.keys(nguoi).length ? dsDai(Object.entries(nguoi).map(([tk, n]) => `<div class="mmk-the" style="--m:#6A1FA0" data-k="${dk(n.hoTen + ' ' + tk)}"><h4>${esc(n.hoTen)} <small style="color:var(--txt-mute)">${esc(tk)}</small></h4>
           <div>${n.ds.map(x => `<span class="mmk-chip" title="${esc(x.quyenTen)}">${esc(TEN_Q[x.quyen] || x.quyen.replace('MARKETING.', ''))}${x.quyen !== 'MARKETING.PHAN_QUYEN' ? `<button type="button" data-thu="${x.id}" title="Thu quyền">✕</button>` : ''}</span>`).join('')}</div></div>`), { lop: 'mmk-luoi', nguong: 4, goiY: 'Tìm người trong phòng…' }) : '<div class="mmk-trong">Chưa có ai.</div>'}`;

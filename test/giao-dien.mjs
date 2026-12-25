@@ -1729,7 +1729,7 @@ kb('Thanh toán · điện thoại 360px: màn lập phiếu, danh mục, cài �
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
     await dangNhapUI(trang, 'admin');
     await trang.evaluate(() => { diToi('cd:taikhoan'); openThemTaiKhoan(); });
-    await trang.click('#tkVaiTroPick button:has-text("Nghiệp vụ")');
+    await trang.click('#tkVaiTroPick button:has-text("Tài khoản cá nhân")');
     dung(!(await trang.isVisible('#tkChiNhanhWrap')), 'nghiệp vụ: ẩn ô chi nhánh');
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }

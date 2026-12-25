@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.25-11">
+<meta name="bmb-phien-ban" content="2026.12.25-12">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -888,7 +888,7 @@ select.ln-goc{display:none!important}
           <option value="kythuat">Kỹ thuật viên</option>
           <option value="kythuat_mang">Kỹ thuật mạng</option>
           <option value="giamsat">Giám sát chất lượng</option>
-          <option value="nghiepvu">Nghiệp vụ (văn phòng)</option>
+          <option value="nghiepvu">Tài khoản cá nhân</option>
         </select>
       </div>
       <div id="listTaiKhoan"></div>
@@ -2664,7 +2664,7 @@ async function doLogin(){
   }
 }
 
-const ROLE_LABEL = {admin:'Quản trị', manager:'Quản lý chi nhánh', kythuat:'Kỹ thuật viên', kythuat_mang:'Kỹ thuật mạng', giamsat:'Giám sát chất lượng', nghiepvu:'Nghiệp vụ (văn phòng)'};
+const ROLE_LABEL = {admin:'Quản trị', manager:'Quản lý chi nhánh', kythuat:'Kỹ thuật viên', kythuat_mang:'Kỹ thuật mạng', giamsat:'Giám sát chất lượng', nghiepvu:'Tài khoản cá nhân'};
 const isKyThuat = () => SESSION && (SESSION.role==='kythuat' || SESSION.role==='kythuat_mang');
 
 /** Tự đặt lịch gọi lại `suco_list` — khoảng cách THAY ĐỔI theo trạng thái lúc gọi, không phải hằng số
@@ -4671,7 +4671,7 @@ async function xoaTaiKhoanUI(taikhoan){
 /* ─── thêm / sửa tài khoản ─── */
 const VAITRO_LIST = [
   {v:'manager', l:'Quản lý chi nhánh'}, {v:'kythuat', l:'Kỹ thuật chung'},
-  {v:'kythuat_mang', l:'Kỹ thuật mạng'}, {v:'giamsat', l:'Giám sát chất lượng'}, {v:'nghiepvu', l:'Nghiệp vụ (kế toán, văn phòng)'}, {v:'admin', l:'Quản trị hệ thống'}
+  {v:'kythuat_mang', l:'Kỹ thuật mạng'}, {v:'giamsat', l:'Giám sát chất lượng'}, {v:'nghiepvu', l:'Tài khoản cá nhân (văn phòng, quản lý)'}, {v:'admin', l:'Quản trị hệ thống'}
 ];
 let tkVaiTroChon = 'manager', tkTaikhoanCu = '';
 const KHONG_CN = ['admin', 'giamsat', 'nghiepvu'];   // vai trò không gắn chi nhánh — khớp VAITRO_KHONG_CN của Worker
