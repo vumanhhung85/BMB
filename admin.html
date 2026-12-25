@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.23-6">
+<meta name="bmb-phien-ban" content="2026.12.25-1">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -1017,6 +1017,10 @@ select.ln-goc{display:none!important}
         <div class="field">
           <label for="cnMaps">Link Google Maps</label>
           <input id="cnMaps" placeholder="https://maps.google.com/…" maxlength="300">
+        </div>
+        <div class="field">
+          <label for="cnZalo">Link nhóm Zalo đặt phòng</label>
+          <input id="cnZalo" placeholder="https://zalo.me/g/… (để trống: nhắn vào số chi nhánh)" maxlength="200">
         </div>
         <div class="row3">
           <div class="field"><label for="cnFacebook">Facebook</label><input id="cnFacebook" maxlength="300"></div>
@@ -2990,7 +2994,7 @@ function openThemChiNhanh(){
   cnDangSuaId = null;
   $('cnTieuDe').textContent = 'Thêm chi nhánh mới';
   ['cnId','cnName','cnShort','cnType','cnAddress','cnRegion','cnPhone','cnPhoneDisplay','cnHours',
-   'cnLat','cnLng','cnMaps','cnFacebook','cnTiktok','cnInstagram','cnPrice','cnEmail','cnNote','cnPriority']
+   'cnLat','cnLng','cnMaps','cnZalo','cnFacebook','cnTiktok','cnInstagram','cnPrice','cnEmail','cnNote','cnPriority']
     .forEach(id=>$(id).value='');
   $('cnOpen').value='10:00'; $('cnClose').value='06:00';
   $('cnGeoExact').checked = false;
@@ -3010,7 +3014,7 @@ function openSuaChiNhanh(id){
   $('cnOpen').value=c.open||'10:00'; $('cnClose').value=c.close||'06:00';
   $('cnLat').value = c.lat ?? ''; $('cnLng').value = c.lng ?? '';
   $('cnGeoExact').checked = !!c.geoExact;
-  $('cnMaps').value=c.maps; $('cnFacebook').value=c.facebook; $('cnTiktok').value=c.tiktok; $('cnInstagram').value=c.instagram;
+  $('cnMaps').value=c.maps; $('cnZalo').value=c.zaloGroup||''; $('cnFacebook').value=c.facebook; $('cnTiktok').value=c.tiktok; $('cnInstagram').value=c.instagram;
   $('cnPrice').value=c.price; $('cnEmail').value=c.email; $('cnNote').value=c.note;
   $('cnPriority').value = (c.priority && c.priority!==999) ? c.priority : '';
   cnAnhMoi = null; cnAnhCu = c.photo || ''; drawCnPhotoBox();
@@ -3032,6 +3036,7 @@ async function submitChiNhanh(){
     instagram:$('cnInstagram').value.trim(), price:$('cnPrice').value.trim(), email:$('cnEmail').value.trim(),
     note:$('cnNote').value.trim(), priority:$('cnPriority').value.trim()
   };
+  payload.zaloGroup = $('cnZalo').value.trim();
   if(cnAnhMoi === 'XOA') payload.clearPhoto = true;
   else if(cnAnhMoi) payload.photoBase64 = cnAnhMoi;
   try{
@@ -3042,7 +3047,7 @@ async function submitChiNhanh(){
     await loadChiNhanhList();
     await loadBranches();
   }catch(e){
-    const map = {BAD_NAME:'Thiếu tên chi nhánh.', BAD_ADDRESS:'Thiếu địa chỉ.',
+    const map = {BAD_NAME:'Thiếu tên chi nhánh.', BAD_ADDRESS:'Thiếu địa chỉ.', BAD_ZALO:'Link Zalo không đúng — dạng https://zalo.me/g/…',
       DUP_ID:'Mã chi nhánh này đã có người dùng — đổi mã khác hoặc để trống cho hệ thống tự sinh.',
       DUP_NAME:'Đã có chi nhánh khác trùng tên này — đổi tên cho dễ phân biệt (vd thêm số 1, 2…).',
       NOT_FOUND:'Chi nhánh đang sửa không còn tồn tại — có thể đã bị xoá ở nơi khác, tải lại danh sách.'};

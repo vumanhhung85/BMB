@@ -969,6 +969,8 @@ function isOpenNow(b) {
   return c < o ? (h >= o || h < c) : (h >= o && h < c);
 }
 function mapsUrl(b) {
+  // Link Google Maps chính thức của chi nhánh (danh sách Phòng Marketing BMB, 25/12/2026) — dùng trước tiên
+  if (/^https:\/\/(maps\.app\.goo\.gl|(www\.)?google\.com\/maps)\//.test(b.maps || '')) return b.maps;
   if (userPos) {
     // Có toạ độ đã xác minh chính xác (geoExact=true) → chỉ thẳng theo toạ độ, không qua bước Google
     // tự đoán (geocode) địa chỉ chữ nữa — nhanh hơn, không sợ geocode nhầm nếu địa chỉ viết tắt hay
@@ -1024,7 +1026,8 @@ function chiNhanhMucTieu() {
   return b || chiNhanhGanNhat(1)[0] || null;
 }
 const telUrl = b => 'tel:' + b.phone;
-const zaloUrl = b => 'https://zalo.me/' + b.phone;
+// Ưu tiên nhóm Zalo đặt phòng của chi nhánh; chưa có nhóm thì nhắn vào số của chi nhánh
+const zaloUrl = b => /^https:\/\/zalo\.me\//.test(b.zaloGroup || '') ? b.zaloGroup : 'https://zalo.me/' + b.phone;
 
 /** Gắn sẵn href của 2 nút nổi theo chi nhánh mục tiêu. Chưa có → để '#', bấm sẽ mở hộp liên hệ.
  *  Gọi lại ở MỌI nơi activeId hoặc userPos có thể đổi. */
@@ -1464,7 +1467,7 @@ function cardHTML(b) {
       <a class="btn btn-ghost btn-sm" href="${esc(mapsUrl(b))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🗺️ Chỉ đường</a>
       ${BOOKING_ENABLED
         ? `<button class="btn btn-y btn-sm" onclick="event.stopPropagation();openBooking('${b.id}')">Giữ phòng</button>`
-        : `<a class="btn btn-y btn-sm" href="https://zalo.me/${esc(b.phone)}" onclick="event.stopPropagation()">💬 Zalo</a>`}
+        : `<a class="btn btn-y btn-sm" href="${esc(zaloUrl(b))}" onclick="event.stopPropagation()">💬 Zalo</a>`}
     </div>
   </article>`;
 }
@@ -1529,7 +1532,7 @@ function showDetail(id) {
     $('dBook').textContent = '🎤 Giữ phòng';
     $('dBook').onclick = () => { closeModal('ovDetail'); openBooking(b.id); };
   } else {
-    $('dBook').textContent = '💬 Nhắn Zalo';
+    $('dBook').textContent = b.zaloGroup ? '💬 Zalo đặt phòng' : '💬 Nhắn Zalo';
     $('dBook').onclick = () => zaloGiuPhong(b.id);
   }
   openModal('ovDetail');
@@ -1768,7 +1771,7 @@ function showDone(b, p, code, online) {
       </div>
       <div style="display:grid;gap:9px">
         <a class="btn btn-y btn-block" href="sms:${esc(b.phone)}?body=${smsBody}">💬 Nhắn tin cho chi nhánh</a>
-        <a class="btn btn-p btn-block" href="https://zalo.me/${esc(b.phone)}" target="_blank" rel="noopener">Nhắn Zalo chi nhánh</a>
+        <a class="btn btn-p btn-block" href="${esc(zaloUrl(b))}" target="_blank" rel="noopener">${b.zaloGroup ? 'Vào nhóm Zalo đặt phòng' : 'Nhắn Zalo chi nhánh'}</a>
         <a class="btn btn-ghost btn-block" href="${esc(mapsUrl(b))}" target="_blank" rel="noopener">🗺️ Xem đường đi</a>
         <button class="btn btn-ghost btn-block" onclick="closeModal('ovBook')">Xong</button>
       </div>
