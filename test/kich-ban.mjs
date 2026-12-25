@@ -34,6 +34,19 @@ kb('Đăng nhập đủ 5 vai trò; sai mật khẩu bị từ chối', async ()
   dung(Object.values(m.tk).every(Boolean));
   bang((await m.goi('login', { user: 'ql01', hash: 'sai', thietBi: 'x' })).error, 'BAD_LOGIN');
 });
+kb('Đặt lại mật khẩu hàng loạt: máy chủ đòi chữ XACNHAN (gọi thẳng API không được bỏ qua); chỉ admin; có chữ xác nhận mới đổi', async () => {
+  const m = await chuanBi();
+  const hashCu = () => m.sql(`SELECT username, mat_khau_hash h FROM tai_khoan ORDER BY username`).map(r => r.username + ':' + r.h).join('|');
+  const truoc = hashCu();
+  bang((await m.goi('taikhoan_reset_all_pass', {}, m.tk.ql01)).error, 'FORBIDDEN', 'quản lý không được');
+  bang((await m.goi('taikhoan_reset_all_pass', {}, m.tk.admin)).error, 'CAN_XAC_NHAN', 'admin thiếu chữ xác nhận');
+  bang((await m.goi('taikhoan_reset_all_pass', { xacNhan: 'xacnhanne' }, m.tk.admin)).error, 'CAN_XAC_NHAN', 'sai chữ xác nhận');
+  bang(hashCu(), truoc, 'chưa xác nhận thì không đổi mật khẩu nào');
+  dung(await m.goi('list', {}, m.tk.ql01).then(j => j.ok), 'phiên quản lý còn nguyên');
+  const j = await m.goi('taikhoan_reset_all_pass', { xacNhan: 'XACNHAN' }, m.tk.admin);
+  dung(j.ok && j.soLuong >= 4, 'có xác nhận thì chạy: ' + JSON.stringify(j));
+  dung(hashCu() !== truoc, 'mật khẩu đã đổi');
+});
 kb('Action không có trong Worker → CHUA_HO_TRO (không im lặng)', async () => {
   const m = await chuanBi();
   bang((await m.goi('khong_co_that', {}, m.tk.admin)).error, 'CHUA_HO_TRO');

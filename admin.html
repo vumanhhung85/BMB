@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.25-13">
+<meta name="bmb-phien-ban" content="2026.12.26-1">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -2172,6 +2172,7 @@ function tabChinh(){
   if(coQ('BAOTRI.XEM')) return 'baotri';                                                                      // QC, quản lý chi nhánh / vùng theo người
   if(coThanhToan()) return 'thanhtoan';                                                                       // mua hàng, người lập đề nghị
   if(coMarketing()) return 'marketing';
+  if(coQ('NHANSU.PHANCONG')) return 'nhansu';                                                                 // Nhân sự (HR)
   return coQ('DANHGIA.XEM') ? 'danhgia' : 'caidat';
 }
 /** Chỉ chuyển khi người dùng còn đứng ở tab mở đầu (chưa tự bấm đi đâu, không vào bằng link mở thẳng). */
@@ -4650,7 +4651,7 @@ async function resetAllPassUI(){
   if(go === null) return;
   if(go.trim().toUpperCase() !== 'XACNHAN') return toast('Chưa gõ đúng XACNHAN — huỷ thao tác.','bad');
   try{
-    const j = await api({action:'taikhoan_reset_all_pass'});
+    const j = await api({action:'taikhoan_reset_all_pass', xacNhan:'XACNHAN'});
     if(!j.ok) throw new Error(j.error);
     toast('Đã đặt lại mật khẩu cho '+j.soLuong+' tài khoản. Ai có bật vân tay trên máy sẽ cần đăng nhập tay 1 lần rồi bật lại vân tay.','ok');
     loadTaiKhoanList();

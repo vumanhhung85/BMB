@@ -2894,6 +2894,7 @@ kb('Tab mở đầu theo việc chính: Bảo trì/QC → Sự cố dù có quy�
     ketoan: [['THANHTOAN.KT_THUCHI', 'THANHTOAN.CHI'], 'thanhtoan'],
     mkt: [['MARKETING.XEM', 'MARKETING.SOAN', 'THANHTOAN.TAO'], 'marketing'],
     muahang: [['THANHTOAN.TAO_MUA'], 'thanhtoan'],
+    nhansu: [['NHANSU.PHANCONG'], 'nhansu'],
     chuaco: [[], 'caidat']
   };
   for (const [u, [quyen]] of Object.entries(nguoi)) {
