@@ -52,7 +52,8 @@
     { ten: 'Kế toán tổng hợp', mo: 'Thanh toán: kiểm soát chứng từ ở bước chi, lập lệnh chuyển tiền (file ACB), xem số tài khoản; làm song song kế toán thanh toán', q: ['THANHTOAN.LAP_LENH', 'THANHTOAN.XEM_STK'] },
     { ten: 'Phân quyền Thanh toán (kế toán trưởng)', mo: 'Thanh toán: tự cấp/thu các quyền Thanh toán (cố định hoặc có hạn) cho tài khoản đã có, không cần admin', q: ['THANHTOAN.PHAN_QUYEN'] },
     // Marketing (23/12/2026) — Phòng Marketing làm toàn chuỗi: để "Áp cho: Toàn chuỗi"
-    { ten: 'Trưởng phòng Marketing', mo: 'Marketing: toàn bộ (chương trình, bật/tắt, kho mã, đối soát, báo cáo, xuất Excel) + chia quyền cho người trong phòng', q: ['MARKETING.XEM', 'MARKETING.SOAN', 'MARKETING.BAT_TAT', 'MARKETING.KHO_MA', 'MARKETING.DOISOAT', 'MARKETING.BAOCAO', 'MARKETING.XUAT', 'MARKETING.PHAN_QUYEN'] },
+    { ten: 'Trưởng phòng Marketing', mo: 'Marketing: toàn bộ (chương trình, bật/tắt, kho mã, đối soát, báo cáo, xuất Excel) + chia quyền cho người trong phòng', q: ['MARKETING.XEM', 'MARKETING.SOAN', 'MARKETING.BAT_TAT', 'MARKETING.KHO_MA', 'MARKETING.DOISOAT', 'MARKETING.BAOCAO', 'MARKETING.XUAT', 'MARKETING.PHAN_QUYEN', 'MARKETING.MENU'] },
+    { ten: 'Phụ trách menu chi nhánh', mo: 'Marketing: đăng, thay, ẩn/hiện menu các chi nhánh trên trang chủ', q: ['MARKETING.MENU'] },
     { ten: 'Nhân viên Marketing', mo: 'Marketing: xem, soạn chương trình, xem báo cáo (không bật/tắt, không chia quyền)', q: ['MARKETING.XEM', 'MARKETING.SOAN', 'MARKETING.BAOCAO'] },
     { ten: 'Giữ kho mã voucher', mo: 'Marketing: nhập kho mã iPOS, tra/hủy mã, đối soát file iPOS', q: ['MARKETING.XEM', 'MARKETING.KHO_MA', 'MARKETING.DOISOAT', 'MARKETING.BAOCAO'] },
     { ten: 'Tổng Giám đốc (thanh toán)', mo: 'Thanh toán: duyệt phiếu trên 20 triệu và nhu cầu lớn; xem số tài khoản, báo cáo', q: ['THANHTOAN.DUYET_CAO', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] }

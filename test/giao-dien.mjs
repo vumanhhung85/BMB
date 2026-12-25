@@ -2261,7 +2261,7 @@ kb('Marketing · trưởng phòng: tạo chương trình mẫu 9 ô, nhập kho 
     await trang.waitForSelector('#mod_marketing .mmk-hero', { state: 'visible', timeout: 10000 });
     dung(await trang.isVisible('#sideMarketing') || await trang.isVisible('.tab[data-t="marketing"]'), 'có lối vào Marketing (thanh bên hoặc tab)');
     const tabs = await trang.$$eval('.mmk-tabs [data-tab]', d => d.map(x => x.dataset.tab).join(','));
-    bang(tabs, 'ct,kho,bc,ds,tc,pq,ls', 'trưởng phòng đủ thẻ');
+    bang(tabs, 'ct,menu,kho,bc,ds,tc,pq,ls', 'trưởng phòng đủ thẻ');
     // Chưa có chương trình: Kho mã hướng dẫn + nút sang tạo chương trình
     await trang.click('.mmk-tabs [data-tab="kho"]');
     await trang.waitForSelector('[data-sang-ct]', { timeout: 5000 });
@@ -2528,7 +2528,7 @@ kb('Trang chủ index.html: banner Marketing tắt → giữ logo lớn như cũ
   } finally { await trinh.close(); }
 });
 
-kb('Phân quyền (tick chọn) có nhóm "Marketing · Khuyến mãi" và bộ chọn nhanh Trưởng phòng Marketing: admin cấp cho tài khoản Nghiệp vụ → đủ 8 quyền, người đó thấy thẻ Marketing đủ mục', async () => {
+kb('Phân quyền (tick chọn) có nhóm "Marketing · Khuyến mãi" và bộ chọn nhanh Trưởng phòng Marketing: admin cấp cho tài khoản Nghiệp vụ → đủ 9 quyền, người đó thấy thẻ Marketing đủ mục', async () => {
   const m = await taoMoiTruong();
   const admin = await m.dangNhap('admin');
   dung((await m.goi('taikhoan_them', { taikhoan: 'yenlt', hoten: 'Trưởng phòng MKT', vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
@@ -2545,14 +2545,69 @@ kb('Phân quyền (tick chọn) có nhóm "Marketing · Khuyến mãi" và bộ 
     await trang.click('#mqyLuu');
     await trang.waitForFunction(() => /Đã lưu|đã lưu|Không có thay đổi|Chưa có thay đổi/.test(document.body.textContent), null, { timeout: 10000 }).catch(() => {});
     await trang.waitForTimeout(1200);
-    bang(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='yenlt' AND quyen LIKE 'MARKETING.%' AND thu_hoi_luc IS NULL AND pham_vi='TATCA'`)[0].n, 8, 'D1 có đủ 8 quyền Marketing toàn chuỗi');
+    bang(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='yenlt' AND quyen LIKE 'MARKETING.%' AND thu_hoi_luc IS NULL AND pham_vi='TATCA'`)[0].n, 9, 'D1 có đủ 9 quyền Marketing toàn chuỗi');
     await trang.screenshot({ path: join(ANH_CHUP, '74-phan-quyen-marketing.png') });
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
     await dangNhapUI(trang, 'yenlt');
     await trang.waitForSelector('#mod_marketing .mmk-tabs', { state: 'visible', timeout: 10000 });
-    bang(await trang.$$eval('.mmk-tabs [data-tab]', d => d.map(x => x.dataset.tab).join(',')), 'ct,kho,bc,ds,tc,pq,ls', 'đủ 7 mục');
+    bang(await trang.$$eval('.mmk-tabs [data-tab]', d => d.map(x => x.dataset.tab).join(',')), 'ct,menu,kho,bc,ds,tc,pq,ls', 'đủ 8 mục');
   } finally { await trinh.close(); }
+});
+
+kb('Marketing · menu chi nhánh: trưởng phòng luôn có quyền, đăng ảnh + PDF tự tách trang, trang chủ thấy; ẩn/hiện; thay mới xoá menu cũ; nhân viên chỉ khi được cấp; admin bị chặn', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  for (const [tk, ten] of [['yenlt', 'Trưởng phòng MKT'], ['nvmkt', 'Nhân viên MKT']]) dung((await m.goi('taikhoan_them', { taikhoan: tk, hoten: ten, vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  // chỉ có quyền chia quyền, KHÔNG được cấp MARKETING.MENU riêng
+  dung((await m.goi('quyen_cap', { taikhoan: 'yenlt', quyen: 'MARKETING.PHAN_QUYEN', phamVi: 'TATCA' }, admin)).ok, 'admin cấp chia quyền');
+  const tp = await m.dangNhap('yenlt', '1234'), nv = await m.dangNhap('nvmkt', '1234');
+  bang((await m.goi('mk_menu_ds', {}, admin)).error, 'FORBIDDEN', 'admin không tự có quyền menu');
+  bang((await m.goi('mk_menu_ds', {}, nv)).error, 'FORBIDDEN', 'nhân viên chưa được cấp');
+  const ds = await m.goi('mk_menu_ds', {}, tp);
+  dung(ds.ok && ds.data.length, 'trưởng phòng xem được');
+  const cn = ds.data[0].id;
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 800 });
+  try {
+    await trang.setContent('<div style="height:900px;font:40px sans-serif">MENU TRANG 1</div><div style="page-break-before:always;font:40px sans-serif">MENU TRANG 2</div>');
+    const pdf = await trang.pdf({ format: 'A4' });
+    const png = await trang.screenshot();
+    await dangNhapUI(trang, 'yenlt', '1234');
+    await trang.waitForSelector('#mod_marketing .mmk-tabs [data-tab="menu"]', { timeout: 10000 });
+    await trang.click('.mmk-tabs [data-tab="menu"]');
+    await trang.click(`[data-mn="${cn}"]`);
+    await trang.waitForSelector('.mmk-mn [data-viec="thay"]');
+    await trang.setInputFiles('.mmk-mn input[type=file]', [{ name: 'menu.pdf', mimeType: 'application/pdf', buffer: pdf }, { name: 'trang3.png', mimeType: 'image/png', buffer: png }]);
+    await trang.waitForSelector('.mmk-mn figure:nth-child(3)', { timeout: 30000 });
+    await trang.screenshot({ path: join(ANH_CHUP, '80-menu-marketing.png') });
+    bang(await trang.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'không tràn ngang');
+    const cong = () => m.goi('mk_menu_xem', { cn }, tp);
+    bang((await cong()).trang.length, 3, '2 trang PDF + 1 ảnh');
+    bang(m.sql(`SELECT menu_trang_thai t FROM chi_nhanh WHERE id='${cn}'`)[0].t, 'hien');
+    // ẩn rồi hiện
+    await trang.click('.mmk-mn [data-viec="an"]');
+    await trang.waitForSelector('.mmk-mn [data-viec="hien"]');
+    bang(m.sql(`SELECT menu_trang_thai t FROM chi_nhanh WHERE id='${cn}'`)[0].t, 'an');
+    await trang.click('.mmk-mn [data-viec="hien"]');
+    await trang.waitForSelector('.mmk-mn [data-viec="an"]');
+    // thay mới: còn đúng 1 trang
+    trang.once('dialog', d => d.accept());
+    await trang.setInputFiles('.mmk-mn input[type=file]', [{ name: 'moi.png', mimeType: 'image/png', buffer: png }]);
+    await trang.waitForFunction(() => document.querySelectorAll('.mmk-mn figure').length === 1, null, { timeout: 20000 });
+    bang(m.sql(`SELECT COUNT(*) n FROM chi_nhanh_anh WHERE chi_nhanh_id='${cn}'`)[0].n, 1, 'menu cũ đã xoá');
+    // file hỏng: menu cũ giữ nguyên
+    trang.once('dialog', d => d.accept());
+    await trang.setInputFiles('.mmk-mn input[type=file]', [{ name: 'hong.pdf', mimeType: 'application/pdf', buffer: Buffer.from('khong phai pdf') }]);
+    await trang.waitForFunction(() => /menu cũ giữ nguyên/.test(document.querySelector('.mmk-mn-tien').textContent), null, { timeout: 20000 });
+    bang((await cong()).trang.length, 1);
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+  // trưởng phòng giao cho nhân viên
+  dung((await m.goi('mk_quyen_cap', { taikhoan: 'nvmkt', boQuyen: 'menu' }, tp)).ok, 'trưởng phòng cấp');
+  dung((await m.goi('mk_menu_an_hien', { cn, hien: false }, nv)).ok, 'nhân viên được cấp thì làm được');
+  // admin không đụng được ảnh menu qua khung chi nhánh
+  const id = m.sql(`SELECT id FROM chi_nhanh_anh WHERE chi_nhanh_id='${cn}' LIMIT 1`)[0].id;
+  bang((await m.goi('cnanh_xoa', { id }, admin)).error, 'NOT_FOUND');
 });
 
 await chayTatCa();

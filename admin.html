@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.25-3">
+<meta name="bmb-phien-ban" content="2026.12.25-4">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -947,9 +947,8 @@ select.ln-goc{display:none!important}
       </div>
 
       <div style="display:flex;gap:6px 18px;flex-wrap:wrap;margin-bottom:12px;font-size:13.5px">
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cfAnhMenu" style="width:auto" onchange="doiCongTacAnh(this,'anh_menu_bat','anhMenuBat')"> Ảnh menu lưu trong app</label>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cfAnhPhong" style="width:auto" onchange="doiCongTacAnh(this,'anh_phong_bat','anhPhongBat')"> Ảnh phòng lưu trong app</label>
-        <span style="flex-basis:100%;opacity:.7">Đang tắt thì trang chủ dùng link Drive. Bật lên để tải ảnh trong phần sửa chi nhánh; chi nhánh chưa có ảnh vẫn dùng link.</span>
+        <span style="flex-basis:100%;opacity:.7">Ảnh phòng: đang tắt thì trang chủ dùng link Drive; bật lên để tải ảnh trong phần sửa chi nhánh. Menu do phòng Marketing đăng ở mục Marketing → Menu chi nhánh.</span>
       </div>
 
       <div id="listChiNhanh" style="margin-bottom:14px"><div class="sk"></div><div class="sk"></div></div>
@@ -1038,10 +1037,8 @@ select.ln-goc{display:none!important}
           <input id="cnZalo" placeholder="https://zalo.me/g/… (để trống: nhắn vào số chi nhánh)" maxlength="200">
           <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="cnZaloAn" style="width:auto"> Ẩn nút Zalo của chi nhánh này trên trang chủ</label>
         </div>
-        <div class="field"><label for="cnMenu">Link menu</label><input id="cnMenu" placeholder="https://drive.google.com/…" maxlength="300"></div>
         <div class="field"><label for="cnAnhPhong">Link ảnh phòng</label><input id="cnAnhPhong" placeholder="https://drive.google.com/…" maxlength="300"></div>
         <div class="field"><label for="cnConcept">Concept phòng</label><input id="cnConcept" placeholder="vd Nhật Bản 🌸" maxlength="80"></div>
-        <div id="cnKhoiAnh_menu" hidden></div>
         <div id="cnKhoiAnh_phong" hidden></div>
         <div class="row3">
           <div class="field"><label for="cnFacebook">Facebook</label><input id="cnFacebook" maxlength="300"></div>
@@ -2927,7 +2924,7 @@ const CN_FIELD_MAP = [
 ];
 
 /* ─── ảnh menu / ảnh phòng lưu trong app (25/12/2026) — ẩn tới khi bật công tắc ─── */
-const LOAI_ANH_CN = { menu:['Ảnh menu','anhMenuBat'], phong:['Ảnh phòng','anhPhongBat'] };
+const LOAI_ANH_CN = { phong:['Ảnh phòng','anhPhongBat'] };
 let cnDsAnh = [];
 async function doiCongTacAnh(o, key, truong){
   const bat = o.checked;
@@ -3001,7 +2998,7 @@ async function doiChoAnhCN(id, huong){
 }
 
 async function loadChiNhanhList(){
-  $('cfAnhMenu').checked = !!PUBLIC_SETTINGS.anhMenuBat; $('cfAnhPhong').checked = !!PUBLIC_SETTINGS.anhPhongBat;
+  $('cfAnhPhong').checked = !!PUBLIC_SETTINGS.anhPhongBat;
   $('listChiNhanh').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try{
     const j = await api({action:'chinhanh_list'});
@@ -3092,7 +3089,7 @@ function openThemChiNhanh(){
   cnDangSuaId = null;
   $('cnTieuDe').textContent = 'Thêm chi nhánh mới';
   ['cnId','cnName','cnShort','cnType','cnAddress','cnRegion','cnPhone','cnPhoneDisplay','cnHours',
-   'cnLat','cnLng','cnMaps','cnZalo','cnMenu','cnAnhPhong','cnConcept','cnFacebook','cnTiktok','cnInstagram','cnPrice','cnEmail','cnNote','cnPriority']
+   'cnLat','cnLng','cnMaps','cnZalo','cnAnhPhong','cnConcept','cnFacebook','cnTiktok','cnInstagram','cnPrice','cnEmail','cnNote','cnPriority']
     .forEach(id=>$(id).value='');
   $('cnOpen').value='10:00'; $('cnClose').value='06:00';
   $('cnGeoExact').checked = false;
@@ -3113,7 +3110,7 @@ function openSuaChiNhanh(id){
   $('cnOpen').value=c.open||'10:00'; $('cnClose').value=c.close||'06:00';
   $('cnLat').value = c.lat ?? ''; $('cnLng').value = c.lng ?? '';
   $('cnGeoExact').checked = !!c.geoExact;
-  $('cnMaps').value=c.maps; $('cnZalo').value=c.zaloGroup==='an'?'':(c.zaloGroup||''); $('cnZaloAn').checked=c.zaloGroup==='an'; $('cnMenu').value=c.menuLink||''; $('cnAnhPhong').value=c.roomPhotosLink||''; $('cnConcept').value=c.concept||''; $('cnFacebook').value=c.facebook; $('cnTiktok').value=c.tiktok; $('cnInstagram').value=c.instagram;
+  $('cnMaps').value=c.maps; $('cnZalo').value=c.zaloGroup==='an'?'':(c.zaloGroup||''); $('cnZaloAn').checked=c.zaloGroup==='an'; $('cnAnhPhong').value=c.roomPhotosLink||''; $('cnConcept').value=c.concept||''; $('cnFacebook').value=c.facebook; $('cnTiktok').value=c.tiktok; $('cnInstagram').value=c.instagram;
   $('cnPrice').value=c.price; $('cnEmail').value=c.email; $('cnNote').value=c.note;
   $('cnPriority').value = (c.priority && c.priority!==999) ? c.priority : '';
   cnAnhMoi = null; cnAnhCu = c.photo || ''; drawCnPhotoBox(); napAnhCN();
@@ -3136,7 +3133,7 @@ async function submitChiNhanh(){
     note:$('cnNote').value.trim(), priority:$('cnPriority').value.trim()
   };
   payload.zaloGroup = $('cnZaloAn').checked ? 'an' : $('cnZalo').value.trim();
-  payload.menuLink = $('cnMenu').value.trim(); payload.roomPhotosLink = $('cnAnhPhong').value.trim(); payload.concept = $('cnConcept').value.trim();
+  payload.roomPhotosLink = $('cnAnhPhong').value.trim(); payload.concept = $('cnConcept').value.trim();
   if(cnAnhMoi === 'XOA') payload.clearPhoto = true;
   else if(cnAnhMoi) payload.photoBase64 = cnAnhMoi;
   try{
@@ -3147,7 +3144,7 @@ async function submitChiNhanh(){
     await loadChiNhanhList();
     await loadBranches();
   }catch(e){
-    const map = {BAD_NAME:'Thiếu tên chi nhánh.', BAD_ADDRESS:'Thiếu địa chỉ.', BAD_LINK:'Link menu / ảnh phòng phải bắt đầu bằng https://', BAD_ZALO:'Link Zalo không đúng — dạng https://zalo.me/g/…',
+    const map = {BAD_NAME:'Thiếu tên chi nhánh.', BAD_ADDRESS:'Thiếu địa chỉ.', BAD_LINK:'Link ảnh phòng phải bắt đầu bằng https://', BAD_ZALO:'Link Zalo không đúng — dạng https://zalo.me/g/…',
       DUP_ID:'Mã chi nhánh này đã có người dùng — đổi mã khác hoặc để trống cho hệ thống tự sinh.',
       DUP_NAME:'Đã có chi nhánh khác trùng tên này — đổi tên cho dễ phân biệt (vd thêm số 1, 2…).',
       NOT_FOUND:'Chi nhánh đang sửa không còn tồn tại — có thể đã bị xoá ở nơi khác, tải lại danh sách.'};

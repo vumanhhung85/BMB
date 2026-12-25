@@ -926,7 +926,7 @@ footer{margin-top:0}
 <div class="overlay" id="ovAlbum" style="z-index:1100;padding:10px;align-items:center" onclick="if(event.target===this)dongAlbum()">
   <div style="display:flex;flex-direction:column;gap:10px;align-items:center;max-width:960px;width:100%">
     <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:10px"><b id="abTen"></b><button type="button" class="btn btn-ghost btn-sm" onclick="dongAlbum()">✕ Đóng</button></div>
-    <img id="abAnh" alt="" style="max-width:100%;max-height:76vh;object-fit:contain;border-radius:12px">
+    <div id="abKhung" style="width:100%;max-height:76vh;overflow:auto;text-align:center"><img id="abAnh" alt="" title="Chạm để phóng to / thu nhỏ" onclick="phongTo()" style="max-width:100%;max-height:76vh;object-fit:contain;border-radius:12px;cursor:zoom-in;vertical-align:top"></div>
     <div style="display:flex;gap:12px"><button type="button" class="btn btn-ghost" id="abTruoc" onclick="lat(-1)">◀ Trước</button><button type="button" class="btn btn-ghost" id="abSau" onclick="lat(1)">Sau ▶</button></div>
   </div>
 </div>
@@ -1516,7 +1516,15 @@ function moAlbum(id, loai){
   veAlbum(); openModal('ovAlbum');
   history.pushState({album:1}, '');   // nút Back của điện thoại chỉ đóng album
 }
+/** Chạm vào ảnh để phóng to đọc chữ nhỏ trên menu, chạm lần nữa thu về. */
+function phongTo(to){
+  const a = $('abAnh'); to = to ?? !a.dataset.to;
+  a.dataset.to = to ? '1' : '';
+  Object.assign(a.style, to ? { maxWidth:'none', maxHeight:'none', width:'220%', cursor:'zoom-out' } : { maxWidth:'100%', maxHeight:'76vh', width:'', cursor:'zoom-in' });
+  $('abKhung').scrollTo(0,0);
+}
 function veAlbum(){
+  phongTo(false);
   const n = ALBUM.ds.length;
   $('abAnh').src = ALBUM.ds[ALBUM.i]; $('abAnh').alt = ALBUM.ten + ' ' + (ALBUM.i+1);
   $('abTen').textContent = ALBUM.ten + ' (' + (ALBUM.i+1) + '/' + n + ')';

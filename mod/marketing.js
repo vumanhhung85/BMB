@@ -32,6 +32,7 @@
     CAN_LY_DO: 'Nhập lý do (ít nhất 3 ký tự).', KHONG_HUY_DUOC: 'Mã đã dùng hoặc đã hủy rồi.', LINK_SAI: 'Đường dẫn phải bắt đầu bằng https://', CAN_LINK: 'Bật banner thì cần đường dẫn.',
     ANH_SAI_DINH_DANG: 'Ảnh phải là JPG, PNG hoặc WEBP.', ANH_QUA_LON: 'Ảnh quá lớn.', KHONG_TU_CAP: 'Không tự cấp quyền cho chính mình.', KHONG_TU_THU: 'Không tự thu quyền của chính mình.',
     QUYEN_KHONG_HOP_LE: 'Chỉ cấp được quyền Marketing.', KHONG_CO_TAI_KHOAN: 'Tài khoản không hợp lệ (tài khoản chi nhánh/quầy không cấp được).',
+    MENU_THIEU_TRANG: 'Bản tải lên bị thiếu trang, tải lại giúp mình.', MENU_QUA_TRANG: 'Mỗi chi nhánh tối đa 40 trang menu.', PDF_HONG: 'Không mở được file PDF (file hỏng hoặc có mật khẩu).',
     THU_LAI: 'Máy chủ bận, bấm lại giúp mình.', CHUA_HO_TRO: 'Máy chủ chưa có chức năng này (Worker chưa cập nhật bản mới).'
   };
   const loiTxt = e => LOI[e && e.message] || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
@@ -212,6 +213,7 @@
   function cacTab() {
     const t = [];
     if (coQ('MARKETING.XEM') || coQ('MARKETING.SOAN')) t.push(['ct', '🎡 Chương trình']);
+    if (coQ('MARKETING.MENU')) t.push(['menu', '🍹 Menu chi nhánh']);
     if (coQ('MARKETING.KHO_MA') || coQ('MARKETING.XEM') || coQ('MARKETING.BAOCAO')) t.push(['kho', '🎟️ Kho mã']);
     if (coQ('MARKETING.BAOCAO')) t.push(['bc', '📊 Báo cáo']);
     if (coQ('MARKETING.DOISOAT')) t.push(['ds', '🧾 Đối soát iPOS']);
@@ -236,12 +238,12 @@
           <div><b>${c ? so(c.maCon) : '—'}</b><span>mã còn trong kho</span></div>
         </div></div>
       <div class="mmk-tabs">${tabs.map(t => `<button type="button" data-tab="${t[0]}" class="${t[0] === TAB ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
-      ${dsCt.length > 1 && TAB !== 'tc' && TAB !== 'pq' ? `<div class="mmk-chon-ct">${oChon('mmkChonCt', dsCt.map(x => ({ v: x.ma, t: x.ten + ' · ' + x.trangThaiTen })), CT, { goiY: 'Tìm chương trình…' })}</div>` : ''}
+      ${dsCt.length > 1 && TAB !== 'tc' && TAB !== 'pq' && TAB !== 'menu' ? `<div class="mmk-chon-ct">${oChon('mmkChonCt', dsCt.map(x => ({ v: x.ma, t: x.ten + ' · ' + x.trangThaiTen })), CT, { goiY: 'Tìm chương trình…' })}</div>` : ''}
       <div id="mmkNoi"></div></div>`;
     K.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; veKhung(); taiNgam(); });
     if ($('mmkChonCt')) ganOChon('mmkChonCt', dsCt.map(x => ({ v: x.ma, t: x.ten + ' · ' + x.trangThaiTen })), v => { CT = v; veKhung(); });
     C.baoView && C.baoView(TAB);
-    const v = { ct: veChuongTrinh, kho: veKho, bc: veBaoCao, ds: veDoiSoat, tc: veTrangChu, pq: vePhanQuyen, ls: veLichSu }[TAB];
+    const v = { menu: veMenu, ct: veChuongTrinh, kho: veKho, bc: veBaoCao, ds: veDoiSoat, tc: veTrangChu, pq: vePhanQuyen, ls: veLichSu }[TAB];
     if (v) v($('mmkNoi')); else $('mmkNoi').innerHTML = '<div class="mmk-trong"><div class="big">🧧</div>Tài khoản chưa có quyền Marketing.</div>';
   }
   /** Đổi thẻ: cập nhật số liệu trên đầu (lượt hôm nay, mã còn) mà không vẽ lại phần đang xem. */
@@ -750,6 +752,120 @@
     taiLs();
   }
 
+  /* ─── Menu chi nhánh (25/12/2026): đăng ảnh / PDF (tự tách trang), ẩn/hiện ─── */
+  const MENU_TRANG_TOI_DA = 40;
+  let PDF_TAI = null, MN_BAN = false;
+  const napPdf = () => window.pdfjsLib ? Promise.resolve() : (PDF_TAI = PDF_TAI || new Promise((ok, loi) => {
+    const sc = document.createElement('script'); sc.src = 'mod/pdf/pdf.min.js';
+    sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'mod/pdf/pdf.worker.min.js'; ok(); };
+    sc.onerror = () => { PDF_TAI = null; sc.remove(); loi(new Error('THU_LAI')); }; document.head.appendChild(sc);
+  }));
+  const ttMenu = x => x.trangThai === 'an' ? ['#6B7280', 'Đang ẩn'] : x.trangThai === 'hien' && x.soTrang ? ['#15803D', 'Đang hiện · ' + x.soTrang + ' trang']
+    : x.coLinkCu ? ['#C2610C', 'Còn dùng link Drive cũ'] : ['#B3122C', 'Chưa có menu'];
+  async function veMenu(el) {
+    if (!el.firstChild) el.innerHTML = '⏳';
+    try {
+      const r = await goi('mk_menu_ds');
+      const dem = t => r.data.filter(x => ttMenu(x)[1].startsWith(t)).length;
+      el.innerHTML = `<div class="mmk-goiy">Menu khách xem trên trang chủ lấy từ đây. Đăng ảnh hoặc PDF (PDF tự tách từng trang). Đang hiện: ${dem('Đang hiện')} · đang ẩn: ${dem('Đang ẩn')} · còn link Drive: ${dem('Còn dùng')} · chưa có: ${dem('Chưa có')}.</div>`
+        + dsDai(r.data.map(x => { const [mau, chu] = ttMenu(x); return `<div class="mmk-the" style="--m:${mau}" data-k="${dk(x.ten + ' ' + x.khuVuc + ' ' + chu)}"><h4>${esc(x.ten)}</h4>
+          <div><span class="mmk-chip">${esc(chu)}</span> <small style="color:var(--txt-mute)">${esc(x.khuVuc)}${x.capNhat ? ' · đăng ' + ngayGio(x.capNhat) : ''}</small></div>
+          <div class="mmk-nut"><button class="btn btn-sm" type="button" data-mn="${esc(x.id)}" data-ten="${esc(x.ten)}">Quản lý menu</button></div></div>`; }),
+          { lop: 'mmk-luoi', goiY: 'Tìm chi nhánh, khu vực, "drive", "ẩn"…' });
+      el.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => moMenu(b.dataset.mn, b.dataset.ten));
+    } catch (e) { el.innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+  }
+  async function moMenu(cn, ten) {
+    const lop = moLop('Menu · ' + esc(ten), '<div class="mmk-mn">⏳</div>'), noi = lop.querySelector('.mmk-mn');
+    const taiDs = () => { if (TAB === 'menu' && $('mmkNoi')) veMenu($('mmkNoi')); };
+    let d;
+    const ve = () => {
+      const n = d.trang.length, an = d.trangThai === 'an';
+      const chu = an ? 'Đang ẩn: khách không thấy nút Xem menu.' : n ? 'Đang hiện trên trang chủ.' : d.linkCu ? 'Chưa đăng trên BMB, trang chủ đang dùng link Drive cũ. Đăng menu ở đây là trang chủ chuyển sang dùng bản này.' : 'Chưa có menu, khách không thấy nút Xem menu.';
+      const nut = 'all:unset;cursor:pointer;background:rgba(0,0,0,.65);color:#fff;border-radius:8px;padding:4px 10px;font-size:13px';
+      noi.innerHTML = `<div class="mmk-goiy" style="margin:0">${chu}${d.linkCu && /^https:\/\//.test(d.linkCu) ? ` <a href="${esc(d.linkCu)}" target="_blank" rel="noopener">Mở Drive cũ</a>` : ''}</div>
+        <div class="mmk-nut" style="margin:0"><button class="btn btn-y" type="button" data-viec="thay">⬆️ ${n ? 'Thay menu mới' : 'Đăng menu'}</button>
+          ${n ? '<button class="btn" type="button" data-viec="them">＋ Thêm trang</button>' : ''}
+          ${an ? '<button class="btn" type="button" data-viec="hien">👁 Hiện lại menu</button>' : n || d.linkCu ? '<button class="btn" type="button" data-viec="an">🙈 Ẩn menu</button>' : ''}</div>
+        <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden>
+        <div class="mmk-mn-tien" role="status" style="font-weight:700"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:min(520px,55vh);overflow:auto">${d.trang.map((t, i) => `<figure style="margin:0;position:relative">
+          <a href="${esc(t.url)}" target="_blank" rel="noopener"><img src="${esc(t.url)}" alt="Trang ${i + 1}" loading="lazy" style="width:100%;height:180px;object-fit:contain;background:var(--surface);border:1px solid var(--line);border-radius:10px"></a>
+          <button type="button" aria-label="Xoá trang ${i + 1}" data-trang="${t.id}" data-lam="xoa" style="${nut};position:absolute;top:5px;right:5px">✕</button>
+          <figcaption style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:12.5px">
+            <button type="button" aria-label="Đưa trang ${i + 1} lên trước" data-trang="${t.id}" data-lam="truoc" style="${nut}">◀</button><span>Trang ${i + 1}</span>
+            <button type="button" aria-label="Đưa trang ${i + 1} ra sau" data-trang="${t.id}" data-lam="sau" style="${nut}">▶</button></figcaption></figure>`).join('')}</div>`;
+      const chonFile = noi.querySelector('input[type=file]');
+      let cheDo = 'thay';
+      noi.querySelectorAll('[data-viec]').forEach(b => b.onclick = async () => {
+        if (MN_BAN) return;
+        const v = b.dataset.viec;
+        if (v === 'thay' || v === 'them') { cheDo = v; chonFile.click(); return; }
+        try { d = await goi('mk_menu_an_hien', { cn, hien: v === 'hien' }); C.toast(v === 'hien' ? 'Đã hiện menu' : 'Đã ẩn menu', 'ok'); ve(); taiDs(); } catch (e) { C.toast(loiTxt(e), 'bad'); }
+      });
+      chonFile.onchange = async () => { const fs = [...chonFile.files]; chonFile.value = ''; if (fs.length) await dang(fs, cheDo); };
+      noi.querySelectorAll('[data-trang]').forEach(b => b.onclick = async () => {
+        if (MN_BAN) return;
+        if (b.dataset.lam === 'xoa' && !confirm('Xoá trang menu này?')) return;
+        try { d = await goi('mk_menu_trang', { id: +b.dataset.trang, viec: b.dataset.lam }); ve(); taiDs(); } catch (e) { C.toast(loiTxt(e), 'bad'); }
+      });
+    };
+    /** Tải từng trang vào bản nháp, đủ hết mới chốt: lỗi hay đóng cửa sổ giữa chừng thì menu cũ còn nguyên. */
+    const dang = async (files, cheDo) => {
+      if (cheDo === 'thay' && d.trang.length && !confirm('Thay toàn bộ menu của ' + ten + ' bằng file vừa chọn?')) return;
+      const tien = noi.querySelector('.mmk-mn-tien'), cac = [...noi.querySelectorAll('button')];
+      MN_BAN = true; cac.forEach(x => x.disabled = true);
+      const mo = [];
+      try {
+        tien.textContent = 'Đang đọc file…';
+        let tong = 0;
+        for (const f of files) {
+          if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+            await napPdf();
+            let doc; try { doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise; } catch (e) { throw new Error('PDF_HONG'); }
+            mo.push({ doc }); tong += doc.numPages;
+          } else { mo.push({ f }); tong++; }
+        }
+        if (tong + (cheDo === 'them' ? d.trang.length : 0) > MENU_TRANG_TOI_DA) throw new Error('MENU_QUA_TRANG');
+        const ids = [];
+        const gui = async anh => {
+          if (!noi.isConnected) throw new Error('DA_DONG');
+          tien.textContent = 'Đang tải trang ' + (ids.length + 1) + '/' + tong + '… (đừng đóng cửa sổ)';
+          ids.push((await goi('mk_menu_tai', { cn, anh })).id);
+        };
+        for (const m of mo) {
+          if (m.doc) for (let p = 1; p <= m.doc.numPages; p++) await gui(await trangPdf(m.doc, p));
+          else await gui(await anhMenu(m.f));
+        }
+        d = await goi('mk_menu_chot', { cn, ids, cheDo });
+        C.toast('Đã đăng ' + ids.length + ' trang menu', 'ok'); ve(); taiDs();
+      } catch (e) {
+        if (e.message !== 'DA_DONG') { C.toast(loiTxt(e), 'bad'); tien.textContent = 'Chưa đăng được, menu cũ giữ nguyên. ' + loiTxt(e); }
+      } finally {
+        MN_BAN = false; cac.forEach(x => x.disabled = false);
+        mo.forEach(m => m.doc && m.doc.destroy());
+      }
+    };
+    try { d = await goi('mk_menu_xem', { cn }); ve(); } catch (e) { noi.innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
+  }
+  /** Cỡ lưu: rộng tối đa 1600, tối đa ~6 triệu điểm ảnh — đủ đọc chữ nhỏ, ảnh dài không bị bóp hẹp. */
+  const tiLeMenu = (w, h) => Math.min(1600 / w, Math.sqrt(6e6 / (w * h)));
+  async function anhMenu(f) {
+    let bmp; try { bmp = await createImageBitmap(f); } catch (e) { throw new Error('ANH_SAI_DINH_DANG'); }
+    const tl = Math.min(1, tiLeMenu(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * tl); c.height = Math.round(bmp.height * tl);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+    return c.toDataURL('image/jpeg', .84);
+  }
+  async function trangPdf(doc, so) {
+    const pg = await doc.getPage(so), v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: tiLeMenu(v0.width, v0.height) });
+    const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+    await pg.render({ canvasContext: c.getContext('2d', { alpha: false }), viewport: v, background: '#fff' }).promise;
+    pg.cleanup();
+    return c.toDataURL('image/jpeg', .84);
+  }
+
   /* ─── Banner trang chủ ─── */
   function nenAnh(file) {
     return new Promise((ok, loi) => {
@@ -796,7 +912,7 @@
 
   /* ─── Phân quyền trong phòng ─── */
   const TEN_Q = { 'MARKETING.XEM': 'Xem', 'MARKETING.SOAN': 'Soạn chương trình', 'MARKETING.BAT_TAT': 'Bật/tắt', 'MARKETING.KHO_MA': 'Kho mã',
-    'MARKETING.DOISOAT': 'Đối soát iPOS', 'MARKETING.BAOCAO': 'Báo cáo', 'MARKETING.XUAT': 'Xuất Excel', 'MARKETING.PHAN_QUYEN': 'Chia quyền' };
+    'MARKETING.DOISOAT': 'Đối soát iPOS', 'MARKETING.BAOCAO': 'Báo cáo', 'MARKETING.XUAT': 'Xuất Excel', 'MARKETING.PHAN_QUYEN': 'Chia quyền', 'MARKETING.MENU': 'Menu' };
   async function vePhanQuyen(el) {
     el.innerHTML = '⏳';
     try {
@@ -810,7 +926,7 @@
             <label>Vai trong phòng<select id="mmkPqBo">${Object.entries(r.boQuyen).map(([k, v]) => `<option value="${k}">${esc(v.ten)}</option>`).join('')}</select></label></div>
           <div class="mmk-dong" id="mmkPqMoTa" style="font-size:12.5px"></div>
           <div class="mmk-nut"><button class="btn btn-y" type="button" id="mmkPqCap">Cấp quyền</button></div>
-          <div class="mmk-goiy" style="margin-top:8px">Tài khoản người làm Marketing tạo ở Cài đặt → Tài khoản (vai Nghiệp vụ). Quyền "phân quyền" chỉ quản trị IT cấp.</div></div>
+          <div class="mmk-goiy" style="margin-top:8px">Tài khoản người làm Marketing tạo ở Cài đặt → Tài khoản (vai Nghiệp vụ). Quyền "phân quyền" chỉ quản trị IT cấp. Trưởng phòng luôn có quyền Menu; muốn giao cho nhân viên thì chọn vai "Phụ trách menu chi nhánh" (cộng thêm vào quyền đang có).</div></div>
         <h4 style="margin:14px 0 6px">Đang có quyền Marketing</h4>
         ${Object.keys(nguoi).length ? dsDai(Object.entries(nguoi).map(([tk, n]) => `<div class="mmk-the" style="--m:#6A1FA0" data-k="${dk(n.hoTen + ' ' + tk)}"><h4>${esc(n.hoTen)} <small style="color:var(--txt-mute)">${esc(tk)}</small></h4>
           <div>${n.ds.map(x => `<span class="mmk-chip" title="${esc(x.quyenTen)}">${esc(TEN_Q[x.quyen] || x.quyen.replace('MARKETING.', ''))}${x.quyen !== 'MARKETING.PHAN_QUYEN' ? `<button type="button" data-thu="${x.id}" title="Thu quyền">✕</button>` : ''}</span>`).join('')}</div></div>`), { lop: 'mmk-luoi', nguong: 4, goiY: 'Tìm người trong phòng…' }) : '<div class="mmk-trong">Chưa có ai.</div>'}`;
@@ -829,7 +945,7 @@
   }
 
   /* ─── Lịch sử ─── */
-  const LS_ICON = { TAO: '✨', SUA: '✏️', TRANG_THAI: '🔁', NHAP_KHO: '📥', HUY_MA: '⛔', DOI_SOAT: '🧾', BANNER: '🏮', PHAN_QUYEN: '👥', XUAT: '⬇️' };
+  const LS_ICON = { TAO: '✨', SUA: '✏️', TRANG_THAI: '🔁', NHAP_KHO: '📥', HUY_MA: '⛔', DOI_SOAT: '🧾', BANNER: '🏮', PHAN_QUYEN: '👥', XUAT: '⬇️', MENU: '🍹' };
   async function veLichSu(el) {
     el.innerHTML = '⏳';
     try {
