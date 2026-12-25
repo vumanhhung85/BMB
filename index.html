@@ -497,6 +497,123 @@ footer{border-top:1px solid var(--line-soft);padding:44px 0 30px;background:rgba
 @media(max-width:700px){.hb-anh .hb-nut{right:50%;transform:translateX(50%);bottom:14px;padding:11px 20px;font-size:15px;animation:none}}
 .hb-txt h2{text-transform:uppercase}
 
+
+/* ══════════ BỐ CỤC B "TÌM NGAY" (25/12/2026) ══════════
+   Anh Hưng thấy các khu cách nhau quá xa → thu khoảng cách; đầu trang 2 cột (tìm + chọn tỉnh | banner
+   chương trình, tắt banner thì hiện logo); bản đồ toàn khổ có bảng danh sách nổi bên trái (máy tính),
+   điện thoại: bản đồ thấp + thẻ chi nhánh vuốt ngang (trước đây 28 thẻ xếp dọc làm trang dài ~20.000px).
+   Vì sao + Cách đặt chung một dải, Hỏi đáp mở/gập. */
+section{padding:40px 0}
+.sec-head{margin-bottom:16px}
+.sec-head h2{margin-bottom:4px}
+#toast{transform:translateX(-50%) translateY(calc(100% + 40px))}
+#toast:not(.show){visibility:hidden}
+footer{margin-top:0}
+#how,#locator,#why,#faq{scroll-margin-top:84px}
+/* đầu trang */
+.hero{padding:26px 0 22px}
+.hero .hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:30px;align-items:center}
+.hero-left h1,.hero-left p.lead{text-align:left}
+.hero-left p.lead{margin:0 0 18px}
+.hero h1{font-size:clamp(30px,4.2vw,50px);margin-bottom:10px}
+.hero .searchbar{margin:0;max-width:none}
+.hero .qr-label{font-size:12.5px;color:var(--txt-mute);margin-top:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.hero #quickRegions{margin-top:8px}
+.hero .hero-stats{justify-content:flex-start;gap:7px;margin-top:12px}
+.hero .chip{font-size:12.5px;padding:6px 12px}
+.hero-right{min-width:0}
+.hero-right .hero-logo{width:min(300px,70%);margin:0 auto}
+.hero-right .hb{margin:0}
+.hero-right .hb-khung{grid-template-columns:1fr;text-align:center;padding:22px 22px 24px;min-height:0}
+.hero-right .hb-hinh{order:-1}
+.hero-right .hb-banh{width:190px}
+.hero-right .hb-txt{text-align:center}
+.hero-right .hb-txt h2{font-size:34px}
+.hero-right .hb-txt p{margin-left:auto;margin-right:auto}
+.hero-right .hb-hang{justify-content:center}
+.hero-right .hb-anh img{max-height:360px}
+/* bản đồ + bảng danh sách nổi */
+.locator{padding-top:10px}
+.split{position:relative;display:block;margin:0}
+#map{height:640px;position:relative;top:0}
+.panel{position:absolute;left:16px;top:16px;bottom:16px;width:410px;z-index:5;display:flex;flex-direction:column;min-width:0;
+  background:rgba(24,9,40,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:14px 12px 10px 14px;box-shadow:var(--shadow)}
+.panel h2{font-size:22px;margin-bottom:8px}
+.panel .filters{margin-bottom:8px;gap:7px;flex-wrap:nowrap}
+.panel .filters select{min-width:0;flex:1;padding:9px 12px;font-size:13px}
+.panel .filters .pill{flex:0 0 auto}
+.panel .results-head{margin-bottom:8px}
+.panel .cards{max-height:none;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:6px}
+.panel .cards .card{flex-shrink:0}
+.panel .card-body{grid-template-columns:58px 1fr;padding:12px 12px 8px 16px}
+.panel .thumb{aspect-ratio:1/1}
+.panel .thumb .mark{font-size:18px}
+.panel .c-actions{padding:0 12px 12px 16px}
+.panel .c-actions .btn{min-width:0;padding:7px 6px;font-size:12.5px}
+.locator .leaflet-top.leaflet-left{left:auto;right:10px}
+/* Vì sao + Cách đặt */
+.combo{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;align-items:start}
+.combo .grid3{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.combo .grid3.le #featBranches{grid-column:1/-1}
+.combo .steps{grid-template-columns:1fr;gap:9px}
+.combo .step{padding:14px 16px 14px 56px}
+.combo .step::before{left:14px;right:auto;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--yellow);color:#2B1400;display:grid;place-items:center;font-size:14px}
+.combo .col-t{font-family:'Baloo 2';font-weight:800;font-size:20px;margin-bottom:10px}
+.feat{padding:18px;display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:start}
+.feat .ic{width:44px;height:44px;border-radius:13px;font-size:21px;margin:0;grid-row:span 2}
+.feat h3{font-size:17px;margin:0}
+.feat p{font-size:13.8px;line-height:1.5}
+/* Hỏi đáp mở/gập */
+.faq-list{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.faq-list details{border-radius:16px;background:rgba(42,21,71,.6);border:1px solid var(--line-soft);transition:.2s}
+.faq-list details[open]{border-color:rgba(255,210,26,.35);background:rgba(42,21,71,.85)}
+.faq-list summary{list-style:none;cursor:pointer;padding:15px 48px 15px 18px;font-family:'Baloo 2';font-weight:700;font-size:16.5px;position:relative}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,210,26,.14);color:var(--yellow);font-size:18px;line-height:1}
+.faq-list details[open] summary::after{content:"−"}
+.faq-list details p{padding:0 18px 16px;color:var(--txt-dim);font-size:14.5px}
+@media(max-width:999px){
+  section{padding:26px 0}
+  .hero .hero-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .hero-right{order:-1}
+  .hero-right .hero-logo{width:150px}
+  .hero-right .hb-khung{grid-template-columns:104px 1fr;gap:12px;text-align:left;padding:14px;align-items:center}
+  .hero-right .hb-banh{width:104px}
+  .hero-right .hb-banh .kim{width:18px;top:-8px}
+  .hero-right .hb-txt,.hero-right .hb-hang{text-align:left;justify-content:flex-start}
+  .hero-right .hb-tag{font-size:10px;padding:4px 9px}
+  .hero-right .hb-txt h2{font-size:21px;margin:6px 0 4px}
+  .hero-right .hb-txt p{font-size:12.5px;margin:0 0 8px}
+  .hero-right .hb-nut{padding:8px 16px;font-size:14px}
+  .hero-right .hb-ld,.hero-right .hb-hoa{display:none}
+  .hero h1{font-size:26px}
+  .hero-left p.lead{font-size:14.5px;margin-bottom:12px}
+  .hero .searchbar{padding:9px;gap:8px;grid-template-columns:1fr 1fr}
+  .hero .searchbar .inputwrap{grid-column:1/-1}
+  .hero .searchbar .btn{padding:11px 8px;font-size:14px}
+  .hero .qr-label{margin-top:10px}
+  .hero-stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-20px;margin-right:-20px;padding:0 20px 2px}
+  .hero-stats::-webkit-scrollbar{display:none}
+  .hero-stats .chip{flex:0 0 auto}
+  .split{display:flex;flex-direction:column;gap:12px}
+  #map{height:280px}
+  .panel{position:static;width:auto;background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .panel h2{display:none}
+  .panel .filters{overflow-x:auto;scrollbar-width:none}
+  .panel .filters select{flex:0 0 auto;max-width:none}
+  .panel .cards{flex-direction:row;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;gap:10px;padding:0 0 6px;align-items:flex-start}
+  .panel .cards .card{flex:0 0 86%;scroll-snap-align:start}
+  .panel .cards .card:hover,.panel .cards .card.on{transform:none}
+  .combo{grid-template-columns:1fr;gap:18px}
+  .faq-list{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  .combo .grid3{gap:8px}
+  .feat{grid-template-columns:1fr;padding:14px}
+  .feat .ic{width:38px;height:38px;font-size:18px;grid-row:auto;margin-bottom:6px}
+  .feat h3{font-size:15.5px}
+  .feat p{font-size:12.8px}
+}
 </style>
 </head>
 <body>
@@ -525,28 +642,35 @@ footer{border-top:1px solid var(--line-soft);padding:44px 0 30px;background:rgba
 
 <!-- ══════════ HERO ══════════ -->
 <div class="hero">
-  <div class="wrap">
-    <img src="Logo_BoomBox.png" alt="Boom Music Box" class="hero-logo">
-    <div class="hb" id="heroBanner" hidden></div>
-    <h1>Phòng hát của bạn <em>cách đây vài phút</em></h1>
-    <p class="lead">Music Box 4–10m², riêng tư, thu âm luôn nếu thích. Chọn chi nhánh gần nhất, giữ phòng trước, tới là hát.</p>
+  <div class="wrap hero-grid">
+    <div class="hero-left">
+      <h1>Phòng hát của bạn <em>cách đây vài phút</em></h1>
+      <p class="lead">Music Box 4–10m², riêng tư, thu âm luôn nếu thích. Chọn chi nhánh gần nhất, giữ phòng trước, tới là hát.</p>
 
-    <form class="searchbar" onsubmit="return false" role="search">
-      <div class="inputwrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Nhập quận, đường hoặc tên chi nhánh…" aria-label="Tìm chi nhánh" autocomplete="off">
+      <form class="searchbar" onsubmit="return false" role="search">
+        <div class="inputwrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Nhập quận, đường hoặc tên chi nhánh…" aria-label="Tìm chi nhánh" autocomplete="off">
+        </div>
+        <button class="btn btn-p" id="geoBtn" onclick="findNearest()">
+          <span id="geoIcon">📍</span> <span id="geoTxt">Gần tôi nhất</span>
+        </button>
+        <button class="btn btn-y" onclick="cuonToiBanDo()">Xem bản đồ</button>
+      </form>
+
+      <div class="qr-label">Chọn nhanh tỉnh/thành</div>
+      <div class="pill-scroll" id="quickRegions"></div>
+
+      <div class="hero-stats">
+        <span class="chip"><b id="statBranches">30</b> chi nhánh toàn quốc</span>
+        <span class="chip"><b>10k</b>/giờ khung giờ vàng</span>
+        <span class="chip"><b>10:00 → 06:00</b> hôm sau</span>
+        <span class="chip"><b id="statRating">4.8</b>★ trung bình Google</span>
       </div>
-      <button class="btn btn-p" id="geoBtn" onclick="findNearest()">
-        <span id="geoIcon">📍</span> <span id="geoTxt">Gần tôi nhất</span>
-      </button>
-      <button class="btn btn-y" onclick="document.getElementById('locator').scrollIntoView()">Xem bản đồ</button>
-    </form>
-
-    <div class="hero-stats">
-      <span class="chip"><b id="statBranches">30</b> chi nhánh toàn quốc</span>
-      <span class="chip"><b>10k</b>/giờ khung giờ vàng</span>
-      <span class="chip"><b>10:00 → 06:00</b> hôm sau</span>
-      <span class="chip"><b id="statRating">4.8</b>★ trung bình Google</span>
+    </div>
+    <div class="hero-right">
+      <div class="hb" id="heroBanner" hidden></div>
+      <img src="Logo_BoomBox.png" alt="Boom Music Box" class="hero-logo">
     </div>
   </div>
 </div>
@@ -554,30 +678,23 @@ footer{border-top:1px solid var(--line-soft);padding:44px 0 30px;background:rgba
 <!-- ══════════ LOCATOR ══════════ -->
 <section class="locator" id="locator">
   <div class="wrap">
-    <div class="sec-head">
-      <div class="eyebrow star">Tìm chi nhánh</div>
-      <h2>Chi nhánh nào gần bạn?</h2>
-      <p>Bấm vào một chi nhánh để xem chi tiết, gọi điện, chỉ đường hoặc giữ phòng.</p>
-    </div>
-
-    <div class="filters">
-      <select id="fRegion" onchange="render()" aria-label="Lọc theo tỉnh thành">
-        <option value="">Tất cả tỉnh/thành</option>
-      </select>
-      <select id="fSort" onchange="render()" aria-label="Sắp xếp">
-        <option value="default">Sắp xếp: Nổi bật</option>
-        <option value="dist">Gần tôi nhất</option>
-        <option value="rating">Đánh giá cao nhất</option>
-        <option value="name">Tên A → Z</option>
-      </select>
-      <button class="pill" id="fOpen" aria-pressed="false" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed')==='true'?'false':'true');render()">Đang mở cửa</button>
-    </div>
-
-    <div class="pill-scroll" id="quickRegions"></div>
 
     <div class="split">
       <div id="map" role="application" aria-label="Bản đồ chi nhánh Boom Music Box"></div>
-      <div>
+      <div class="panel">
+        <h2>Chi nhánh nào gần bạn?</h2>
+        <div class="filters">
+          <select id="fRegion" onchange="render()" aria-label="Lọc theo tỉnh thành">
+            <option value="">Tất cả tỉnh/thành</option>
+          </select>
+          <select id="fSort" onchange="render()" aria-label="Sắp xếp">
+            <option value="default">Sắp xếp: Nổi bật</option>
+            <option value="dist">Gần tôi nhất</option>
+            <option value="rating">Đánh giá cao nhất</option>
+            <option value="name">Tên A → Z</option>
+          </select>
+          <button class="pill" id="fOpen" aria-pressed="false" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed')==='true'?'false':'true');render()">Đang mở cửa</button>
+        </div>
         <div class="results-head">
           <b id="rCount">Đang tải…</b>
           <span id="rHint"></span>
@@ -588,7 +705,7 @@ footer{border-top:1px solid var(--line-soft);padding:44px 0 30px;background:rgba
   </div>
 </section>
 
-<!-- ══════════ WHY ══════════ -->
+<!-- ══════════ WHY + HOW (gộp 25/12/2026) ══════════ -->
 <section id="why">
   <div class="wrap">
     <div class="sec-head">
@@ -596,29 +713,24 @@ footer{border-top:1px solid var(--line-soft);padding:44px 0 30px;background:rgba
       <h2>Nhỏ mà có võ</h2>
       <p>Phòng nhỏ nghĩa là giá nhỏ, không cần rủ đủ người mới đi hát được.</p>
     </div>
-    <div class="grid3">
-      <div class="feat"><div class="ic">🎤</div><h3>Từ 10k một giờ</h3><p>Khung giờ vàng ban ngày rẻ như ly trà sữa. Đi một mình cũng đáng.</p></div>
-      <div class="feat"><div class="ic">🚪</div><h3>Phòng riêng 4–10m²</h3><p>Kín đáo, cách âm, không ai nghe bạn hát sai nhịp ngoài chính bạn.</p></div>
-      <div class="feat"><div class="ic">🎧</div><h3>Thu âm mang về</h3><p>Nhiều chi nhánh có sẵn phòng thu. Hát xong có file để đăng luôn.</p></div>
-      <div class="feat"><div class="ic">🌙</div><h3>Mở tới 6 giờ sáng</h3><p>Tan ca khuya, tan deadline, tan lòng — vẫn còn chỗ để hát.</p></div>
-      <div class="feat"><div class="ic">📍</div><h3>30 chi nhánh</h3><p>TP.HCM, Bình Dương, Đồng Nai, Cần Thơ, Đà Lạt, Nha Trang và còn nữa.</p></div>
-      <div class="feat" id="featWebForm"><div class="ic">⚡</div><h3>Giữ phòng 30 giây</h3><p>Điền tên và số điện thoại. Quản lý chi nhánh xác nhận, bạn nhận tin nhắn.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- ══════════ HOW ══════════ -->
-<section id="how" style="background:linear-gradient(180deg,transparent,rgba(30,14,51,.5),transparent)">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="eyebrow star">Cách đặt phòng</div>
-      <h2>Bốn bước, không cần cài app</h2>
-    </div>
-    <div class="steps">
-      <div class="step"><h3>Chọn chi nhánh</h3><p>Bấm "Gần tôi nhất" hoặc tìm theo quận. Bản đồ chỉ luôn đường đi.</p></div>
-      <div class="step"><h3>Chọn ngày và giờ</h3><p>Khung giờ hiển thị theo lịch mở cửa thật của chi nhánh đó.</p></div>
-      <div class="step" id="stepWebForm"><h3>Nhận mã giữ phòng</h3><p>Mã 6 ký tự gửi ngay trên màn hình và qua email nếu bạn để lại.</p></div>
-      <div class="step"><h3>Quản lý xác nhận</h3><p>Nhân viên chi nhánh duyệt trong ít phút rồi gọi hoặc nhắn lại cho bạn.</p></div>
+    <div class="combo">
+      <div class="grid3" id="whyGrid">
+        <div class="feat"><div class="ic">🎤</div><h3>Từ 10k một giờ</h3><p>Khung giờ vàng ban ngày rẻ như ly trà sữa. Đi một mình cũng đáng.</p></div>
+        <div class="feat"><div class="ic">🚪</div><h3>Phòng riêng 4–10m²</h3><p>Kín đáo, cách âm, không ai nghe bạn hát sai nhịp ngoài chính bạn.</p></div>
+        <div class="feat"><div class="ic">🎧</div><h3>Thu âm mang về</h3><p>Nhiều chi nhánh có sẵn phòng thu. Hát xong có file để đăng luôn.</p></div>
+        <div class="feat"><div class="ic">🌙</div><h3>Mở tới 6 giờ sáng</h3><p>Tan ca khuya, tan deadline, tan lòng — vẫn còn chỗ để hát.</p></div>
+        <div class="feat" id="featBranches"><div class="ic">📍</div><h3><span id="featBranchesSo">30</span> chi nhánh</h3><p>TP.HCM, Bình Dương, Đồng Nai, Cần Thơ, Đà Lạt, Nha Trang và còn nữa.</p></div>
+        <div class="feat" id="featWebForm"><div class="ic">⚡</div><h3>Giữ phòng 30 giây</h3><p>Điền tên và số điện thoại. Quản lý chi nhánh xác nhận, bạn nhận tin nhắn.</p></div>
+      </div>
+      <div id="how">
+        <h3 class="col-t">Bốn bước, không cần cài app</h3>
+        <div class="steps">
+          <div class="step"><h3>Chọn chi nhánh</h3><p>Bấm "Gần tôi nhất" hoặc tìm theo quận. Bản đồ chỉ luôn đường đi.</p></div>
+          <div class="step"><h3>Chọn ngày và giờ</h3><p>Khung giờ hiển thị theo lịch mở cửa thật của chi nhánh đó.</p></div>
+          <div class="step" id="stepWebForm"><h3>Nhận mã giữ phòng</h3><p>Mã 6 ký tự gửi ngay trên màn hình và qua email nếu bạn để lại.</p></div>
+          <div class="step"><h3>Quản lý xác nhận</h3><p>Nhân viên chi nhánh duyệt trong ít phút rồi gọi hoặc nhắn lại cho bạn.</p></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -630,13 +742,13 @@ footer{border-top:1px solid var(--line-soft);padding:44px 0 30px;background:rgba
       <div class="eyebrow star">Hỏi đáp</div>
       <h2>Những câu hay được hỏi</h2>
     </div>
-    <div class="grid3">
-      <div class="feat"><h3>Giữ phòng có mất phí không?</h3><p>Không. Giữ phòng miễn phí, bạn chỉ trả tiền giờ hát khi tới nơi.</p></div>
-      <div class="feat"><h3>Đặt xong bao lâu được xác nhận?</h3><p>Trong giờ mở cửa thường vài phút. Nếu đặt lúc nửa đêm, sáng hôm sau sẽ có phản hồi.</p></div>
-      <div class="feat"><h3>Đi một mình được không?</h3><p>Được. Phòng nhỏ nhất vừa 1–2 người và đó là loại được đặt nhiều nhất.</p></div>
-      <div class="feat"><h3>Tôi muốn huỷ thì sao?</h3><p>Gọi thẳng hotline chi nhánh trong thẻ thông tin. Không phạt, không phiền.</p></div>
-      <div class="feat"><h3>Có chỗ để xe không?</h3><p>Tất cả chi nhánh đều có chỗ để xe máy. Ô tô tuỳ chi nhánh, gọi hỏi trước cho chắc.</p></div>
-      <div class="feat"><h3>Muốn mở chi nhánh nhượng quyền?</h3><p>Nhắn fanpage Boom Music Box hoặc gọi chi nhánh gần bạn để được kết nối. Hệ thống đang mở rộng liên tục.</p></div>
+    <div class="faq-list">
+      <details open><summary>Giữ phòng có mất phí không?</summary><p>Không. Giữ phòng miễn phí, bạn chỉ trả tiền giờ hát khi tới nơi.</p></details>
+      <details><summary>Đặt xong bao lâu được xác nhận?</summary><p>Trong giờ mở cửa thường vài phút. Nếu đặt lúc nửa đêm, sáng hôm sau sẽ có phản hồi.</p></details>
+      <details><summary>Đi một mình được không?</summary><p>Được. Phòng nhỏ nhất vừa 1–2 người và đó là loại được đặt nhiều nhất.</p></details>
+      <details><summary>Tôi muốn huỷ thì sao?</summary><p>Gọi thẳng hotline chi nhánh trong thẻ thông tin. Không phạt, không phiền.</p></details>
+      <details><summary>Có chỗ để xe không?</summary><p>Tất cả chi nhánh đều có chỗ để xe máy. Ô tô tuỳ chi nhánh, gọi hỏi trước cho chắc.</p></details>
+      <details><summary>Muốn mở chi nhánh nhượng quyền?</summary><p>Nhắn fanpage Boom Music Box hoặc gọi chi nhánh gần bạn để được kết nối. Hệ thống đang mở rộng liên tục.</p></details>
     </div>
   </div>
 </section>
@@ -884,6 +996,8 @@ function capNhatGiaoDienGiuPhong() {
   $('staffBookLink').textContent = BOOKING_ENABLED ? 'Giữ phòng hộ khách' : 'Gọi chi nhánh hộ khách';
   $('featWebForm').style.display = BOOKING_ENABLED ? '' : 'none';
   $('stepWebForm').style.display = BOOKING_ENABLED ? '' : 'none';
+  // Ẩn thẻ "Giữ phòng 30 giây" thì còn 5 thẻ → thẻ chi nhánh trải hết hàng, không lẻ một ô (25/12/2026)
+  $('whyGrid').classList.toggle('le', !BOOKING_ENABLED);
 }
 
 /* ══════════ GỌI / ZALO — KHÔNG CÓ TỔNG ĐÀI CHUNG (viết lại 24/09/2026) ══════════
@@ -1104,11 +1218,13 @@ async function boot() {
 
   const rated = BRANCHES.filter(b => b.rating);
   $('statBranches').textContent = BRANCHES.length;
+  $('featBranchesSo').textContent = BRANCHES.length;   // trước ghi cứng "30 chi nhánh", lệch số thật (25/12/2026)
   $('statRating').textContent = (rated.reduce((s,b) => s+b.rating, 0) / rated.length).toFixed(1);
 
   buildRegionFilters();
   buildBranchSelect();
   initMap();
+  datGiua(DEFAULT_MAP_VIEW.center, DEFAULT_MAP_VIEW.zoom);   // chừa phần bảng danh sách nổi che (máy tính)
   render();
   openFromLink();
   doVoTruocViTri();
@@ -1135,6 +1251,8 @@ function quickRegion(el) {
   el.setAttribute('aria-pressed','true');
   $('fRegion').value = el.dataset.r;
   render();
+  // Nút chọn tỉnh nằm ở đầu trang (bố cục B, 25/12/2026): bản đồ còn khuất dưới thì cuộn xuống cho khách thấy kết quả
+  if ($('map').getBoundingClientRect().top > innerHeight * 0.6) cuonToiBanDo();
 }
 
 /* ─── BẢN ĐỒ (Leaflet + nền CARTO Voyager, cần API key — xem ghi chú trong initMap về lý do không dùng OSM trực tiếp) ─── */
@@ -1175,7 +1293,7 @@ function openFromLink() {
   if (!id) return;
   const b = BRANCHES.find(x => x.id === id);
   if (!b) { toast('Không tìm thấy chi nhánh trong đường dẫn này.', 'bad'); return; }
-  map.setView([b.lat, b.lng], 14);
+  datGiua([b.lat, b.lng], 14);
   setActive(b.id, false);   // nút nổi Gọi/Zalo trỏ luôn về đúng chi nhánh trong link
   // Công tắc giữ phòng TẮT: KHÔNG tự bấm số ngay khi vừa mở trang (khách chưa bấm gì) — mở thẻ chi tiết
   // chi nhánh, nơi có sẵn nút Gọi (đầu) + Zalo (cuối) để khách tự chọn (24/09/2026).
@@ -1208,8 +1326,8 @@ function findNearest() {
     setTimeout(() => {
       map.invalidateSize();
       // Khung hiện cả khách + chi nhánh gần nhất; nếu quá xa (khác tỉnh) thì chỉ zoom vào chi nhánh.
-      if (near._d < 30) map.fitBounds(L.latLngBounds([userPos, [near.lat, near.lng]]), { padding:[50,50], maxZoom:15 });
-      else map.setView([near.lat, near.lng], 14);
+      if (near._d < 30) vuaKhung(L.latLngBounds([userPos, [near.lat, near.lng]]), 50, 15);
+      else datGiua([near.lat, near.lng], 14);
       markers[near.id]?.openPopup();
     }, 450);
   }, err => {
@@ -1223,6 +1341,19 @@ function cuonToiBanDo() {
   const y = $('map').getBoundingClientRect().top + window.scrollY - hdr - 12;
   window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
 }
+/** Bố cục B (25/12/2026): trên máy tính bảng danh sách nổi đè lên nửa trái bản đồ → khi canh giữa hay
+ *  vừa khung phải chừa phần bị che, không thì chi nhánh nằm dưới bảng. Điện thoại bảng nằm dưới bản đồ → 0. */
+function lechBang() {
+  const p = document.querySelector('.panel');
+  return p && getComputedStyle(p).position === 'absolute' ? p.offsetWidth + 16 : 0;
+}
+function datGiua(ll, z) {
+  map.setView(ll, z, { animate:false });
+  const l = lechBang(); if (l) map.panBy([-l / 2, 0], { animate:false });
+}
+function vuaKhung(bounds, pad, maxZoom) {
+  map.fitBounds(bounds, { paddingTopLeft:[pad + lechBang(), pad], paddingBottomRight:[pad, pad], maxZoom });
+}
 function withDist(list) {
   if (!userPos) return list;
   return list.map(b => ({ ...b, _d: haversine(userPos[0], userPos[1], b.lat, b.lng) }))
@@ -1233,8 +1364,8 @@ function withDist(list) {
  *  với 1 điểm sẽ zoom quá sâu/không đẹp). */
 function zoomToBranches(list) {
   if (!map || !list.length) return;
-  if (list.length === 1) { map.setView([list[0].lat, list[0].lng], 14); return; }
-  map.fitBounds(L.latLngBounds(list.map(b => [b.lat, b.lng])), { padding:[36,36], maxZoom:14 });
+  if (list.length === 1) { datGiua([list[0].lat, list[0].lng], 14); return; }
+  vuaKhung(L.latLngBounds(list.map(b => [b.lat, b.lng])), 36, 14);
 }
 
 /* ─── DANH SÁCH ─── */
@@ -1256,7 +1387,7 @@ function render() {
   if (region !== lastRegionForZoom) {
     lastRegionForZoom = region;
     if (region) zoomToBranches(BRANCHES.filter(b => b.region === region));
-    else if (map) map.setView(DEFAULT_MAP_VIEW.center, DEFAULT_MAP_VIEW.zoom);
+    else if (map) datGiua(DEFAULT_MAP_VIEW.center, DEFAULT_MAP_VIEW.zoom);
   }
 
   if (userPos) list = withDist(list);
@@ -1344,7 +1475,9 @@ function setActive(id, scroll) {
   document.querySelectorAll('.boom-pin').forEach(p => p.classList.remove('on'));
   const m = markers[id];
   if (m) { m._icon?.classList.add('on'); }
-  if (scroll) $('card-' + id)?.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  const the = scroll && $('card-' + id), ds = $('cards');
+  if (the && ds.scrollWidth > ds.clientWidth + 4) ds.scrollTo({ left: the.offsetLeft - ds.offsetLeft, behavior:'smooth' });
+  else if (the) the.scrollIntoView({ behavior:'smooth', block:'nearest' });
   capNhatFab();
 }
 
@@ -1352,7 +1485,7 @@ function setActive(id, scroll) {
 function showDetail(id) {
   const b = BRANCHES.find(x => x.id === id); if (!b) return;
   setActive(id, false);
-  map.setView([b.lat, b.lng], 15); markers[id]?.openPopup();
+  datGiua([b.lat, b.lng], 15); markers[id]?.openPopup();
 
   $('dHero').innerHTML = (b.photo
       ? `<img src="${esc(driveImgUrl(b.photo))}" alt="${esc(b.short)}">`
