@@ -1441,6 +1441,47 @@ kb('Thanh toán · đọc bill nhỏ giữa trang A4 (' + ten + '): tự lấy b
   } finally { await trinh.close(); }
 });
 
+for (const [ten, man, so] of [['máy tính', { width: 1360, height: 900 }, 84], ['điện thoại 360px', { width: 360, height: 780 }, 94]])
+kb('Thanh toán · kẹp nhầm phiếu nhập (' + ten + '): kế toán kho bấm ✕ gỡ rồi kẹp lại; qua bước rồi thì kế toán trưởng trả lại đúng kế toán kho', async () => {
+  const m = await ttDuLieu(), ql = await m.dangNhap('ql01');
+  const t = await m.goi('tt_tao', { loai: 'hoan_tien', chiNhanhId: 'CN01' }, ql), ma = t.ma;
+  dung((await m.goi('tt_sua', { ma, loai: 'hoan_tien', noiDung: 'Mua lẻ', nhanTen: 'QL', nhanNganHang: 'ACB', nhanStk: '00012345678', dong: [{ noiDung: 'Mua bia', luong: 'kho', soTien: 60000, loaiChungTu: 'khong' }] }, ql)).ok);
+  const d1 = m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', ma)[0].id;
+  dung((await m.goi('tt_ct_them', { ma, loai: 'chung_tu', ten: 'hd.jpg', data: 'data:image/jpeg;base64,' + Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]).toString('base64') }, ql)).ok);
+  dung((await m.goi('tt_gui', { ma }, ql)).ok);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, man), ct = '.mtt-lop[data-ten="ct"] ';
+  const chup = async n => { await trang.waitForTimeout(400); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-tra-lai.png') }); };
+  const mo = async u => { await dangNhapUI(trang, u); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]'); await trang.click('[data-mo="' + ma + '"]'); await trang.waitForSelector(ct + '.mtt-dong'); };
+  const ra = async () => { await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')); await trang.reload(); };
+  const kepPn = async ten2 => {
+    const f = join(tmpdir(), ten2); writeFileSync(f, '%PDF-1.4\n% ' + ten2 + '\n');
+    await trang.click(ct + '[data-act="kepPN"]'); await trang.waitForSelector('[data-act="kepThemTep"]');
+    const [fc] = await Promise.all([trang.waitForEvent('filechooser'), trang.click('[data-act="kepThemTep"]')]); await fc.setFiles(f);
+    await trang.waitForFunction(() => /Kẹp 1 trang/.test((document.querySelector('[data-act="kepXong"]') || {}).textContent || ''), null, { timeout: 15000 });
+    await trang.click('[data-act="kepXong"]'); await trang.waitForSelector(ct + '[data-act="goCT"]');
+  };
+  try {
+    await mo('ktkho'); await kepPn('nham.pdf');
+    await trang.click(ct + '[data-act="goCT"]'); await trang.click('#mttDongY'); await trang.waitForSelector(ct + '[data-act="goCT"]', { state: 'detached' });
+    bang(m.sql("SELECT COUNT(*) n FROM tt_chung_tu WHERE ma_yc=? AND loai='phieu_nhap' AND an_luc IS NULL", ma)[0].n, 0, 'phiếu nhầm đã bỏ');
+    await kepPn('dung.pdf');
+    await trang.fill(ct + '[data-spn]', 'NH1'); await trang.click(ct + '[data-act="kiemDat"]');
+    await trang.waitForSelector(ct + '[data-act="kiemDat"]', { state: 'detached' });
+    bang(await trang.$$eval(ct + '[data-act="goCT"]', x => x.length), 0, 'sang người sau thì hết nút ✕');
+    dung((await m.goi('tt_duyet', { ma }, await m.dangNhap('vh1'))).ok);
+    await ra(); await mo('ktt');
+    await trang.click(ct + '[data-act="traVe"]'); await trang.waitForSelector('.mtt-ve');
+    bang(await trang.$$eval('.mtt-ve input', x => x.map(i => i.value).join()), ',KIEM_KHO');
+    await trang.click('.mtt-ve label:has([value="KIEM_KHO"])'); await trang.fill('#mttHoi', 'Kẹp nhầm phiếu'); bang(await tranNgang(trang), 0); await chup(0);
+    await trang.click('#mttHoiOk'); await trang.waitForFunction(() => /trả lại để sửa/.test(document.querySelector('.mtt-lop[data-ten="ct"]').textContent));
+    await ra(); await mo('ktkho');
+    await trang.waitForSelector(ct + '[data-act="goCT"]'); dung(/trả lại để sửa:.*Kẹp nhầm phiếu/.test(await trang.textContent(ct))); await chup(1);
+    await trang.click(ct + '[data-act="kiemDat"]'); await trang.waitForSelector(ct + '[data-act="kiemDat"]', { state: 'detached' });
+    bang(m.sql('SELECT lo_trinh l, buoc b FROM tt_yeu_cau WHERE ma=?', ma).map(p => JSON.parse(p.l)[p.b])[0], 'KTT', 'về thẳng kế toán trưởng');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 /** PDF 4 trang như quản lý scan cả xấp phiếu (BMB_PDF_THAT=<file> để thử với bản scan thật). */
 async function taoPdfThu(trinh) {
   if (process.env.BMB_PDF_THAT) return process.env.BMB_PDF_THAT;

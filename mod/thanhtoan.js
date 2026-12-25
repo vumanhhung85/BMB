@@ -66,6 +66,7 @@
     FILE_MIS_SAI: 'Không đọc được file: cần file Excel xuất từ MIS có trang Nhà cung cấp / Mã phí / Bộ phận.', BAD_VALUE: 'Giá trị không hợp lệ.', BAD_KEY: 'Không có gì để lưu.', SERVER_ERROR: 'Máy chủ đang bận, thử lại sau.'
   };
   Object.assign(LOI, {
+    DA_QUA_BUOC: 'Phiếu đã sang người sau nên không gỡ được nữa. Nhờ người đang giữ phiếu bấm Trả về, chọn đúng bước của bạn, rồi sửa.',
     PN_DA_DUNG: 'Phiếu nhập {soPhieu} đã kẹp ở {ma} dòng {dong}. Một phiếu chỉ kẹp được một lần.',
     PN_KHONG_DOC_DUOC: 'Không đọc được số phiếu. Xuất PDF thẳng từ MIS, không in ra scan lại.',
     DA_CO_PHIEU_MIS: 'Các dòng kho đều đã kẹp phiếu nhập từ MIS, không cần xuất Excel nữa.'
@@ -264,6 +265,8 @@
 .mtt-kep.thieu{border-color:#D97706;background:rgba(217,119,6,.08)}
 .mtt-kep-t{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:800;font-size:13px}
 .mtt-kep-nut{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.mtt-ve{display:grid;gap:8px;margin-bottom:12px}.mtt-ve label{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;background:var(--surface);transition:transform .15s,border-color .15s}
+.mtt-ve label:hover{transform:translateY(-1px)}.mtt-ve label:has(input:checked){border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 18%,transparent)}.mtt-ve small{display:block;color:var(--txt-mute);font-size:12px}.mtt-ve input{width:20px;height:20px;flex:none}
 .mtt-kep-o{position:relative;display:inline-block;animation:mttLen .25s both}
 .mtt-seg.can{border-color:#D97706;animation:mttCan 1.5s ease-in-out infinite}
 @keyframes mttCan{50%{box-shadow:0 0 0 5px rgba(217,119,6,.22)}}
@@ -534,7 +537,7 @@
     const chuaKep = (d.chungTu || []).filter(f => f.gocId && !f.an && !(f.kep || []).length).map(mucCT);
     const nutTach = f => { const n = trangCua(f.id); return f.mime === 'application/pdf' && !f.an && ['chung_tu', 'khac'].includes(f.loai) && (d.kepDuoc || d.kepPnDuoc) && (!n || n < (f.soTrang || 0))
       ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tachCT" data-id="${f.id}">✂️ ${n ? 'Tách tiếp' : 'Tách trang'}</button>` : ''; };
-    const file = (d.chungTu || []).filter(f => !f.gocId).map(f => `<span style="display:inline-flex;gap:2px"><button type="button" class="f ${f.an ? 'an' : ''}" data-act="xemFile" data-id="${f.id}" title="${esc(f.ten)}">${f.mime === 'application/pdf' ? '📄' : '🖼'} <span>${esc(DM.loaiFile[f.loai] || '')} · ${esc(f.ten)}</span>${trangCua(f.id) ? '<b>' + trangCua(f.id) + ' trang</b>' : ''}</button>${nutTach(f)}${!f.an && f.taiBoi === DM.toi && (d.coTheSua || d.toiLam) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="anFile" data-id="${f.id}" aria-label="Ẩn file" title="Ẩn file">✕</button>` : ''}</span>`).join('') || '<span class="mtt-nho">Chưa có file.</span>';
+    const file = (d.chungTu || []).filter(f => !f.gocId).map(f => `<span style="display:inline-flex;gap:2px"><button type="button" class="f ${f.an ? 'an' : ''}" data-act="xemFile" data-id="${f.id}" title="${esc(f.ten)}">${f.mime === 'application/pdf' ? '📄' : '🖼'} <span>${esc(DM.loaiFile[f.loai] || '')} · ${esc(f.ten)}</span>${trangCua(f.id) ? '<b>' + trangCua(f.id) + ' trang</b>' : ''}</button>${nutTach(f)}${f.goDuoc ? `<button type="button" class="btn btn-ghost btn-sm" data-act="anFile" data-id="${f.id}" aria-label="Ẩn file" title="Ẩn file">✕</button>` : ''}</span>`).join('') || '<span class="mtt-nho">Chưa có file.</span>';
     const trung = d.trung && (d.trung.hoaDon.length || d.trung.file.length)
       ? `<div class="mtt-canh">⚠️ <b>Có thể trùng:</b> ${d.trung.hoaDon.map(t => 'số HĐ ' + esc(t.soHoaDon) + ' đã có ở <a href="#" data-mo2="' + esc(t.ma) + '">' + esc(t.ma) + '</a>').join('; ')}${d.trung.hoaDon.length && d.trung.file.length ? '; ' : ''}${d.trung.file.length ? 'file chứng từ giống phiếu ' + d.trung.file.map(x => '<a href="#" data-mo2="' + esc(x) + '">' + esc(x) + '</a>').join(', ') : ''}. Kiểm tra trước khi duyệt.</div>` : '';
     const ls = (d.lichSu || []).map(l => `<div><b>${esc(HANH_DONG[l.hanhDong] || l.hanhDong)}</b>${l.buoc ? ' · ' + esc(tenBuoc(l.buoc)) : ''} — ${esc(l.tenNguoi)} <small>${gio(l.luc)}</small>${l.ghiChu ? '<br><small>' + esc(l.ghiChu) + '</small>' : ''}</div>`).join('');
@@ -564,6 +567,7 @@
       <div class="mtt-than">
         ${d.gap ? `<div class="mtt-gap-bao">⚡ <div><b>CHI GẤP ngoài lịch Thứ 5</b> · Kế toán trưởng rồi Tổng Giám đốc duyệt, chi ngay sau khi duyệt.${d.lyDoGap ? '<br>Lý do: ' + esc(d.lyDoGap) : ''}</div></div>` : ''}
         ${d.trangThai === 'can_bo_sung' ? `<div class="mtt-canh">↩️ <b>Bị trả về ở bước ${esc(tenBuoc(d.traVeBuoc))}:</b> ${esc(d.lyDoTraVe)}</div>` : ''}
+        ${d.trangThai === 'cho_duyet' && d.veTuBuoc ? `<div class="mtt-canh">↩️ <b>${esc(tenBuoc(d.veTuBuoc))} trả lại để sửa:</b> ${esc(d.lyDoTraVe)}</div>` : ''}
         ${d.trangThai === 'da_huy' ? `<div class="mtt-canh" style="color:var(--bad);border-color:var(--bad);background:var(--bad-bg)">⛔ Đã huỷ: ${esc(d.lyDoHuy)}</div>` : ''}
         ${d.loiBuoc === 'KHONG_TU_DUYET' || d.loiBuoc === 'DA_LAM_BUOC_KHAC' ? `<div class="mtt-canh">🔒 ${esc(LOI[d.loiBuoc])}</div>` : ''}
         ${lenh}
@@ -1061,8 +1065,8 @@
     const ds = d.chungTu || [], cua = lk => ds.filter(f => !f.an && (f.kep || []).some(k => k.dongId === x.id && k.loai === lk)).map(mucCT);
     const pn = cua('phieu_nhap'), ct = cua('').filter(m => !pn.some(p => p.id === m.id)), co = pn.length + ct.length;
     if (!co && !d.kepDuoc && !(d.kepPnDuoc && x.luong === 'kho') && x.loaiChungTu === 'khong') return '';
-    // Chỉ chỗ do chính mình kẹp, và phiếu còn ở bước của mình, mới có nút ✕
-    const oDong = (m, lk, anh) => (lk ? d.kepPnDuoc : d.kepDuoc) && (m.kep || []).some(k => k.dongId === x.id && k.loai === lk && k.toi)
+    // Nút ✕: chỗ chính mình kẹp, khi phiếu chưa sang người sau (máy chủ tính goDuoc)
+    const oDong = (m, lk, anh) => (m.kep || []).some(k => k.dongId === x.id && k.loai === lk && k.goDuoc)
       ? `<span class="mtt-kep-o">${anh}<button type="button" class="mtt-tr-x" data-act="goCT" data-id="${x.id}" data-ct="${m.id}" data-lk="${lk}" aria-label="Gỡ khỏi dòng" title="Gỡ khỏi dòng">✕</button></span>` : anh;
     return `<div class="mtt-kep ${co || x.loaiChungTu === 'khong' ? '' : 'thieu'}"><div class="mtt-kep-t">📎 Chứng từ của dòng ${co ? `<span class="mtt-pill" style="--mau:#15803D">${co}</span>` : '<span class="mtt-nho">chưa kẹp riêng, xem ở phần Chứng từ bên dưới</span>'}</div>
       ${co ? `<div class="mtt-cho-anh">${ct.map(m => oDong(m, '', anhTrang(m, '', 'd' + x.id))).join('')}${pn.map(m => oDong(m, 'phieu_nhap', anhTrang(m, 'Nhập kho', 'd' + x.id, true))).join('')}</div>` : ''}
@@ -1071,7 +1075,7 @@
   /** Gỡ chứng từ mình vừa kẹp. File do chính mình tải lên và không còn dùng ở đâu thì bỏ khỏi đề nghị luôn. */
   async function goKep(dongId, ctId, lk) {
     const d = CT, x = d.dong.find(y => y.id === dongId), f = d.chungTu.find(y => y.id === ctId); if (!x || !f) return;
-    const xoa = f.taiBoi === DM.toi && !f.gocId && !f.pnId && (f.kep || []).length === 1 && !d.chungTu.some(p => p.gocId === f.id && (p.kep || []).length);
+    const xoa = f.goDuoc && !f.gocId && !f.pnId && (f.kep || []).length === 1 && !d.chungTu.some(p => p.gocId === f.id && (p.kep || []).length);
     const ten = f.trang ? 'trang ' + f.trang : f.ten;
     if (!await xacNhan('Gỡ chứng từ', 'Gỡ "' + ten + '" khỏi dòng ' + x.stt + '?' + (f.pnId ? ' Phiếu nhập sẽ về lại kho phiếu chờ.' : xoa ? ' File này do bạn tải lên nên sẽ bỏ khỏi đề nghị.' : ''), 'Gỡ')) return;
     await goi('tt_ct_kep', { ma: d.ma, dongId, loai: lk, bo: [ctId] });
@@ -1106,14 +1110,14 @@
   }
 
   /* ───────── thao tác trên phiếu ───────── */
-  function hoi(tieuDe, goiY, batBuoc) {   // ô nhập lý do trong app (không dùng prompt() — WebView APK không có)
+  function hoi(tieuDe, goiY, batBuoc, them = '', traChon = false) {   // ô nhập lý do trong app (không dùng prompt() — WebView APK không có)
     return new Promise(ok => {
       const d = moLop(`<div class="mtt-dau"><h4>${esc(tieuDe)}</h4><button type="button" data-act="dong">✕</button></div>
-        <div class="mtt-than" style="padding-bottom:16px"><label class="mtt-truong">${esc(goiY)}<textarea id="mttHoi" rows="3" maxlength="400"></textarea></label>
+        <div class="mtt-than" style="padding-bottom:16px">${them}<label class="mtt-truong">${esc(goiY)}<textarea id="mttHoi" rows="3" maxlength="400"></textarea></label>
         <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn btn-y" id="mttHoiOk">Xác nhận</button><button type="button" class="btn btn-ghost" data-act="dong">Thôi</button></div></div>`, 'hoi');
       let xong = false;
       const t = d.querySelector('#mttHoi'); setTimeout(() => t.focus(), 50);
-      d.querySelector('#mttHoiOk').onclick = () => { const v = t.value.trim(); if (batBuoc && !v) return C.toast('Nhập lý do.', 'bad'); xong = true; dongLop(); ok(v); };
+      d.querySelector('#mttHoiOk').onclick = () => { const v = t.value.trim(); if (batBuoc && !v) return C.toast('Nhập lý do.', 'bad'); xong = true; const c = d.querySelector('[name="mttVe"]:checked'); dongLop(); ok(traChon ? { chu: v, chon: c ? c.value : '' } : v); };
       new MutationObserver((_, o) => { if (!d.isConnected) { o.disconnect(); if (!xong) ok(null); } }).observe(document.body, { childList: true });
     });
   }
@@ -1987,7 +1991,15 @@
     if (act === 'sua') return moSua(CT);
     if (act === 'gui') return lamRoi(async () => { const g = await goi('tt_gui', { ma: CT.ma }); if (g.trung && (g.trung.hoaDon.length || g.trung.file.length)) C.toast('⚠️ Có dấu hiệu trùng — kế toán sẽ kiểm tra.', 'bad'); await sauThaoTac('Đã gửi → ' + tenBuoc(g.buoc)); }, a);
     if (act === 'duyet') return lamRoi(async () => { await goi('tt_duyet', { ma: CT.ma, buoc: CT.buocHienTai }); await sauThaoTac('Đã duyệt ' + CT.ma); }, a);
-    if (act === 'traVe') { const ly = await hoi('Trả về ' + CT.ma, 'Lý do trả về (người lập sẽ thấy)', true); if (ly) lamRoi(async () => { await goi('tt_tra_ve', { ma: CT.ma, lyDo: ly }); await sauThaoTac('Đã trả về người lập.'); }); return; }
+    if (act === 'traVe') {
+      const d = CT, den = d.traVeDen || [];
+      const ve = await hoi('Trả về ' + d.ma, 'Lý do trả về (người nhận lại sẽ thấy)', true, den.length ? `<div class="mtt-nho" style="margin-bottom:6px">Trả cho ai sửa?</div><div class="mtt-ve">
+        <label><input type="radio" name="mttVe" value="" checked><span>✍️ <b>Người lập</b><small>Sửa nội dung, số tiền, chứng từ của chi nhánh</small></span></label>
+        ${den.map(c => `<label><input type="radio" name="mttVe" value="${c}"><span>🧾 <b>${esc(tenBuoc(c))}</b><small>${c === 'KIEM_KHO' ? 'Sửa phiếu nhập kho, kẹp lại phiếu' : c === 'KIEM' ? 'Kiểm lại dòng dịch vụ, chứng từ' : 'Xem và duyệt lại'}</small></span></label>`).join('')}</div>
+        ${d.lenhLuc ? '<div class="mtt-canh">⚠️ Phiếu đã lập lệnh chuyển tiền. Kiểm tra chắc tiền chưa chuyển rồi hãy trả về.</div>' : ''}` : '', true);
+      if (!ve) return;
+      return lamRoi(async () => { await goi('tt_tra_ve', { ma: d.ma, lyDo: ve.chu, veBuoc: ve.chon || undefined }); await sauThaoTac(ve.chon ? 'Đã trả lại: ' + tenBuoc(ve.chon) + '.' : 'Đã trả về người lập.'); });
+    }
     if (act === 'huy') {
       const nhap = CT.trangThai === 'nhap' && !CT.guiLuc;
       const ly = await hoi(nhap ? 'Xoá bản nháp ' + CT.ma + '?' : 'Huỷ phiếu ' + CT.ma, nhap ? 'Ghi chú (không bắt buộc)' : 'Lý do huỷ', !nhap);
