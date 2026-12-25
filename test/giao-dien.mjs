@@ -1729,8 +1729,19 @@ kb('Thanh toán · điện thoại 360px: màn lập phiếu, danh mục, cài �
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
     await dangNhapUI(trang, 'admin');
     await trang.evaluate(() => { diToi('cd:taikhoan'); openThemTaiKhoan(); });
-    await trang.click('#tkVaiTroPick button:has-text("Tài khoản cá nhân")');
+    // mở form là chọn sẵn tài khoản cá nhân, không mời tạo vai Giám sát
+    bang(await trang.textContent('#tkVaiTroPick .btn-y'), 'Tài khoản cá nhân (văn phòng, quản lý)', 'vai chọn sẵn');
     dung(!(await trang.isVisible('#tkChiNhanhWrap')), 'nghiệp vụ: ẩn ô chi nhánh');
+    const nutVai = () => trang.$$eval('#tkVaiTroPick button', ds => ds.map(x => x.textContent).join('|'));
+    dung(!(await nutVai()).includes('Giám sát'), 'form thêm không có Giám sát');
+    await trang.click('#tkVaiTroPick button:has-text("Tài khoản chi nhánh")');
+    dung(await trang.isVisible('#tkChiNhanhWrap'), 'tài khoản chi nhánh: hiện ô chi nhánh');
+    // tài khoản đang là Giám sát thì form sửa vẫn giữ nút, kể cả sau khi bấm thử vai khác
+    m.sql(`INSERT INTO tai_khoan (username, mat_khau_hash, ho_ten, vai_tro, sieu_admin, tao_luc) VALUES ('gscu','x','TK gscu','giamsat',0,0)`);
+    await trang.evaluate(async () => { await loadTaiKhoanList(); openSuaTaiKhoan('gscu'); });
+    bang(await trang.textContent('#tkVaiTroPick .btn-y'), 'Giám sát chất lượng', 'giữ đúng vai cũ');
+    await trang.click('#tkVaiTroPick button:has-text("Tài khoản cá nhân")');
+    dung((await nutVai()).includes('Giám sát'), 'vẫn quay lại được vai cũ');
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.25-12">
+<meta name="bmb-phien-ban" content="2026.12.25-13">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -876,7 +876,7 @@ select.ln-goc{display:none!important}
 
     <div data-nhom="taikhoan" class="form-card">
       <h3 style="font-size:18px;margin-bottom:6px">Quản lý tài khoản</h3>
-      <p style="color:var(--txt-mute);font-size:13.5px;margin-bottom:14px">Thêm tài khoản mới cho quản lý chi nhánh hoặc kỹ thuật, sửa thông tin, đổi mật khẩu, vô hiệu hoá tạm thời hoặc xoá hẳn — có hiệu lực ngay, đăng xuất khỏi mọi thiết bị của người đó lập tức khi vô hiệu hoá/đổi mật khẩu/xoá.</p>
+      <p style="color:var(--txt-mute);font-size:13.5px;margin-bottom:14px">Mỗi người một tài khoản cá nhân, mỗi chi nhánh một tài khoản dùng ở quầy. Thêm tài khoản, sửa thông tin, đổi mật khẩu, vô hiệu hoá tạm thời hoặc xoá hẳn — có hiệu lực ngay, đăng xuất khỏi mọi thiết bị của người đó lập tức khi vô hiệu hoá/đổi mật khẩu/xoá.</p>
       <button class="btn btn-y btn-sm" style="margin-bottom:14px" onclick="openThemTaiKhoan()">+ Thêm tài khoản</button>
       <button class="btn btn-ghost btn-sm" style="margin-bottom:14px;margin-left:8px;color:var(--bad)" onclick="chanBamKep(this,resetAllPassUI)">🔑 Đặt lại mật khẩu hàng loạt</button>
       <div class="toolbar" style="margin-bottom:12px">
@@ -884,7 +884,7 @@ select.ln-goc{display:none!important}
         <select id="fTaiKhoanVaiTro" onchange="soHienTaiKhoan=SO_MOI_TRANG;drawTaiKhoanList()">
           <option value="">Mọi vai trò</option>
           <option value="admin">Quản trị</option>
-          <option value="manager">Quản lý chi nhánh</option>
+          <option value="manager">Tài khoản chi nhánh</option>
           <option value="kythuat">Kỹ thuật viên</option>
           <option value="kythuat_mang">Kỹ thuật mạng</option>
           <option value="giamsat">Giám sát chất lượng</option>
@@ -1277,7 +1277,7 @@ select.ln-goc{display:none!important}
         <span class="ff-toggle"><span class="ff-txt-closed">Xem thêm</span><span class="ff-txt-open">Thu gọn</span><span class="ff-chevron">▾</span></span>
       </button>
       <div class="ff-body">
-      <p style="color:var(--txt-mute);font-size:13.5px;margin-bottom:14px">Chỉ áp dụng cho tài khoản <b>Quản lý chi nhánh</b> đang dùng app BMBPlayer 2.1 trở lên trên điện thoại Android. Nhân viên quầy và kỹ thuật viên không bị ảnh hưởng. Tắt là app trở lại như cũ ngay, không cần cài lại.</p>
+      <p style="color:var(--txt-mute);font-size:13.5px;margin-bottom:14px">Chỉ áp dụng cho <b>Tài khoản chi nhánh</b> đang dùng app BMBPlayer 2.1 trở lên trên điện thoại Android. Nhân viên quầy và kỹ thuật viên không bị ảnh hưởng. Tắt là app trở lại như cũ ngay, không cần cài lại.</p>
       <div class="switch-row">
         <div>
           <b>Nút Bảo trì / Đặt phòng trong app</b>
@@ -2664,7 +2664,7 @@ async function doLogin(){
   }
 }
 
-const ROLE_LABEL = {admin:'Quản trị', manager:'Quản lý chi nhánh', kythuat:'Kỹ thuật viên', kythuat_mang:'Kỹ thuật mạng', giamsat:'Giám sát chất lượng', nghiepvu:'Tài khoản cá nhân'};
+const ROLE_LABEL = {admin:'Quản trị', manager:'Tài khoản chi nhánh', kythuat:'Kỹ thuật viên', kythuat_mang:'Kỹ thuật mạng', giamsat:'Giám sát chất lượng', nghiepvu:'Tài khoản cá nhân'};
 const isKyThuat = () => SESSION && (SESSION.role==='kythuat' || SESSION.role==='kythuat_mang');
 
 /** Tự đặt lịch gọi lại `suco_list` — khoảng cách THAY ĐỔI theo trạng thái lúc gọi, không phải hằng số
@@ -4669,15 +4669,19 @@ async function xoaTaiKhoanUI(taikhoan){
 }
 
 /* ─── thêm / sửa tài khoản ─── */
+/* Người thì dùng tài khoản cá nhân (làm được gì do phân quyền); 'manager' là tài khoản của CHI NHÁNH, dùng mở quầy.
+   `an`: không mời tạo mới, chỉ hiện khi đang sửa tài khoản vốn đã là vai đó (để lưu không vô tình đổi vai). */
 const VAITRO_LIST = [
-  {v:'manager', l:'Quản lý chi nhánh'}, {v:'kythuat', l:'Kỹ thuật chung'},
-  {v:'kythuat_mang', l:'Kỹ thuật mạng'}, {v:'giamsat', l:'Giám sát chất lượng'}, {v:'nghiepvu', l:'Tài khoản cá nhân (văn phòng, quản lý)'}, {v:'admin', l:'Quản trị hệ thống'}
+  {v:'nghiepvu', l:'Tài khoản cá nhân (văn phòng, quản lý)'}, {v:'manager', l:'Tài khoản chi nhánh (dùng ở quầy)'},
+  {v:'kythuat', l:'Kỹ thuật chung'}, {v:'kythuat_mang', l:'Kỹ thuật mạng'},
+  {v:'giamsat', l:'Giám sát chất lượng', an:true}, {v:'admin', l:'Quản trị hệ thống'}
 ];
-let tkVaiTroChon = 'manager', tkTaikhoanCu = '';
+let tkVaiTroChon = 'nghiepvu', tkTaikhoanCu = '';
 const KHONG_CN = ['admin', 'giamsat', 'nghiepvu'];   // vai trò không gắn chi nhánh — khớp VAITRO_KHONG_CN của Worker
 
 function renderTkVaiTroPick(){
-  $('tkVaiTroPick').innerHTML = VAITRO_LIST.map(r=>{
+  const vaiCu = (tkTaikhoanCu && (TAIKHOAN_LIST.find(x=>x.taikhoan===tkTaikhoanCu)||{}).vaitro) || '';
+  $('tkVaiTroPick').innerHTML = VAITRO_LIST.filter(r=>!r.an || r.v===vaiCu).map(r=>{
     const on = r.v===tkVaiTroChon;
     return '<button type="button" class="btn btn-sm '+(on?'btn-y':'btn-ghost')+'" onclick="tkVaiTroChon=\''+r.v+'\';renderTkVaiTroPick()">'+r.l+'</button>';
   }).join('');
@@ -4692,7 +4696,7 @@ function fillTkChiNhanhSelect(selId){
 }
 
 function openThemTaiKhoan(){
-  tkTaikhoanCu = ''; tkVaiTroChon = 'manager';
+  tkTaikhoanCu = ''; tkVaiTroChon = 'nghiepvu';
   $('tkTieuDe').textContent = 'Thêm tài khoản mới';
   $('tkTaikhoan').value=''; $('tkTaikhoan').disabled=false;
   $('tkHoten').value=''; $('tkEmail').value=''; $('tkMatKhau').value=''; $('tkSieuAdmin').checked=false;

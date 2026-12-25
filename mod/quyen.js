@@ -208,7 +208,7 @@
 
   /* ───────── vẽ ───────── */
   function veDau() {
-    var ten = TK.hoten || TK.taikhoan, ro = { admin: 'Quản trị', manager: 'Quản lý chi nhánh', kythuat: 'Kỹ thuật viên', kythuat_mang: 'Kỹ thuật mạng', giamsat: 'Giám sát chất lượng', quay: 'Quầy' };
+    var ten = TK.hoten || TK.taikhoan, ro = { admin: 'Quản trị', manager: 'Tài khoản chi nhánh', kythuat: 'Kỹ thuật viên', kythuat_mang: 'Kỹ thuật mạng', giamsat: 'Giám sát chất lượng', nghiepvu: 'Tài khoản cá nhân', quay: 'Quầy' };
     return '<div class="mqy-dau"><button class="mqy-dong" type="button" data-a="dong" aria-label="Đóng">✕</button>' +
       '<div class="mqy-dau-t"><div class="mqy-av">' + esc(String(ten).trim().charAt(0).toUpperCase() || '?') + '</div>' +
       '<div style="min-width:0"><h3>Phân quyền · ' + esc(ten) + '</h3><p>@' + esc(TK.taikhoan) + '<span class="mqy-vt">' + esc(ro[TK.vaitro] || TK.vaitro) + (TK.chinhanhTen ? ' · ' + esc(TK.chinhanhTen) : '') + '</span></p></div></div></div>';

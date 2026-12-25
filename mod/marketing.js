@@ -917,7 +917,7 @@
     el.innerHTML = '⏳';
     try {
       const r = await goi('mk_quyen_list');
-      const VT = { nghiepvu: 'Cá nhân', giamsat: 'Giám sát chất lượng', admin: 'Quản trị', manager: 'Quản lý chi nhánh' };
+      const VT = { nghiepvu: 'Cá nhân', giamsat: 'Giám sát chất lượng', admin: 'Quản trị', manager: 'Tài khoản chi nhánh' };
       const dsTk = r.taiKhoan.map(t => ({ v: t.taiKhoan, t: t.hoTen, phu: t.taiKhoan + ' · ' + (VT[t.vaiTro] || t.vaiTro || '') }));
       const nguoi = {};
       r.data.forEach(x => { (nguoi[x.taiKhoan] = nguoi[x.taiKhoan] || { hoTen: x.hoTen, ds: [] }).ds.push(x); });
