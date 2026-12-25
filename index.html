@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Boom Music Box">
 <meta property="og:title" content="Boom Music Box — Hát là bùng nổ">
-<meta property="og:description" content="30 chi nhánh Music Box toàn quốc. Tìm chi nhánh gần bạn và giữ phòng trước.">
+<meta property="og:description" content="34 chi nhánh Music Box toàn quốc. Tìm chi nhánh gần bạn và giữ phòng trước.">
 <meta property="og:image" content="Logo_BoomBox.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="Logo_BoomBox.png">
@@ -662,7 +662,7 @@ footer{margin-top:0}
       <div class="pill-scroll" id="quickRegions"></div>
 
       <div class="hero-stats">
-        <span class="chip"><b id="statBranches">30</b> chi nhánh toàn quốc</span>
+        <span class="chip"><b id="statBranches">34</b> chi nhánh toàn quốc</span>
         <span class="chip"><b>10k</b>/giờ khung giờ vàng</span>
         <span class="chip"><b>10:00 → 06:00</b> hôm sau</span>
         <span class="chip"><b id="statRating">4.8</b>★ trung bình Google</span>
@@ -719,7 +719,7 @@ footer{margin-top:0}
         <div class="feat"><div class="ic">🚪</div><h3>Phòng riêng 4–10m²</h3><p>Kín đáo, cách âm, không ai nghe bạn hát sai nhịp ngoài chính bạn.</p></div>
         <div class="feat"><div class="ic">🎧</div><h3>Thu âm mang về</h3><p>Nhiều chi nhánh có sẵn phòng thu. Hát xong có file để đăng luôn.</p></div>
         <div class="feat"><div class="ic">🌙</div><h3>Mở tới 6 giờ sáng</h3><p>Tan ca khuya, tan deadline, tan lòng — vẫn còn chỗ để hát.</p></div>
-        <div class="feat" id="featBranches"><div class="ic">📍</div><h3><span id="featBranchesSo">30</span> chi nhánh</h3><p>TP.HCM, Bình Dương, Đồng Nai, Cần Thơ, Đà Lạt, Nha Trang và còn nữa.</p></div>
+        <div class="feat" id="featBranches"><div class="ic">📍</div><h3><span id="featBranchesSo">34</span> chi nhánh</h3><p>TP.HCM, Bình Dương, Đồng Nai, Cần Thơ, Đà Lạt, Nha Trang và còn nữa.</p></div>
         <div class="feat" id="featWebForm"><div class="ic">⚡</div><h3>Giữ phòng 30 giây</h3><p>Điền tên và số điện thoại. Quản lý chi nhánh xác nhận, bạn nhận tin nhắn.</p></div>
       </div>
       <div id="how">
@@ -779,6 +779,8 @@ footer{margin-top:0}
         <a href="https://facebook.com/boommusicboxhoangdieu2" target="_blank" rel="noopener">Facebook</a>
         <a href="https://tiktok.com/@boom.music.box.th" target="_blank" rel="noopener">TikTok</a>
         <a href="https://instagram.com/boom_music_box" target="_blank" rel="noopener">Instagram</a>
+        <a href="tel:0965672503">Tổng đài hỗ trợ: 096 567 2503</a>
+        <p style="font-size:12.5px;opacity:.7;margin:2px 0 0">Đặt phòng: vui lòng gọi hoặc nhắn chi nhánh.</p>
       </div>
     </div>
     <div class="f-bot">
@@ -1027,6 +1029,8 @@ function chiNhanhMucTieu() {
 }
 const telUrl = b => 'tel:' + b.phone;
 // Ưu tiên nhóm Zalo đặt phòng của chi nhánh; chưa có nhóm thì nhắn vào số của chi nhánh
+// zaloGroup = 'an': chi nhánh không dùng Zalo của chuỗi (vd Biên Hoà tự vận hành) → ẩn mọi nút Zalo
+const coZalo = b => b.zaloGroup !== 'an';
 const zaloUrl = b => /^https:\/\/zalo\.me\//.test(b.zaloGroup || '') ? b.zaloGroup : 'https://zalo.me/' + b.phone;
 
 /** Gắn sẵn href của 2 nút nổi theo chi nhánh mục tiêu. Chưa có → để '#', bấm sẽ mở hộp liên hệ.
@@ -1037,6 +1041,7 @@ function capNhatFab() {
   $('fabZalo').href = b ? zaloUrl(b) : '#';
   $('fabTel').title  = b ? 'Gọi ' + b.short : 'Gọi chi nhánh gần bạn';
   $('fabZalo').title = b ? 'Nhắn Zalo ' + b.short : 'Nhắn Zalo chi nhánh gần bạn';
+  $('fabZalo').style.display = b && !coZalo(b) ? 'none' : '';
   return b;
 }
 
@@ -1072,7 +1077,7 @@ function moLienHe() {
 
 function dongLienHeNut(b) {
   return `<a class="btn btn-y" href="${esc(telUrl(b))}" onclick="closeModal('ovLienHe')">📞 Gọi ${esc(b.short)}</a>
-          <a class="btn lh-zalo" href="${esc(zaloUrl(b))}" onclick="closeModal('ovLienHe')">💬 Zalo</a>`;
+          ${coZalo(b) ? `<a class="btn lh-zalo" href="${esc(zaloUrl(b))}" onclick="closeModal('ovLienHe')">💬 Zalo</a>` : ''}`;
 }
 function veLienHeGanNhat() {
   const ds = chiNhanhGanNhat(4);
@@ -1088,7 +1093,7 @@ function veLienHeGanNhat() {
       <div class="lh-row">
         <div class="t"><b>${esc(x.short)}</b><span>${x._d.toFixed(1)} km · ${isOpenNow(x) ? 'Đang mở' : 'Đang đóng'}</span></div>
         <a class="btn btn-ghost btn-sm" href="${esc(telUrl(x))}" onclick="closeModal('ovLienHe')">📞 Gọi</a>
-        <a class="btn btn-sm lh-zalo" href="${esc(zaloUrl(x))}" onclick="closeModal('ovLienHe')">Zalo</a>
+        ${coZalo(x) ? `<a class="btn btn-sm lh-zalo" href="${esc(zaloUrl(x))}" onclick="closeModal('ovLienHe')">Zalo</a>` : ''}
       </div>`).join('') : ''}
     <div style="margin-top:14px;text-align:center"><a href="#" onclick="veLienHeChonTay('');return false" style="color:var(--txt-mute);font-size:13px">Chọn chi nhánh khác theo tỉnh/thành →</a></div>`;
 }
@@ -1220,8 +1225,10 @@ async function boot() {
   capNhatFab();
 
   const rated = BRANCHES.filter(b => b.rating);
-  $('statBranches').textContent = BRANCHES.length;
-  $('featBranchesSo').textContent = BRANCHES.length;   // trước ghi cứng "30 chi nhánh", lệch số thật (25/12/2026)
+  // Dương Quảng Hàm làm ở 2 nhà (512 và 518): giới thiệu tính 2 chi nhánh, danh sách vẫn gộp 1 (25/12/2026)
+  const tongCN = BRANCHES.reduce((s, b) => s + (b.id === 'CN05' ? 2 : 1), 0);
+  $('statBranches').textContent = tongCN;
+  $('featBranchesSo').textContent = tongCN;   // trước ghi cứng "30 chi nhánh", lệch số thật (25/12/2026)
   $('statRating').textContent = (rated.reduce((s,b) => s+b.rating, 0) / rated.length).toFixed(1);
 
   buildRegionFilters();
@@ -1467,7 +1474,7 @@ function cardHTML(b) {
       <a class="btn btn-ghost btn-sm" href="${esc(mapsUrl(b))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🗺️ Chỉ đường</a>
       ${BOOKING_ENABLED
         ? `<button class="btn btn-y btn-sm" onclick="event.stopPropagation();openBooking('${b.id}')">Giữ phòng</button>`
-        : `<a class="btn btn-y btn-sm" href="${esc(zaloUrl(b))}" onclick="event.stopPropagation()">💬 Zalo</a>`}
+        : coZalo(b) ? `<a class="btn btn-y btn-sm" href="${esc(zaloUrl(b))}" onclick="event.stopPropagation()">💬 Zalo</a>` : ''}
     </div>
   </article>`;
 }
@@ -1528,6 +1535,7 @@ function showDetail(id) {
 
   $('dCall').href = 'tel:' + b.phone;
   $('dMap').href = mapsUrl(b);
+  $('dBook').style.display = BOOKING_ENABLED || coZalo(b) ? '' : 'none';
   if (BOOKING_ENABLED) {
     $('dBook').textContent = '🎤 Giữ phòng';
     $('dBook').onclick = () => { closeModal('ovDetail'); openBooking(b.id); };
@@ -1566,7 +1574,8 @@ function goiGiuPhong(id) {
 }
 function zaloGiuPhong(id) {
   const b = (id && BRANCHES.find(x => x.id === id && x.phone)) || chiNhanhMucTieu();
-  if (b) location.href = zaloUrl(b); else moLienHe();
+  if (b && !coZalo(b)) location.href = telUrl(b);
+  else if (b) location.href = zaloUrl(b); else moLienHe();
 }
 
 function openBooking(id) {
@@ -1771,7 +1780,7 @@ function showDone(b, p, code, online) {
       </div>
       <div style="display:grid;gap:9px">
         <a class="btn btn-y btn-block" href="sms:${esc(b.phone)}?body=${smsBody}">💬 Nhắn tin cho chi nhánh</a>
-        <a class="btn btn-p btn-block" href="${esc(zaloUrl(b))}" target="_blank" rel="noopener">${b.zaloGroup ? 'Vào nhóm Zalo đặt phòng' : 'Nhắn Zalo chi nhánh'}</a>
+        ${coZalo(b) ? `<a class="btn btn-p btn-block" href="${esc(zaloUrl(b))}" target="_blank" rel="noopener">${b.zaloGroup ? 'Vào nhóm Zalo đặt phòng' : 'Nhắn Zalo chi nhánh'}</a>` : ''}
         <a class="btn btn-ghost btn-block" href="${esc(mapsUrl(b))}" target="_blank" rel="noopener">🗺️ Xem đường đi</a>
         <button class="btn btn-ghost btn-block" onclick="closeModal('ovBook')">Xong</button>
       </div>
