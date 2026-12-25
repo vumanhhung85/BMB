@@ -4,7 +4,7 @@
    Cần Playwright: cài ở thư mục bất kỳ rồi chỉ tới đó, vd
      PLAYWRIGHT_DIR=/duong/dan/co/node_modules node test/giao-dien.mjs
    Chromium dùng bản có sẵn trong máy (PLAYWRIGHT_CHROMIUM, mặc định /opt/pw-browsers/chromium). */
-import { readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -1366,6 +1366,77 @@ kb('Thanh toán · phiếu nhập MIS chờ kẹp (' + ten + '): tải PDF tự 
     await trang.click(ct(1) + '[data-act="kiemDat"]'); await trang.waitForSelector(ct(1) + '[data-act="kiemDat"]', { state: 'detached' });
     await trang.click(ct(2) + '[data-act="kiemDat"]');
     await trang.waitForFunction(() => /Vận hành/.test((document.querySelector('.mtt-lop[data-ten="ct"] .mtt-buoc .nay') || {}).textContent || ''), null, { timeout: 8000 });
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
+for (const [ten, man, so] of [['máy tính', { width: 1360, height: 900 }, 80], ['điện thoại 360px', { width: 360, height: 780 }, 90]])
+kb('Thanh toán · đọc bill nhỏ giữa trang A4 (' + ten + '): tự lấy bản nét từ PDF gốc, phóng to bằng nút / lăn chuột / chụm; gỡ được file mình vừa kẹp', async () => {
+  const m = await ttDuLieu(), ql = await m.dangNhap('ql01');
+  await m.goi('tt_list', {}, ql);
+  const t = await m.goi('tt_tao', { loai: 'hoan_tien', chiNhanhId: 'CN01' }, ql);
+  dung((await m.goi('tt_sua', { ma: t.ma, loai: 'hoan_tien', noiDung: 'Mua lẻ', nhanTen: 'QL', nhanNganHang: 'ACB', nhanStk: '00012345678',
+    dong: [{ noiDung: 'Mua nước', luong: 'kho', soTien: 60000, loaiChungTu: 'khong' }] }, ql)).ok);
+  const d1 = m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', t.ma)[0].id;
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, man);
+  try {
+    // Trang A4, bill chỉ chiếm 1/3 bề ngang ở giữa phía trên (đúng kiểu bản scan kế toán báo đọc không được)
+    const ctx = await trinh.newContext(), p = await ctx.newPage(), f = join(tmpdir(), 'bmb-bill-nho.pdf');
+    await p.setContent('<div style="width:230px;margin:80px auto;border:1px solid #999;padding:6px;font:7px monospace">' + Array.from({ length: 30 }, (_, i) => `<div>${i + 1}. NUOC SUOI 500ML 8934822201371 x 5.000 = 60.000</div>`).join('') + '</div>');
+    await p.pdf({ path: f, format: 'A4' }); await ctx.close();
+    // Phiếu tải từ trước: trang đã tách được lưu ở cỡ nhỏ
+    const anhNho = await trang.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 424; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 424); g.fillStyle = '#000'; g.fillRect(100, 30, 100, 120); return c.toDataURL('image/jpeg', 0.8); });
+    const goc = await m.goi('tt_ct_them', { ma: t.ma, loai: 'chung_tu', ten: 'bill.pdf', soTrang: 1, data: 'data:application/pdf;base64,' + readFileSync(f).toString('base64') }, ql);
+    dung((await m.goi('tt_ct_them', { ma: t.ma, loai: 'chung_tu', ten: 'bill · trang 1', gocId: goc.id, trang: 1, soTrang: 1, data: anhNho, nho: anhNho, dongId: d1 }, ql)).ok);
+    dung((await m.goi('tt_gui', { ma: t.ma }, ql)).ok);
+
+    await dangNhapUI(trang, 'ktkho');
+    await trang.click('#mttTabs [data-tab="tat"]'); await trang.click('[data-mo="' + t.ma + '"]');
+    const ct = '.mtt-lop[data-ten="ct"] .mtt-dong ';
+    bang(await trang.$$eval(ct + '[data-act="goCT"]', x => x.length), 0, 'chỗ người lập kẹp: không có nút gỡ cho kế toán');
+    await trang.click(ct + '.mtt-tr');
+    const w = () => trang.$eval('#anhXemImg', i => i.naturalWidth), tl = () => trang.$eval('#anhXemImg', i => new DOMMatrix(getComputedStyle(i).transform).a);
+    const anhXong = () => trang.waitForFunction(() => { const i = document.getElementById('anhXemImg'); return i.complete && i.naturalWidth > 600 && !document.querySelector('#anhXemNet.co'); }, null, { timeout: 30000 });
+    await anhXong();
+    const net = await trang.$eval('#anhXemImg', i => [i.naturalWidth, i.naturalHeight]);
+    dung(net[0] > 700 && net[0] < 1600, 'đã cắt viền trắng và vẽ nét: ' + net);
+    const chup = async n => { await trang.waitForTimeout(350); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-phong.png') }); };
+    await chup(0);
+    await trang.click('#anhXemZoom button[aria-label="Phóng to"]'); await trang.click('#anhXemZoom button[aria-label="Phóng to"]');
+    dung(Math.abs(await tl() - 1.96) < 0.02, 'nút +: ' + await tl()); await chup(1);
+    await trang.click('#anhXemZoom button[aria-label="Thu nhỏ"]'); dung(Math.abs(await tl() - 1.4) < 0.02, 'nút −');
+    await trang.click('#anhXemZoom .vua'); bang(await tl(), 1);
+    await trang.mouse.move(man.width / 2, man.height / 2); await trang.mouse.wheel(0, -600);
+    dung(await tl() > 2.5, 'lăn chuột phóng to: ' + await tl());
+    const vt = () => trang.$eval('#anhXemImg', i => new DOMMatrix(getComputedStyle(i).transform).f);
+    const truoc = await vt(); await trang.mouse.down(); await trang.mouse.move(man.width / 2, man.height / 2 + 80, { steps: 4 }); await trang.mouse.up();
+    dung(await vt() !== truoc, 'kéo xem chỗ khác'); dung(await trang.isVisible('#anhXemModal.show'), 'kéo xong không tự đóng');
+    await trang.mouse.wheel(0, 5000); bang(await tl(), 1, 'thu hết cỡ thì về vừa màn hình');
+    // Chụm hai ngón
+    await trang.$eval('#anhXemImg', i => {
+      const r = i.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const e = (t2, id, cx) => i.dispatchEvent(new PointerEvent(t2, { pointerId: id, clientX: cx, clientY: y, bubbles: true }));
+      e('pointerdown', 11, x - 30); e('pointerdown', 12, x + 30); e('pointermove', 11, x - 90); e('pointermove', 12, x + 90); e('pointerup', 11, x - 90); e('pointerup', 12, x + 90);
+    });
+    dung(await tl() > 2.3, 'chụm ngón phóng to: ' + await tl());
+    bang(await tranNgang(trang), 0);
+    await trang.click('#anhXemDong'); await trang.waitForSelector('#anhXemModal.show', { state: 'detached' }).catch(() => {});
+    dung(!await trang.isVisible('#anhXemModal.show'));
+    // Kế toán kẹp thêm một ảnh từ máy → có nút ✕ → gỡ
+    await trang.click(ct + '[data-act="kepCT"]'); await trang.waitForSelector('.mtt-lop[data-ten="kep"]');
+    const anh = join(tmpdir(), 'bmb-kem.png');
+    writeFileSync(anh, Buffer.from((await trang.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 3000; const g = c.getContext('2d'); g.fillStyle = '#eee'; g.fillRect(0, 0, 900, 3000); return c.toDataURL('image/png'); })).split(',')[1], 'base64'));
+    const [fc] = await Promise.all([trang.waitForEvent('filechooser'), trang.click('[data-act="kepThemTep"]')]);
+    await fc.setFiles(anh);
+    await trang.waitForFunction(() => /Kẹp 2 trang/.test((document.querySelector('[data-act="kepXong"]') || {}).textContent || ''), null, { timeout: 15000 });
+    await trang.click('[data-act="kepXong"]'); await trang.waitForSelector('.mtt-lop[data-ten="kep"]', { state: 'detached' });
+    await trang.waitForSelector(ct + '[data-act="goCT"]');
+    bang(await trang.$$eval(ct + '[data-act="goCT"]', x => x.length), 1);
+    await trang.$eval(ct, e => e.scrollIntoView({ block: 'center' })); await chup(2);
+    await trang.click(ct + '[data-act="goCT"]'); await trang.click('#mttDongY');
+    await trang.waitForSelector(ct + '[data-act="goCT"]', { state: 'detached' });
+    bang(m.sql("SELECT COUNT(*) n FROM tt_chung_tu WHERE ma_yc=? AND ten_file='bmb-kem.jpg' AND an_luc IS NOT NULL", t.ma)[0].n, 1, 'file mình tải lên được bỏ khỏi đề nghị');
+    bang(m.sql('SELECT COUNT(*) n FROM tt_ct_dong WHERE dong_id=?', d1)[0].n, 1, 'chứng từ của người lập vẫn còn');
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });

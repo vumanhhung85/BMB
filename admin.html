@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.25-2">
+<meta name="bmb-phien-ban" content="2026.12.25-3">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -221,6 +221,15 @@ code,.ff-body li,.ff-body p,.tb-mo{overflow-wrap:anywhere}
 #anhXemTruoc{left:10px} #anhXemSau{right:10px}
 #anhXemDem{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;
   background:rgba(0,0,0,.45);padding:5px 14px;border-radius:999px;z-index:201}
+/* Xem chứng từ: phóng to / thu nhỏ / kéo (chỉ bật khi mở với {phongTo:true}; ảnh sự cố giữ như cũ) */
+#anhXemZoom,#anhXemNet{display:none}
+#anhXemModal.zoom{padding:8px 8px calc(112px + env(safe-area-inset-bottom,0px));overflow:hidden;touch-action:none}
+#anhXemModal.zoom img{width:100%;height:100%;border-radius:0;box-shadow:none;cursor:zoom-in;user-select:none;-webkit-user-drag:none;touch-action:none}
+#anhXemModal.zoom img.dang-to{cursor:grab}
+#anhXemModal.zoom #anhXemZoom{display:flex;position:fixed;bottom:calc(52px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);gap:6px;align-items:center;background:rgba(20,8,40,.82);padding:6px;border-radius:999px;z-index:202}
+#anhXemZoom button{border:none;border-radius:999px;min-width:44px;height:44px;padding:0 12px;background:linear-gradient(135deg,#7C3AED,#DB2777);color:#fff;font-size:22px;font-weight:700;line-height:1;cursor:pointer}
+#anhXemZoom button.vua{font-size:13px;min-width:76px;background:rgba(255,255,255,.18)}
+#anhXemModal.zoom #anhXemNet.co{display:block;position:fixed;top:calc(20px + env(safe-area-inset-top,0px));left:16px;color:#fff;font-size:13px;background:rgba(0,0,0,.6);padding:6px 12px;border-radius:999px;z-index:202}
 
 /* ══ KHUNG ỨNG DỤNG ══
    Admin máy tính (≥1024px): thanh bên trái chia nhóm (Vận hành / Danh mục / Hệ thống / Cá nhân).
@@ -1477,6 +1486,8 @@ select.ln-goc{display:none!important}
   <img id="anhXemImg" src="" alt="Ảnh sự cố">
   <button type="button" id="anhXemSau" onclick="chuyenAnhXem(1)" aria-label="Ảnh sau">›</button>
   <div id="anhXemDem"></div>
+  <div id="anhXemZoom"><button type="button" onclick="phongAnh(1/1.4)" aria-label="Thu nhỏ">−</button><button type="button" class="vua" onclick="vuaAnh()" title="Vừa màn hình">🔍 <span id="anhXemPt">100%</span></button><button type="button" onclick="phongAnh(1.4)" aria-label="Phóng to">+</button></div>
+  <div id="anhXemNet" role="status"></div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -3597,7 +3608,7 @@ async function batLuongCamera(){
   try {
     const st = await navigator.mediaDevices.getUserMedia({
       audio:false,
-      video:{ facingMode:{ ideal: CAM.facing }, width:{ ideal:1920 }, height:{ ideal:1080 } }
+      video:{ facingMode:{ ideal: CAM.facing }, width:{ ideal: CAM.opts.rong || 1920 }, height:{ ideal: CAM.opts.cao || 1080 } }
     });
     if (!CAM) { st.getTracks().forEach(t => t.stop()); return; }   // đã đóng trong lúc chờ quyền
     CAM.stream = st;
@@ -3762,8 +3773,11 @@ function driveImgUrl(u, coLon){
  *  Nhận cả BỘ ảnh (mảng) + vị trí đang bấm — cho vuốt/bấm mũi tên đổi sang ảnh kế bên trong cùng bộ
  *  mà không phải đóng mở lại modal từng cái (mới, 18/09/2026, theo yêu cầu vuốt ngang đổi ảnh). */
 let ANH_XEM_DS = [], ANH_XEM_VITRI = 0;
-function openXemAnh(danhSach, viTri){
+function openXemAnh(danhSach, viTri, tuyChon){
   ANH_XEM_DS = danhSach; ANH_XEM_VITRI = viTri || 0;
+  ZOOM.bat = !!(tuyChon && tuyChon.phongTo);
+  $('anhXemModal').classList.toggle('zoom', ZOOM.bat);
+  baoAnhXem(''); vuaAnh();
   capNhatAnhXem();
   $('anhXemModal').classList.add('show');
   moModalCoBack();
@@ -3781,12 +3795,86 @@ function capNhatAnhXem(){
 function chuyenAnhXem(buoc){
   if(ANH_XEM_DS.length < 2) return;
   ANH_XEM_VITRI = (ANH_XEM_VITRI + buoc + ANH_XEM_DS.length) % ANH_XEM_DS.length;
+  vuaAnh();
   capNhatAnhXem();
 }
 function closeXemAnh(){
   $('anhXemModal').classList.remove('show');
   $('anhXemImg').src = '';   // dừng tải/nhả bộ nhớ ảnh cỡ lớn ngay khi đóng
+  vuaAnh(); baoAnhXem(''); ZOOM.bat = false; ANH_XEM_DS = [];
+  $('anhXemModal').classList.remove('zoom');
 }
+/** Thay một ảnh trong bộ đang xem (bản nét tải sau). Trả false nếu người dùng đã đóng hoặc mở bộ khác. */
+function capNhatAnhTai(ds, i, url){
+  if(ANH_XEM_DS !== ds) return false;
+  ds[i] = url;
+  if(ANH_XEM_VITRI === i) $('anhXemImg').src = url;
+  return true;
+}
+function baoAnhXem(chu){ const e = $('anhXemNet'); e.textContent = chu || ''; e.classList.toggle('co', !!chu); }
+
+/* ─── Phóng to chứng từ: nút +/−, lăn chuột, kéo, chụm hai ngón, bấm đúp ─── */
+const ZOOM = { bat:false, s:1, x:0, y:0, keo:false, nhieuNgon:false, ngon:new Map() };
+/** Phần ảnh thật bên trong khung (object-fit:contain). */
+function khungAnh(){
+  const i = $('anhXemImg'), bw = i.clientWidth, bh = i.clientHeight, r = (i.naturalWidth / i.naturalHeight) || 1;
+  const w = Math.min(bw, bh * r);
+  return { bw, bh, w, h: w / r };
+}
+function apZoom(){
+  const i = $('anhXemImg'), k = khungAnh();
+  const mx = Math.max(0, (k.w * ZOOM.s - k.bw) / 2), my = Math.max(0, (k.h * ZOOM.s - k.bh) / 2);
+  ZOOM.x = Math.max(-mx, Math.min(mx, ZOOM.x)); ZOOM.y = Math.max(-my, Math.min(my, ZOOM.y));
+  i.style.transform = ZOOM.s > 1 ? `translate(${ZOOM.x}px,${ZOOM.y}px) scale(${ZOOM.s})` : '';
+  i.classList.toggle('dang-to', ZOOM.s > 1.01);
+  $('anhXemPt').textContent = Math.round(ZOOM.s * 100) + '%';
+}
+/** Phóng theo hệ số, giữ yên điểm (cx, cy) trên màn hình; bỏ trống = giữa màn hình. */
+function phongAnh(he, cx, cy){
+  if(!ZOOM.bat) return;
+  const r = $('anhXemModal').getBoundingClientRect(), i = $('anhXemImg');   // tâm khung ảnh (chưa tính phóng to)
+  const dx = cx == null ? 0 : cx - (r.left + i.offsetLeft + i.offsetWidth / 2), dy = cy == null ? 0 : cy - (r.top + i.offsetTop + i.offsetHeight / 2);
+  const s = Math.max(1, Math.min(8, ZOOM.s * he)), tl = s / ZOOM.s;
+  ZOOM.x = dx - (dx - ZOOM.x) * tl; ZOOM.y = dy - (dy - ZOOM.y) * tl; ZOOM.s = s;
+  if(s === 1) ZOOM.x = ZOOM.y = 0;
+  apZoom();
+}
+function vuaAnh(){ ZOOM.s = 1; ZOOM.x = ZOOM.y = 0; ZOOM.ngon.clear(); const i = $('anhXemImg'); i.style.transform = ''; i.classList.remove('dang-to'); $('anhXemPt').textContent = '100%'; }
+(function(){
+  const modal = $('anhXemModal'), anh = $('anhXemImg');
+  modal.addEventListener('wheel', e => {
+    if(!ZOOM.bat) return;
+    e.preventDefault();
+    phongAnh(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 33 : 1) * 0.0018), e.clientX, e.clientY);
+  }, {passive:false});
+  anh.addEventListener('pointerdown', e => {
+    if(!ZOOM.bat) return;
+    if(!ZOOM.ngon.size){ ZOOM.keo = false; ZOOM.nhieuNgon = false; }
+    ZOOM.ngon.set(e.pointerId, { x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY });
+    if(ZOOM.ngon.size > 1) ZOOM.nhieuNgon = ZOOM.keo = true;
+    try { anh.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  anh.addEventListener('pointermove', e => {
+    const p = ZOOM.ngon.get(e.pointerId); if(!p) return;
+    const truoc = [...ZOOM.ngon.values()].map(v => ({ x:v.x, y:v.y }));
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if(Math.hypot(p.x - p.x0, p.y - p.y0) > 6) ZOOM.keo = true;
+    if(ZOOM.ngon.size === 1){ if(ZOOM.s > 1){ ZOOM.x += dx; ZOOM.y += dy; apZoom(); } return; }
+    const sau = [...ZOOM.ngon.values()], cach = d => Math.hypot(d[0].x - d[1].x, d[0].y - d[1].y);
+    ZOOM.x += dx / 2; ZOOM.y += dy / 2;
+    phongAnh(cach(sau) / (cach(truoc) || 1), (sau[0].x + sau[1].x) / 2, (sau[0].y + sau[1].y) / 2);
+  });
+  ['pointerup','pointercancel'].forEach(t => anh.addEventListener(t, e => ZOOM.ngon.delete(e.pointerId)));
+  anh.addEventListener('dblclick', e => { if(ZOOM.bat){ ZOOM.s > 1 ? vuaAnh() : phongAnh(2.5, e.clientX, e.clientY); } });
+  anh.addEventListener('load', () => { if(ZOOM.bat) apZoom(); });
+  // Khung ảnh chiếm cả màn hình: bấm vào khoảng trống ngoài tờ phiếu thì đóng
+  anh.addEventListener('click', e => {
+    if(!ZOOM.bat || ZOOM.keo || ZOOM.s > 1) return;
+    const r = anh.getBoundingClientRect(), k = khungAnh();
+    if(Math.abs(e.clientX - r.left - r.width / 2) > k.w / 2 || Math.abs(e.clientY - r.top - r.height / 2) > k.h / 2) dongAnhXemNut();
+  });
+})();
 /** Đóng "bằng tay" (nút ✕/tap ra ngoài/phím Esc) — trả lại đúng 1 nấc lịch sử đã mượn lúc mở, không
  *  thì bấm back điện thoại sau đó bị lệch (xem khối "Xử lý nút back điện thoại" cạnh modal Lịch sử). */
 function dongAnhXemNut(){ closeXemAnh(); dongModalCoBack(); }
@@ -3800,7 +3888,7 @@ function dongAnhXemNut(){ closeXemAnh(); dongModalCoBack(); }
   modal.addEventListener('touchend', e => {
     if(xBatDau === null) return;
     const dx = e.changedTouches[0].clientX - xBatDau;
-    if(Math.abs(dx) > 50) chuyenAnhXem(dx < 0 ? 1 : -1);
+    if(Math.abs(dx) > 50 && !(ZOOM.bat && (ZOOM.s > 1.02 || ZOOM.nhieuNgon))) chuyenAnhXem(dx < 0 ? 1 : -1);
     xBatDau = null;
   }, {passive:true});
 })();
@@ -3810,6 +3898,9 @@ document.addEventListener('keydown', e => {
   if(e.key === 'ArrowLeft') chuyenAnhXem(-1);
   else if(e.key === 'ArrowRight') chuyenAnhXem(1);
   else if(e.key === 'Escape') dongAnhXemNut();
+  else if(ZOOM.bat && (e.key === '+' || e.key === '=')) phongAnh(1.4);
+  else if(ZOOM.bat && e.key === '-') phongAnh(1/1.4);
+  else if(ZOOM.bat && e.key === '0') vuaAnh();
 });
 let LS_MA_DANG_MO = null;
 function closeLichSu(){ $('modalOverlay').style.display='none'; LS_MA_DANG_MO = null; TD_ANH = []; }

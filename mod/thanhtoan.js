@@ -587,10 +587,24 @@
 
   /* ───────── file chứng từ ───────── */
   const docFile = f => new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = loi; r.readAsDataURL(f); });
+  /** Ảnh chứng từ giữ cạnh dài tới 2400px (bill chữ nhỏ còn đọc được); ảnh bé hơn thì không phóng lên. */
+  async function nenAnh(f) {
+    let bmp;
+    try {
+      bmp = await createImageBitmap(f);
+      const tl = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * tl); c.height = Math.round(bmp.height * tl);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+      g.drawImage(bmp, 0, 0, c.width, c.height);
+      const u = c.toDataURL('image/jpeg', 0.85); c.width = c.height = 1;
+      return u;
+    } catch (e) { return window.compressImg ? window.compressImg(f, 1600, 0.85) : docFile(f); }
+    finally { if (bmp) bmp.close(); }
+  }
   async function chuanBiFile(f) {
     if (f.type === 'application/pdf') { if (f.size > 5 * 1024 * 1024) throw Object.assign(new Error('FILE_QUA_LON'), { j: {} }); return { ten: f.name, data: await docFile(f) }; }
     if (!/^image\//.test(f.type)) throw Object.assign(new Error('BAD_FILE'), { j: {} });
-    const data = window.compressImg ? await window.compressImg(f, 1600, 0.8) : await docFile(f);   // hoá đơn cần đọc rõ chữ → 1600px
+    const data = await nenAnh(f);
     return { ten: f.name.replace(/\.\w+$/, '') + '.jpg', data };
   }
   function chonFile(cb, nhieu = true) {
@@ -618,13 +632,13 @@
     const ve = () => { const n = (window.TT_ANH || []).length; $(luuId).innerHTML = n ? `<button type="button" class="btn btn-ok btn-sm" style="margin-top:8px" data-act="luuChup">💾 Lưu ${n} ảnh vừa chụp</button>` : ''; };
     QS_CAM = new MutationObserver(ve); QS_CAM.observe(box, { childList: true });
     moChup.khiLuu = async () => { const ds = (window.TT_ANH || []).map((d, i) => ({ ten: 'chup-' + (i + 1) + '.jpg', data: d })); window.TT_ANH = []; box.innerHTML = ''; ve(); await khiLuu(ds); };
-    window.moCamera({ boxId, storeVar: 'TT_ANH', maxW: 1600, quality: 0.8 });
+    window.moCamera({ boxId, storeVar: 'TT_ANH', maxW: 2400, quality: 0.85, rong: 2560, cao: 1920 });
   }
   async function xemFile(id) {
     try {
       const j = await goi('tt_ct_tai', { id });
       const url = 'data:' + j.mime + ';base64,' + j.data;
-      if (/^image\//.test(j.mime) && typeof window.openXemAnh === 'function') return window.openXemAnh([url], 0);
+      if (/^image\//.test(j.mime) && typeof window.openXemAnh === 'function') return window.openXemAnh([url], 0, { phongTo: true });
       xemPdf(url, j.ten);
     } catch (e) { baoLoi(e); }
   }
@@ -665,24 +679,47 @@
   }));
   const thuNho = (nguon, w, h) => { const c = document.createElement('canvas'), tl = Math.min(1, 240 / w); c.width = Math.round(w * tl); c.height = Math.min(480, Math.round(h * tl)); c.getContext('2d').drawImage(nguon, 0, 0, w, c.height / tl, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); };
   const nhoCuaAnh = data => new Promise(ok => { const i = new Image(); i.onload = () => { try { ok(thuNho(i, i.naturalWidth, i.naturalHeight)); } catch (e) { ok(''); } }; i.onerror = () => ok(''); i.src = data; });
-  /** Vẽ từng trang PDF ra ảnh ~1,8 triệu điểm (A4 ≈ 1130×1600). Bill siêu thị dài thì giữ đủ bề ngang để còn đọc được chữ. */
+  const veLai = (nguon, x, y, w, h, tl = 1) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * tl)); c.height = Math.max(1, Math.round(h * tl)); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(nguon, x, y, w, h, 0, 0, c.width, c.height); return c; };
+  /** Cắt viền trắng quanh phần có chữ / hình. Bill nhỏ nằm giữa trang A4 nhờ đó hiện to và nét hơn mà file không nặng thêm. */
+  function catLe(cv) {
+    const w = 400, h = Math.max(1, Math.round(cv.height * w / cv.width)), n = document.createElement('canvas');
+    n.width = w; n.height = h;
+    const g = n.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, hang = new Uint16Array(h), cot = new Uint16Array(w);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) if (d[i] * 3 + d[i + 1] * 6 + d[i + 2] < 2350) { hang[y]++; cot[x]++; }
+    const dau = a => a.findIndex(v => v >= 2), cuoi = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] >= 2) return i; return -1; };
+    const x0 = dau(cot), y0 = dau(hang);
+    if (x0 < 0 || y0 < 0) return cv;
+    const tl = cv.width / w, l = Math.max(0, (x0 - 5) * tl), t = Math.max(0, (y0 - 5) * tl), r = Math.min(cv.width, (cuoi(cot) + 6) * tl), b = Math.min(cv.height, (cuoi(hang) + 6) * tl);
+    return (r - l) * (b - t) > 0.92 * cv.width * cv.height ? cv : veLai(cv, l, t, r - l, b - t);
+  }
+  /** Vẽ một trang PDF ở độ phân giải cao (dienTich điểm ảnh cho cả trang) rồi cắt viền trắng. */
+  async function veTrangPdf(doc, so, dienTich) {
+    const pg = await doc.getPage(so), v0 = pg.getViewport({ scale: 1 });
+    const v = pg.getViewport({ scale: Math.min(Math.sqrt(dienTich / (v0.width * v0.height)), 5000 / Math.max(v0.width, v0.height)) });
+    const cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+    await pg.render({ canvasContext: cv.getContext('2d', { alpha: false }), viewport: v, background: '#fff' }).promise;
+    pg.cleanup();
+    const c = catLe(cv);
+    if (c !== cv) cv.width = cv.height = 1;
+    return c;
+  }
+  const moPdf = data => window.pdfjsLib.getDocument({ data: Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0)), isEvalSupported: false });
+  /** Tách PDF: mỗi trang vẽ nét, cắt viền rồi lưu ở ~1,8 triệu điểm ảnh (A4 ≈ 1130×1600) để đỡ tốn chỗ.
+     Cần đọc chữ nhỏ thì màn xem lớn vẽ lại từ PDF gốc (banNet), không phải lưu bản to lên máy chủ. */
   async function tachPdf(data, ten) {
     await napPdf();
-    const viec = window.pdfjsLib.getDocument({ data: Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0)), isEvalSupported: false });
+    const viec = moPdf(data);
     const doc = await viec.promise, out = [];
     try {
       if (doc.numPages > TRANG_TOI_DA) return { soTrang: doc.numPages, trang: [] };
-      const cv = document.createElement('canvas'), ve = cv.getContext('2d', { alpha: false });
       for (let i = 1; i <= doc.numPages; i++) {
         tienTrinh('✂️ Đang tách ' + ten + ': trang ' + i + '/' + doc.numPages, i / doc.numPages);
-        const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 });
-        const v = pg.getViewport({ scale: Math.min(Math.sqrt(1.8e6 / (v0.width * v0.height)), 4000 / Math.max(v0.width, v0.height)) });
-        cv.width = Math.round(v.width); cv.height = Math.round(v.height);
-        await pg.render({ canvasContext: ve, viewport: v, background: '#fff' }).promise;
-        out.push({ trang: i, data: cv.toDataURL('image/jpeg', 0.8), nho: thuNho(cv, cv.width, cv.height) });
-        pg.cleanup();
+        let c = await veTrangPdf(doc, i, 6e6);
+        if (c.width * c.height > 1.8e6) c = veLai(c, 0, 0, c.width, c.height, Math.sqrt(1.8e6 / (c.width * c.height)));
+        out.push({ trang: i, data: c.toDataURL('image/jpeg', 0.8), nho: thuNho(c, c.width, c.height) });
+        c.width = c.height = 1;
       }
-      cv.width = cv.height = 1;
       return { soTrang: doc.numPages, trang: out };
     } finally { tienTrinh(''); viec.destroy(); }
   }
@@ -739,14 +776,44 @@
     if (!ANH_LON.has(m.id)) { const j = await goi('tt_ct_tai', { id: m.id }); if (ANH_LON.size > 30) ANH_LON.delete(ANH_LON.keys().next().value); ANH_LON.set(m.id, 'data:' + j.mime + ';base64,' + j.data); }
     return ANH_LON.get(m.id);
   }
+  const BAN_NET = new Map();
+  /** Trang tách từ PDF: vẽ lại thật nét từ file gốc ngay trên máy người xem, không lưu thêm gì lên máy chủ. */
+  async function banNet(m, ds) {
+    if (!m.goc || !m.trang) return '';
+    const khoa = m.id ? 's' + m.id : m.k;
+    if (BAN_NET.has(khoa)) return BAN_NET.get(khoa);
+    const g = ds.find(x => x.k === m.goc) || (SUA && SUA.files.find(x => x.k === m.goc));
+    const data = g && g.data ? g.data : m.goc[0] === 's' ? await anhLon({ id: +m.goc.slice(1) }) : '';
+    if (!/^data:application\/pdf/.test(data)) return '';
+    await napPdf();
+    const viec = moPdf(data);
+    try {
+      const c = await veTrangPdf(await viec.promise, m.trang, 9e6), u = c.toDataURL('image/jpeg', 0.9);
+      c.width = c.height = 1;
+      if (BAN_NET.size >= 6) BAN_NET.delete(BAN_NET.keys().next().value);
+      BAN_NET.set(khoa, u);
+      return u;
+    } finally { viec.destroy(); }
+  }
   /** Xem lớn một trang; vuốt qua lại trong cùng nhóm (các trang của một dòng, hoặc các trang chung). */
   async function xemMuc(k, ds) {
     const m = ds.find(x => x.k === k); if (!m) return;
     if (laPdf(m)) return m.data ? xemPdf(m.data, m.ten) : xemFile(m.id);
     const nhom = ds.filter(x => !laPdf(x)), url = nhom.map(x => x.nho || NHO.get(x.id) || ''), vt = nhom.indexOf(m);
     try { url[vt] = await anhLon(m); } catch (e) { return baoLoi(e); }
-    window.openXemAnh(url, vt);
-    for (let i = 0; i < nhom.length; i++) if (i !== vt) try { url[i] = await anhLon(nhom[i]); } catch (e) {}
+    window.openXemAnh(url, vt, { phongTo: true });
+    const lamNet = async i => {   // lỗi thì vẫn còn ảnh đã lưu
+      try { const u = await banNet(nhom[i], ds); return !u || window.capNhatAnhTai(url, i, u); } catch (e) { return true; }
+    };
+    const bao = t => { if (window.baoAnhXem) window.baoAnhXem(t); };
+    if (m.goc) bao('🔎 Đang làm nét từ PDF gốc…');
+    const con = await lamNet(vt);
+    bao('');
+    if (!con) return;
+    for (let i = 0; i < nhom.length; i++) if (i !== vt) {
+      try { if (!window.capNhatAnhTai(url, i, await anhLon(nhom[i]))) return; } catch (e) { continue; }
+      if (i < 8 && !await lamNet(i)) return;
+    }
   }
 
   /* Dòng nào kẹp trang nào — màn lập / sửa phiếu */
@@ -994,9 +1061,32 @@
     const ds = d.chungTu || [], cua = lk => ds.filter(f => !f.an && (f.kep || []).some(k => k.dongId === x.id && k.loai === lk)).map(mucCT);
     const pn = cua('phieu_nhap'), ct = cua('').filter(m => !pn.some(p => p.id === m.id)), co = pn.length + ct.length;
     if (!co && !d.kepDuoc && !(d.kepPnDuoc && x.luong === 'kho') && x.loaiChungTu === 'khong') return '';
+    // Chỉ chỗ do chính mình kẹp, và phiếu còn ở bước của mình, mới có nút ✕
+    const oDong = (m, lk, anh) => (lk ? d.kepPnDuoc : d.kepDuoc) && (m.kep || []).some(k => k.dongId === x.id && k.loai === lk && k.toi)
+      ? `<span class="mtt-kep-o">${anh}<button type="button" class="mtt-tr-x" data-act="goCT" data-id="${x.id}" data-ct="${m.id}" data-lk="${lk}" aria-label="Gỡ khỏi dòng" title="Gỡ khỏi dòng">✕</button></span>` : anh;
     return `<div class="mtt-kep ${co || x.loaiChungTu === 'khong' ? '' : 'thieu'}"><div class="mtt-kep-t">📎 Chứng từ của dòng ${co ? `<span class="mtt-pill" style="--mau:#15803D">${co}</span>` : '<span class="mtt-nho">chưa kẹp riêng, xem ở phần Chứng từ bên dưới</span>'}</div>
-      ${co ? `<div class="mtt-cho-anh">${ct.map(m => anhTrang(m, '', 'd' + x.id)).join('')}${pn.map(m => anhTrang(m, 'Nhập kho', 'd' + x.id, true)).join('')}</div>` : ''}
+      ${co ? `<div class="mtt-cho-anh">${ct.map(m => oDong(m, '', anhTrang(m, '', 'd' + x.id))).join('')}${pn.map(m => oDong(m, 'phieu_nhap', anhTrang(m, 'Nhập kho', 'd' + x.id, true))).join('')}</div>` : ''}
       ${d.kepDuoc || (d.kepPnDuoc && x.luong === 'kho') ? `<div class="mtt-kep-nut">${d.kepDuoc ? `<button type="button" class="btn btn-ghost btn-sm" data-act="kepCT" data-id="${x.id}">📄 Kẹp chứng từ</button>` : ''}${d.kepPnDuoc && x.luong === 'kho' ? `<button type="button" class="btn btn-sm" style="background:#C2410C;color:#fff" data-act="kepPN" data-id="${x.id}">📦 Chọn phiếu nhập</button>` : ''}</div>` : ''}</div>`;
+  }
+  /** Gỡ chứng từ mình vừa kẹp. File do chính mình tải lên và không còn dùng ở đâu thì bỏ khỏi đề nghị luôn. */
+  async function goKep(dongId, ctId, lk) {
+    const d = CT, x = d.dong.find(y => y.id === dongId), f = d.chungTu.find(y => y.id === ctId); if (!x || !f) return;
+    const xoa = f.taiBoi === DM.toi && !f.gocId && !f.pnId && (f.kep || []).length === 1 && !d.chungTu.some(p => p.gocId === f.id && (p.kep || []).length);
+    const ten = f.trang ? 'trang ' + f.trang : f.ten;
+    if (!await xacNhan('Gỡ chứng từ', 'Gỡ "' + ten + '" khỏi dòng ' + x.stt + '?' + (f.pnId ? ' Phiếu nhập sẽ về lại kho phiếu chờ.' : xoa ? ' File này do bạn tải lên nên sẽ bỏ khỏi đề nghị.' : ''), 'Gỡ')) return;
+    await goi('tt_ct_kep', { ma: d.ma, dongId, loai: lk, bo: [ctId] });
+    if (xoa) await goi('tt_ct_an', { id: ctId });
+    await sauThaoTac('Đã gỡ khỏi dòng ' + x.stt + '.');
+  }
+  function xacNhan(tieuDe, cau, nut) {
+    return new Promise(ok => {
+      const d = moLop(`<div class="mtt-dau"><h4>${esc(tieuDe)}</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
+        <div class="mtt-than" style="padding-bottom:16px"><p style="margin:0 0 12px">${esc(cau)}</p>
+        <div style="display:flex;gap:8px"><button type="button" class="btn btn-y" id="mttDongY">${esc(nut)}</button><button type="button" class="btn btn-ghost" data-act="dong">Thôi</button></div></div>`, 'hoi');
+      let xong = false;
+      d.querySelector('#mttDongY').onclick = () => { xong = true; dongLop(); ok(true); };
+      new MutationObserver((_, o) => { if (!d.isConnected) { o.disconnect(); if (!xong) ok(false); } }).observe(document.body, { childList: true });
+    });
   }
   /** Danh sách trang để vuốt qua lại khi xem lớn. */
   function nhomXem(nhom) {
@@ -1953,6 +2043,7 @@
     if (act === 'kepThemTep') return chonFile(ds => kepThem(ds));
     if (act === 'kepThemChup') return moChup('mttKepCamX', 'mttKepLuuX', ds => kepThem(ds));
     if (act === 'kepXong') return lamRoi(async () => { const cau = KEP; if (await cau.xong(cau.chon) !== false && KEP === cau && LOP[LOP.length - 1] === lopTen('kep')) dongLop(); }, a);
+    if (act === 'goCT') return lamRoi(() => goKep(+a.dataset.id, +a.dataset.ct, a.dataset.lk), a);
     if (act === 'kepCT') return moKepCT(+a.dataset.id, false);
     if (act === 'kepPN') return moKepCT(+a.dataset.id, true);
     if (act === 'tachCT') return lamRoi(async () => {
