@@ -1533,6 +1533,38 @@ kb('Thanh toán · duyệt song song (' + ten + '): thẻ hiện ai chờ ai, tr
   } finally { await trinh.close(); }
 });
 
+for (const [ten, man, so] of [['máy tính', { width: 1360, height: 900 }, 114], ['điện thoại 360px', { width: 360, height: 780 }, 118]])
+kb('Thanh toán · kiểu mua khi lập phiếu (' + ten + '): chi nhánh chọn 1 trong 3, Mua hàng chỉ có 2 và không thấy phiếu mua lẻ', async () => {
+  const m = await ttDuLieu();
+  dung((await m.goi('tt_ncc_luu', { ten: 'Bia Minh Anh', nganHang: 'VCB', soTk: '0123456789', chuTk: 'MINH ANH' }, await m.dangNhap('ktt'))).ok);
+  const le = await m.ttNhanh();   // phiếu hoàn tiền kiểu cũ = mua lẻ
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, man), sua = '.mtt-lop[data-ten="sua"] ';
+  const chup = async n => { bang(await tranNgang(trang), 0, 'tràn ngang'); await trang.waitForTimeout(400); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-kieu-mua.png') }); };
+  const kieu = () => trang.$$eval(sua + '[data-kieumua]', x => x.map(b => b.dataset.kieumua + (b.classList.contains('on') ? '*' : '')).join());
+  try {
+    await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero');
+    await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '[data-kieumua]');
+    bang(await kieu(), 'le*,tra,no'); dung(!(await trang.$(sua + '.mtt-ai-lap'))); await chup(0);
+    await trang.click(sua + '[data-kieumua="tra"]'); bang(await kieu(), 'le,tra*,no');
+    dung(await trang.isVisible(sua + '[data-f="nhanStk"]'), 'vẫn cần tài khoản nhận tiền hoàn'); dung(/Nhà cung cấp \*/.test(await trang.textContent(sua + '.mtt-sd'))); await chup(1);
+    await trang.fill(sua + '[data-f="nhanTen"]', 'QL'); await trang.fill(sua + '[data-f="nhanStk"]', '00012345678');
+    await trang.fill(sua + '[data-k="noiDung"]', 'Bia tuần này'); await trang.fill(sua + '[data-k="soTien"]', '60000'); await trang.click(sua + '[data-luong="kho"]');
+    await trang.click(sua + '[data-act="luuNhap"]');
+    await trang.waitForFunction(() => /phải chọn nhà cung cấp/.test(document.querySelector('#toast').textContent));
+    await trang.fill(sua + '[data-k="nccTim"]', 'Bia Minh Anh'); await trang.dispatchEvent(sua + '[data-k="nccTim"]', 'change');
+    await trang.click(sua + '[data-act="luuNhap"]'); await trang.waitForSelector(sua, { state: 'detached' });
+    const p = m.sql('SELECT ma, loai, mua_ncc FROM tt_yeu_cau ORDER BY ma DESC LIMIT 1')[0]; bang(p.loai + p.mua_ncc, 'hoan_tien1');
+    dung(/Mua từ nhà cung cấp, hoàn tiền/.test(await trang.textContent('.mtt-lop[data-ten="ct"]')));
+    await trang.click('.mtt-lop[data-ten="ct"] [data-act="sua"]'); await trang.waitForSelector(sua + '[data-kieumua]'); bang(await kieu(), 'le,tra*,no', 'mở lại giữ đúng kiểu');
+    m.sql("UPDATE tt_yeu_cau SET trang_thai='cho_duyet', lo_trinh='[\"KIEM_KHO\",\"NC_VH\",\"KIEM\",\"KTT\",\"CHI\"]' WHERE ma=?", p.ma);
+    await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')); await trang.reload();
+    await dangNhapUI(trang, 'muahang'); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.waitForSelector('.mtt-kbt[data-mo="' + p.ma + '"]'); dung(!(await trang.$('[data-mo="' + le + '"]')), 'không thấy phiếu mua lẻ'); await chup(2);
+    await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '[data-kieumua]'); bang(await kieu(), 'tra,no*'); await chup(3);
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 /** PDF 4 trang như quản lý scan cả xấp phiếu (BMB_PDF_THAT=<file> để thử với bản scan thật). */
 async function taoPdfThu(trinh) {
   if (process.env.BMB_PDF_THAT) return process.env.BMB_PDF_THAT;
@@ -1795,7 +1827,7 @@ kb('Thanh toán · Kế toán trưởng nhập danh mục từ file Excel MIS (x
     await trang.waitForSelector('.mtt-hero');
     await trang.click('.mtt-tabs [data-act="lap"]');
     await trang.waitForSelector('.mtt-lop[data-ten="sua"]');
-    await trang.click('[data-loaiphieu="tra_ncc"]');
+    await trang.click('[data-kieumua="no"]');
     await trang.fill('.mtt-sd[data-i="0"] [data-k="noiDung"]', 'Đá lạnh tuần này');
     await trang.fill('.mtt-sd[data-i="0"] [data-k="soTien"]', '150000'); await trang.click('.mtt-sd[data-i="0"] [data-luong="dichvu"]');   // từ 23/12 phải tự chọn luồng
     const nhan = await trang.$$eval('#mttNccDl option', o => o.map(x => x.value));

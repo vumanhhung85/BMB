@@ -83,7 +83,7 @@
     NGAY_HET_HAN_KHONG_HOP_LE: 'Ngày hết hạn phải sau hôm nay và không quá {maxNgay} ngày.', QUYEN_KHONG_HOP_LE: 'Chọn quyền Thanh toán cần uỷ quyền.',
     KHONG_TU_CAP: 'Không tự cấp quyền cho chính mình.', KHONG_CO_TAI_KHOAN: 'Chọn người được cấp quyền.', KHONG_THAY_DOI: 'Chưa có thay đổi nào so với quyền hiện tại.', MOC_KHONG_HOP_LE: 'Mốc thời gian không hợp lệ (chỉ khôi phục được trong 90 ngày gần đây).', DOI_KHAC_XEM_TRUOC: 'Quyền vừa thay đổi so với bản xem trước. Bấm Xem trước lại.', QUA_NHIEU_THAY_DOI: 'Quá nhiều thay đổi một lần (tối đa 400).', DA_CO_QUYEN_NAY: 'Người này đã có các quyền đó (đến ngày bằng hoặc sau hơn).',
     LECH_CHUNG_TU: 'Dòng {dong}: số tiền lệch chứng từ từ {lamTron}đ trở lên.', BAD_TIEN: 'Dòng {dong}: số tiền không hợp lệ.',
-    CAN_NOI_DUNG: 'Dòng {dong}: nhập nội dung.', CAN_NCC: 'Dòng {dong}: phiếu trả nhà cung cấp phải chọn nhà cung cấp.',
+    CAN_NOI_DUNG: 'Dòng {dong}: nhập nội dung.', CAN_NCC: 'Dòng {dong}: mua từ nhà cung cấp thì phải chọn nhà cung cấp.',
     NCC_KHONG_CO: 'Dòng {dong}: nhà cung cấp đã ngừng dùng.', QUA_NHIEU_DONG: 'Tối đa 60 dòng / phiếu.',
     BAD_FILE: 'Chỉ nhận ảnh (JPG, PNG, WEBP) hoặc PDF.', FILE_QUA_LON: 'File quá 5 MB.', QUA_NHIEU_FILE: 'Tối đa 40 file / phiếu.', QUA_NHIEU_TRANG: 'Tối đa 160 trang / phiếu.',
     CAN_LUONG: 'Dòng {dong}: chọn Dịch vụ hay Hàng nhập kho.', CT_DANG_DUNG: 'Kế toán kho đang dùng trang này làm phiếu nhập, không ẩn được.',
@@ -275,7 +275,8 @@
 .mtt-truong input,.mtt-truong select,.mtt-truong textarea{min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--txt);padding:7px 10px;font:inherit;font-size:14px;font-weight:500;width:100%;box-sizing:border-box}
 .mtt-truong input:focus,.mtt-truong select:focus,.mtt-truong textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--sel)}
 .mtt-hai{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
-.mtt-loai{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.mtt-loai{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.mtt-ai-lap{margin:-4px 0 12px;padding:9px 12px;border-radius:12px;background:#0EA5A41f;border-left:4px solid #0EA5A4}
 .mtt-loai button{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:16px;padding:12px;background:var(--surface);transition:all .15s}
 .mtt-loai button b{display:block;font-size:14.5px}.mtt-loai button small{color:var(--txt-mute);font-size:12px}
 .mtt-loai button.on{border-color:var(--pri);background:var(--sel);box-shadow:0 8px 20px -14px var(--pri)}
@@ -434,7 +435,7 @@
           return `<div class="mtt-kbt" data-mo="${esc(p.ma)}" style="--mau:${p.quaHan ? '#DC3B40' : c.mau}">
             ${xuatDuoc(p) ? `<input type="checkbox" class="mtt-chon" data-chon="${esc(p.ma)}" ${CHON.has(p.ma) ? 'checked' : ''} aria-label="Chọn để xuất UNC">` : ''}
             <div><span class="ma">${esc(p.ma)}</span> ${p.gap ? '<span class="mtt-pill mtt-gap">⚡ GẤP</span>' : ''}${p.toiLam ? '<span class="mtt-pill mtt-toi">👉 Tới lượt bạn</span>' : ''}${p.quaHan ? '<span class="mtt-pill mtt-qh">⏰ Quá hạn</span>' : ''}</div>
-            <div class="nd">${esc(p.noiDung || (DM.loai[p.loai] || ''))}</div>
+            <div class="nd">${esc(p.noiDung || (p.tenLoai || DM.loai[p.loai] || ''))}</div>
             <div class="h1">🏠 ${esc(p.chiNhanhTen)} · 👤 ${esc(p.tenNguoiTao)}</div>
             <div class="h1">${p.buocHienTai ? '⏱ ở bước này ' + esc(tuLuc(p.buocLuc)) + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : esc(m[2] + ' ' + m[1])}${p.dotChi && p.trangThai !== 'da_huy' ? ' · 📅 ' + dotTxt(p.dotChi) : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? ' · 🏦 Đã lập lệnh' : ''}</div>
             ${songSong(p)}${dongSapToi(p)}
@@ -504,8 +505,8 @@
         <div class="gt">
           <div class="h1"><span class="ma">${esc(p.ma)}</span><span class="mtt-pill" style="--mau:${m[0]}">${m[2]} ${m[1]}</span>${p.gap ? '<span class="mtt-pill mtt-gap">⚡ GẤP</span>' : ''}${p.boPhan === 'mua_hang' ? '<span class="mtt-pill" style="--mau:#7C3AED">🛒 Mua tập trung</span>' : ''}
             ${p.dotChi && p.trangThai !== 'da_huy' ? `<span class="mtt-pill mtt-dot" title="Đợt chi">📅 ${dotTxt(p.dotChi)}</span>` : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? '<span class="mtt-pill" style="--mau:#0EA5A4">🏦 Đã lập lệnh</span>' : ''}${p.toiLam ? '<span class="mtt-pill mtt-toi">👉 Tới lượt bạn</span>' : ''}${p.quaHan ? '<span class="mtt-pill mtt-qh">⏰ Quá hạn</span>' : ''}</div>
-          <div class="nd">${esc(p.noiDung || (DM.loai[p.loai] || ''))}</div>
-          <div class="h1">🏠 ${esc(p.chiNhanhTen)} · ${esc(DM.loai[p.loai] || '')} · ${p.soDong} dòng · 👤 ${esc(p.tenNguoiTao)}${p.buocHienTai ? ' · ➡️ ' + esc(tenBuoc(p.buocHienTai)) + ' (' + tuLuc(p.buocLuc) + ')' + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : ''}</div>
+          <div class="nd">${esc(p.noiDung || (p.tenLoai || DM.loai[p.loai] || ''))}</div>
+          <div class="h1">🏠 ${esc(p.chiNhanhTen)} · ${esc(p.tenLoai || DM.loai[p.loai] || '')} · ${p.soDong} dòng · 👤 ${esc(p.tenNguoiTao)}${p.buocHienTai ? ' · ➡️ ' + esc(tenBuoc(p.buocHienTai)) + ' (' + tuLuc(p.buocLuc) + ')' + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : ''}</div>
           ${songSong(p)}${dongSapToi(p)}
           ${cham ? `<div class="mtt-cham">${cham}</div>` : ''}
         </div>
@@ -625,7 +626,7 @@
         ${trung}
         <div class="mtt-box"><h5>🧭 Lộ trình duyệt</h5>${songSong(d)}${buoc}${d.trangThai === 'da_dong' ? `<div class="mtt-nho">Đã chi ngày ${dmy(d.ngayChi)} · UNC ${esc(d.soUnc)}</div>` : ''}</div>
         <div class="mtt-box"><h5>📋 Thông tin</h5><div class="mtt-luoi">
-          <div><small>Chi nhánh</small>${esc(d.chiNhanhTen)}</div><div><small>Loại</small>${esc(DM.loai[d.loai] || '')}</div>
+          <div><small>Chi nhánh</small>${esc(d.chiNhanhTen)}</div><div><small>Loại</small>${esc(d.tenLoai || DM.loai[d.loai] || '')}</div>
           <div><small>Bộ phận</small>${esc(DM.boPhan[d.boPhan] || '')}</div><div><small>Người lập</small>${esc(d.tenNguoiTao)}</div>
           <div><small>Nội dung</small>${esc(d.noiDung || '—')}</div><div><small>Hạn thanh toán</small>${d.hanThanhToan ? dmy(d.hanThanhToan) : '—'}</div>
           ${d.dotChi ? `<div><small>Đợt chi</small><span class="mtt-pill mtt-dot">📅 ${dotTxt(d.dotChi, true)}</span></div>` : ''}
@@ -1292,10 +1293,10 @@
   const kepCuaDong = (d, id) => { const k = (d.chungTu || []).filter(f => !f.an && !['phieu_nhap', 'unc'].includes(f.loai) && (f.kep || []).some(y => y.dongId === id && !y.loai)).map(f => 's' + f.id); return { kep: k, kepCu: k.map(x => +x.slice(1)) }; };
   function moSua(d) {
     const cn = cnTao();
-    SUA = d ? { ma: d.ma, loai: d.loai, boPhan: d.boPhan, chiNhanhId: d.chiNhanhId, gap: !!d.gap, lyDoGap: d.lyDoGap || '', noiDung: d.noiDung, hanThanhToan: d.hanThanhToan, nhanTen: d.nhanTen, nhanNganHang: d.nhanNganHang, nhanMaNh: d.nhanMaNh || '', nhanStk: d.nhanStk,
+    SUA = d ? { ma: d.ma, loai: d.loai, muaNcc: !!d.muaNcc, boPhan: d.boPhan, chiNhanhId: d.chiNhanhId, gap: !!d.gap, lyDoGap: d.lyDoGap || '', noiDung: d.noiDung, hanThanhToan: d.hanThanhToan, nhanTen: d.nhanTen, nhanNganHang: d.nhanNganHang, nhanMaNh: d.nhanMaNh || '', nhanStk: d.nhanStk,
       dong: d.dong.map(x => Object.assign({}, x, { soTienChungTu: x.soTienChungTu == null ? '' : x.soTienChungTu }, kepCuaDong(d, x.id))),
       files: (d.chungTu || []).filter(f => !f.an && !['phieu_nhap', 'unc'].includes(f.loai)).map(mucCT) }
-      : { ma: '', loai: coQ('TAO') ? 'hoan_tien' : 'tra_ncc', boPhan: coQ('TAO') ? 'van_hanh' : 'mua_hang', chiNhanhId: cn.length === 1 ? cn[0].id : '', gap: false, lyDoGap: '', noiDung: '', hanThanhToan: '', nhanTen: '', nhanNganHang: '', nhanMaNh: '', nhanStk: '', dong: [dongMoi()], files: [] };
+      : { ma: '', loai: coQ('TAO') ? 'hoan_tien' : 'tra_ncc', muaNcc: !coQ('TAO'), boPhan: coQ('TAO') ? 'van_hanh' : 'mua_hang', chiNhanhId: cn.length === 1 ? cn[0].id : '', gap: false, lyDoGap: '', noiDung: '', hanThanhToan: '', nhanTen: '', nhanNganHang: '', nhanMaNh: '', nhanStk: '', dong: [dongMoi()], files: [] };
     const cu = lopTen('sua');
     if (!NH) napNH().then(() => veLaiSua());
     if (cu) cu.querySelector('.mtt-tam').innerHTML = htmlSua(); else moLop(htmlSua(), 'sua');
@@ -1306,8 +1307,14 @@
     if (s.ma) return s.boPhan === 'mua_hang' ? ['mua_hang'] : ['van_hanh', 'qc'];
     return [...(coQ('TAO') ? ['van_hanh', 'qc'] : []), ...(coQ('MUA') ? ['mua_hang'] : [])];
   }
+  /** 3 kiểu mua (BMB 25/12): mua lẻ · mua từ NCC đã trả trước · mua từ NCC còn nợ. Bộ phận Mua hàng chỉ mua từ NCC. */
+  const kieuMua = s => s.loai === 'tra_ncc' ? 'no' : s.muaNcc ? 'tra' : 'le';
+  const KIEU_MUA = [['le', '🧾 Mua lẻ, hoàn tiền cho tôi', 'Mua ngoài (hàng hoặc dịch vụ), tôi đã trả tiền'],
+    ['tra', '💵 Mua từ nhà cung cấp, tôi đã trả', 'Xin hoàn lại tiền cho tôi'],
+    ['no', '🏪 Mua từ nhà cung cấp, còn nợ', 'Công ty chuyển thẳng cho nhà cung cấp']];
   function htmlSua() {
-    const s = SUA, cn = cnTao(), cuaCN = nccCuaCN(s.chiNhanhId);   // nhà cung cấp riêng của chi nhánh đứng đầu danh sách
+    const s = SUA; if (s.boPhan === 'mua_hang') s.muaNcc = true;
+    const kieu = kieuMua(s), cn = cnTao(), cuaCN = nccCuaCN(s.chiNhanhId);   // nhà cung cấp riêng của chi nhánh đứng đầu danh sách
     const noiDl = '<datalist id="mttNoiNhanDl"><option value="Kho tổng"></option>' + (C.chiNhanh() || []).map(c => `<option value="${esc(c.ten)}"></option>`).join('') + '</datalist>';
     const nccDl = noiDl + '<datalist id="mttNccDl">' + [...new Set([...cuaCN, ...(DM.ncc || []).filter(n => n.hoatDong)])].map(n => `<option value="${esc(nccNhan(n))}"></option>`).join('') + '</datalist>';
     const hmOpt = v => '<option value="">— Hạng mục (không bắt buộc) —</option>' + (DM.hangMuc || []).filter(h => h.hoatDong || h.ma === v).map(h => `<option value="${esc(h.ma)}" ${h.ma === v ? 'selected' : ''}>${esc(h.ten)}</option>`).join('');
@@ -1319,7 +1326,7 @@
         <label class="mtt-truong" style="grid-column:1/-1">Nội dung *<input data-k="noiDung" value="${esc(x.noiDung)}" maxlength="300" placeholder="vd: Mua 2 bóng đèn LED phòng 5"></label>
         <label class="mtt-truong">Số tiền đề nghị *<input data-k="soTien" inputmode="numeric" value="${x.soTien === '' ? '' : (Number(x.soTien) || 0).toLocaleString('vi-VN')}" placeholder="0"></label>
         <label class="mtt-truong">Số tiền trên chứng từ<input data-k="soTienChungTu" inputmode="numeric" value="${x.soTienChungTu === '' || x.soTienChungTu == null ? '' : Number(x.soTienChungTu).toLocaleString('vi-VN')}" placeholder="nếu làm tròn"></label>
-        <label class="mtt-truong mtt-c3">Nhà cung cấp ${s.loai === 'tra_ncc' ? '*' : ''}<span style="display:flex;gap:6px"><input data-k="nccTim" list="mttNccDl" autocomplete="off" value="${esc(x.nccMa ? nccNhanMa(x.nccMa) : '')}" placeholder="Gõ tên hoặc mã MIS để tìm…" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" data-act="nccNhanh" data-i="${i}" title="Thêm nhà cung cấp mới">➕ Mới</button></span>${cuaCN.length && !x.nccMa ? `<span class="mtt-goi-ncc">Của chi nhánh: ${cuaCN.slice(0, 4).map(n => `<button type="button" class="mtt-uq-chip" data-act="nccGoi" data-ma="${esc(n.ma)}">${esc(nccNhan(n))}</button>`).join('')}</span>` : ''}</label>
+        <label class="mtt-truong mtt-c3">Nhà cung cấp ${kieu !== 'le' ? '*' : ''}<span style="display:flex;gap:6px"><input data-k="nccTim" list="mttNccDl" autocomplete="off" value="${esc(x.nccMa ? nccNhanMa(x.nccMa) : '')}" placeholder="Gõ tên hoặc mã MIS để tìm…" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" data-act="nccNhanh" data-i="${i}" title="Thêm nhà cung cấp mới">➕ Mới</button></span>${cuaCN.length && !x.nccMa ? `<span class="mtt-goi-ncc">Của chi nhánh: ${cuaCN.slice(0, 4).map(n => `<button type="button" class="mtt-uq-chip" data-act="nccGoi" data-ma="${esc(n.ma)}">${esc(nccNhan(n))}</button>`).join('')}</span>` : ''}</label>
         <label class="mtt-truong mtt-c3">Hạng mục<select data-k="hangMucMa">${hmOpt(x.hangMucMa)}</select></label>
         <label class="mtt-truong">Loại chứng từ<select data-k="loaiChungTu">${ctOpt(x.loaiChungTu)}</select></label>
         <label class="mtt-truong">Số hoá đơn / chứng từ<input data-k="soHoaDon" value="${esc(x.soHoaDon)}" maxlength="40"></label>
@@ -1329,8 +1336,8 @@
       </div>${x.luong ? '' : '<div class="mtt-nho" style="margin-top:8px;color:var(--warn)">Chọn <b>Hàng nhập kho</b> nếu hàng đã vào kho chi nhánh (bia, nước, vật tư), chọn <b>Dịch vụ</b> nếu là công sửa, phí, đồ không qua kho.</div>'}${kepHtmlSua(x, i)}${x.kiem === 'tra_ve' ? `<div class="mtt-canh" style="margin:8px 0 0">❌ Kế toán ghi: ${esc(x.kiemGhiChu || 'sai / thiếu')}</div>` : ''}</div>`).join('');
     return nccDl + nhDl() + `<div class="mtt-dau"><h4>${s.ma ? '✏️ Sửa ' + esc(s.ma) : '➕ Lập đề nghị thanh toán'}</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
       <div class="mtt-than">
-        <div class="mtt-loai"><button type="button" data-loaiphieu="hoan_tien" class="${s.loai === 'hoan_tien' ? 'on' : ''}"><b>💵 Hoàn tiền cho tôi</b><small>Tôi đã trả trước, xin hoàn lại</small></button>
-          <button type="button" data-loaiphieu="tra_ncc" class="${s.loai === 'tra_ncc' ? 'on' : ''}"><b>🏪 Trả nhà cung cấp</b><small>Công ty chuyển thẳng cho NCC</small></button></div>
+        <div class="mtt-loai">${KIEU_MUA.filter(k => k[0] !== 'le' || s.boPhan !== 'mua_hang').map(k => `<button type="button" data-kieumua="${k[0]}" aria-pressed="${kieu === k[0]}" class="${kieu === k[0] ? 'on' : ''}"><b>${k[1]}</b><small>${k[2]}</small></button>`).join('')}</div>
+        ${kieu !== 'le' ? `<div class="mtt-nho mtt-ai-lap">🤝 Ai đặt hàng thì người đó lập phiếu${s.boPhan === 'mua_hang' ? ', chi nhánh không lập lại.' : '. Hàng do bộ phận Mua hàng đặt thì chi nhánh không lập nữa.'}</div>` : ''}
         <div class="mtt-box"><div class="mtt-hai">
           ${s.boPhan === 'mua_hang' ? `<div class="mtt-truong">Chi nhánh<b style="padding:9px 0">🛒 Văn phòng (mua tập trung)</b></div>` : cn.length > 1 && !s.ma ? `<label class="mtt-truong">Chi nhánh *<select data-f="chiNhanhId"><option value="">— Chọn —</option>${cn.map(c => `<option value="${esc(c.id)}" ${c.id === s.chiNhanhId ? 'selected' : ''}>${esc(c.ten)}</option>`).join('')}</select></label>` : `<div class="mtt-truong">Chi nhánh<b style="padding:9px 0">${esc(tenCN(s.chiNhanhId) || '—')}</b></div>`}
           ${bpChon(s).length > 1 ? `<label class="mtt-truong">Bộ phận<select data-f="boPhan">${bpChon(s).map(k => `<option value="${k}" ${k === s.boPhan ? 'selected' : ''}>${esc(DM.boPhan[k])}</option>`).join('')}</select></label>` : `<div class="mtt-truong">Bộ phận<b style="padding:9px 0">${esc(DM.boPhan[s.boPhan] || '')}</b></div>`}
@@ -1383,9 +1390,9 @@
     if (thieu >= 0) { C.toast(LOI.CAN_LUONG.replace('{dong}', thieu + 1), 'bad'); const o = lopTen('sua').querySelector('.mtt-sd[data-i="' + thieu + '"]'); if (o) o.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     await lamRoi(async () => {
       let ma = s.ma;
-      if (!ma) { ma = (await goi('tt_tao', { loai: s.loai, boPhan: s.boPhan, chiNhanhId: s.chiNhanhId })).ma; s.ma = ma; }
+      if (!ma) { ma = (await goi('tt_tao', { loai: s.loai, muaNcc: !!s.muaNcc, boPhan: s.boPhan, chiNhanhId: s.chiNhanhId })).ma; s.ma = ma; }
       const dong = s.dong.map(d => Object.assign({}, d, { soTien: soTien(d.soTien), soTienChungTu: d.soTienChungTu === '' || d.soTienChungTu == null ? '' : soTien(d.soTienChungTu) }));
-      const luu = await goi('tt_sua', { ma, loai: s.loai, boPhan: s.boPhan, gap: !!s.gap, lyDoGap: s.lyDoGap, noiDung: s.noiDung, hanThanhToan: s.hanThanhToan, nhanTen: s.nhanTen, nhanNganHang: s.nhanNganHang, nhanMaNh: s.nhanMaNh || '', nhanStk: s.nhanStk, dong: dong.map(d => Object.assign({}, d, { kep: undefined, kepCu: undefined })) });
+      const luu = await goi('tt_sua', { ma, loai: s.loai, muaNcc: !!s.muaNcc, boPhan: s.boPhan, gap: !!s.gap, lyDoGap: s.lyDoGap, noiDung: s.noiDung, hanThanhToan: s.hanThanhToan, nhanTen: s.nhanTen, nhanNganHang: s.nhanNganHang, nhanMaNh: s.nhanMaNh || '', nhanStk: s.nhanStk, dong: dong.map(d => Object.assign({}, d, { kep: undefined, kepCu: undefined })) });
       s.dong.forEach((d, i) => { d.id = luu.dongIds[i]; });   // bấm lưu lại (vd mạng rớt giữa chừng) thì cập nhật đúng dòng, không tạo dòng mới
       const con = await taiLenMuc(ma, s.files);
       for (const d of s.dong) {
@@ -2006,7 +2013,7 @@
     const mo2 = t.closest('[data-mo2]'); if (mo2) { e.preventDefault(); return moChiTiet(mo2.dataset.mo2); }
     if (t.matches('[data-chon]')) return;   // ô chọn xuất UNC (xử lý ở change)
     const tab = t.closest('[data-tab]'); if (tab && K.contains(tab)) { TAB = tab.dataset.tab; return veTrang(); }
-    const lp = t.closest('[data-loaiphieu]'); if (lp && SUA) { SUA.loai = lp.dataset.loaiphieu; return veLaiSua(); }
+    const lp = t.closest('[data-kieumua]'); if (lp && SUA) { const k = lp.dataset.kieumua; SUA.loai = k === 'no' ? 'tra_ncc' : 'hoan_tien'; SUA.muaNcc = k !== 'le'; return veLaiSua(); }
     const lg = t.closest('[data-luong]'); if (lg && SUA) { const i = +lg.closest('[data-i]').dataset.i; SUA.dong[i].luong = lg.dataset.luong; return veLaiSua(); }
     const the = t.closest('[data-mo]'); if (the && !t.closest('[data-act]')) return moChiTiet(the.dataset.mo);
     const a = t.closest('[data-act]'); if (!a) return;

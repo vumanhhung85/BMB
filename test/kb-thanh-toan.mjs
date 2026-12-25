@@ -1347,3 +1347,42 @@ kb('Thanh toán · đổi luồng khi đang song song: Vận hành đã duyệt 
   bang(m.buoc(ma), 'KIEM'); bangJ(JSON.parse(m.phieu(ma).lo_trinh), ['NC_VH', 'KIEM', 'KTT', 'CHI']);
 });
 
+/* ═══ Kiểu mua + phạm vi xem của người Mua hàng (BMB 25/12/2026) ═══ */
+kb('Thanh toán · Mua hàng chỉ thấy phiếu mua từ nhà cung cấp (đã trả hoặc còn nợ), không thấy mua lẻ của chi nhánh; mua từ NCC thì bắt buộc chọn NCC từng dòng', async () => {
+  const m = await ttChuanBi(), tk = m.tk, ncc = await m.nccMoi();
+  const lap = async (u, o) => {
+    const nen = { loai: o.loai, muaNcc: o.muaNcc, boPhan: o.boPhan || 'van_hanh', chiNhanhId: 'CN01' };
+    const ma = (await m.goi('tt_tao', nen, tk[u])).ma; dung(ma);
+    const r = await m.goi('tt_sua', { ...nen, ma, noiDung: 'x', nhanTen: 'A', nhanNganHang: 'ACB', nhanStk: '00012345678', dong: [{ noiDung: 'Bia', luong: 'kho', soTien: 90000, loaiChungTu: 'khong', nccMa: o.ncc || '' }] }, tk[u]);
+    if (r.ok) await m.gui(ma, u);
+    return { ma, r };
+  };
+  const mua = async ma => { const a = (await m.goi('tt_list', { loc: 'tat_ca' }, tk.muahang)).data.some(p => p.ma === ma), c = await m.goi('tt_chi_tiet', { ma }, tk.muahang); bang(!!c.ok, a, 'danh sách và chi tiết khớp nhau'); return a ? c.data : null; };
+  // Chi nhánh: 3 kiểu
+  const le = await lap('ql01', { loai: 'hoan_tien', ncc });   // mua lẻ, dù dòng có gắn NCC (MIS có mã "bán lẻ")
+  const tra = await lap('ql01', { loai: 'hoan_tien', muaNcc: true, ncc }), no = await lap('ql01', { loai: 'tra_ncc', ncc });
+  dung(le.r.ok && tra.r.ok && no.r.ok);
+  bang(await mua(le.ma), null, 'mua lẻ thì không thấy');
+  let d = await mua(tra.ma); bangJ([d.muaNcc, d.tenLoai], [true, 'Mua từ nhà cung cấp, hoàn tiền']); dung(d.nhanStk.startsWith('••••'), 'không thấy đủ số tài khoản');
+  bangJ([d.toiLam, d.kepDuoc, d.kepPnDuoc], [false, false, false], 'chỉ xem');
+  d = await mua(no.ma); bang(d.tenLoai, 'Mua từ nhà cung cấp, còn nợ');
+  const f = m.sql('SELECT id FROM tt_chung_tu WHERE ma_yc=?', le.ma); bang(f.length, 0);
+  const anh = await m.goi('tt_ct_them', { ma: le.ma, loai: 'khac', ten: 'a.jpg', data: JPG('le') }, tk.ktkho); dung(anh.ok, anh.error);
+  dung(!(await m.goi('tt_ct_tai', { id: anh.id }, tk.muahang)).ok, 'không mở được chứng từ của phiếu mua lẻ');
+  bang((await m.goi('tt_duyet', { ma: tra.ma }, tk.muahang)).error, 'FORBIDDEN');
+  // Vai khác vẫn thấy đủ
+  for (const u of ['vh1', 'ktkho', 'ktt']) dung((await m.goi('tt_chi_tiet', { ma: le.ma }, tk[u])).ok, u + ' vẫn thấy mua lẻ');
+  // Mua từ NCC mà đã trả trước: vẫn phải chọn NCC từng dòng
+  bang((await lap('ql01', { loai: 'hoan_tien', muaNcc: true })).r.error, 'CAN_NCC'); dung((await lap('ql01', { loai: 'hoan_tien' })).r.ok, 'mua lẻ thì không bắt');
+  // Đổi kiểu khi sửa: chuyển về mua lẻ thì Mua hàng hết thấy
+  dung((await m.goi('tt_tra_ve', { ma: tra.ma, lyDo: 'Chọn nhầm kiểu' }, tk.ktkho)).ok);
+  const nen = { ma: tra.ma, noiDung: 'x', nhanTen: 'A', nhanNganHang: 'ACB', nhanStk: '00012345678', dong: [{ noiDung: 'Bia', luong: 'kho', soTien: 90000, loaiChungTu: 'khong', nccMa: ncc }] };
+  dung((await m.goi('tt_sua', { ...nen, loai: 'hoan_tien' }, tk.ql01)).ok); bang(m.phieu(tra.ma).mua_ncc, 1, 'giao diện cũ không gửi kiểu mua thì giữ nguyên');
+  dung((await m.goi('tt_sua', { ...nen, loai: 'hoan_tien', muaNcc: false }, tk.ql01)).ok); bang(await mua(tra.ma), null);
+  // Phiếu của Mua hàng: trả trước hoặc còn nợ, không qua duyệt nhu cầu, luôn là mua từ NCC
+  bang((await lap('muahang', { loai: 'hoan_tien', boPhan: 'mua_hang' })).r.error, 'CAN_NCC');
+  for (const loai of ['hoan_tien', 'tra_ncc']) {
+    const x = await lap('muahang', { loai, boPhan: 'mua_hang', muaNcc: false, ncc }); dung(x.r.ok, x.r.error);
+    bang(JSON.parse(m.phieu(x.ma).lo_trinh).join(), 'KIEM_KHO,KIEM,KTT,CHI'); dung((await mua(x.ma)).muaNcc);
+  }
+});
