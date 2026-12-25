@@ -1209,6 +1209,9 @@ kb('Thanh toán · tài khoản Nghiệp vụ (điện thoại 390px) vào thẳ
     bang(m.buocTT(ma), 'KIEM');
     await vao('ktthuchi');
     await trang.click('.mtt-the[data-mo="' + ma + '"]');
+    const dk = m.sql(`SELECT id FROM tt_dong WHERE ma_yc=? AND luong='kho'`, ma)[0].id;
+    await trang.click('.mtt-lop[data-ten="ct"] [data-act="kiemDat"][data-id="' + dk + '"]');   // đối chiếu phiếu nhập
+    await trang.waitForSelector('.mtt-lop[data-ten="ct"] [data-act="kiemDat"][data-id="' + dk + '"]', { state: 'detached' });
     await trang.click('.mtt-lop[data-ten="ct"] [data-act="kiemDat"]');
     await trang.waitForFunction(() => !document.querySelector('.mtt-lop [data-act="kiemDat"]'), null, { timeout: 8000 });
     bang(m.buocTT(ma), 'KTT');
@@ -1239,7 +1242,7 @@ kb('Thanh toán · kế toán thanh toán: mở từ nút Telegram (?tt=), xuấ
   dung((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', ten: 'pn.pdf', data: 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n% pn\n').toString('base64') }, tk.ktkho)).ok);
   for (const d of m.sql('SELECT id, luong FROM tt_dong WHERE ma_yc=? AND luong=\'kho\'', ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktkho)).ok);
   dung((await m.goi('tt_duyet', { ma }, tk.vh1)).ok);
-  for (const d of m.sql('SELECT id, luong FROM tt_dong WHERE ma_yc=? AND luong<>\'kho\'', ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk[d.luong === 'kho' ? 'ktkho' : 'ktthuchi'])).ok);
+  for (const d of m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktthuchi)).ok);
   dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
   dung((await m.goi('tt_anh_xa', { luu: true, loai: 'chi_nhanh', ds: [{ maNoiBo: 'CN01', maKeToan: '0042' }] }, tk.ktt)).ok);
   bang(m.buocTT(ma), 'CHI');
@@ -1475,43 +1478,56 @@ kb('Thanh toán · kẹp nhầm phiếu nhập (' + ten + '): kế toán kho b�
     await trang.waitForSelector(ct + '[data-act="kiemDat"]', { state: 'detached' });
     bang(await trang.$$eval(ct + '[data-act="goCT"]', x => x.length), 0, 'sang người sau thì hết nút ✕');
     dung((await m.goi('tt_duyet', { ma }, await m.dangNhap('vh1'))).ok);
+    dung((await m.goi('tt_kiem', { ma, dong: [{ id: d1, dat: true }] }, await m.dangNhap('ktthuchi'))).quaBuoc);
     await ra(); await mo('ktt');
     await trang.click(ct + '[data-act="traVe"]'); await trang.waitForSelector('.mtt-ve');
-    bang(await trang.$$eval('.mtt-ve input', x => x.map(i => i.value).join()), ',KIEM_KHO');
+    bang(await trang.$$eval('.mtt-ve input', x => x.map(i => i.value).join()), ',KIEM_KHO,KIEM');
     await trang.click('.mtt-ve label:has([value="KIEM_KHO"])'); await trang.fill('#mttHoi', 'Kẹp nhầm phiếu'); bang(await tranNgang(trang), 0); await chup(0);
     await trang.click('#mttHoiOk'); await trang.waitForFunction(() => /trả lại để sửa/.test(document.querySelector('.mtt-lop[data-ten="ct"]').textContent));
     await ra(); await mo('ktkho');
     await trang.waitForSelector(ct + '[data-act="goCT"]'); dung(/trả lại để sửa:.*Kẹp nhầm phiếu/.test(await trang.textContent(ct))); await chup(1);
     await trang.click(ct + '[data-act="kiemDat"]'); await trang.waitForSelector(ct + '[data-act="kiemDat"]', { state: 'detached' });
-    bang(m.sql('SELECT lo_trinh l, buoc b FROM tt_yeu_cau WHERE ma=?', ma).map(p => JSON.parse(p.l)[p.b])[0], 'KTT', 'về thẳng kế toán trưởng');
+    bang(m.sql('SELECT lo_trinh l, buoc b FROM tt_yeu_cau WHERE ma=?', ma).map(p => JSON.parse(p.l)[p.b])[0], 'KIEM', 'không duyệt lại nhu cầu, qua kế toán thu chi đối chiếu phiếu mới');
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
 
-for (const [ten, man, so] of [['máy tính', { width: 1360, height: 900 }, 104], ['điện thoại 360px', { width: 360, height: 780 }, 108]])
-kb('Thanh toán · chưa tới lượt (' + ten + '): trưởng Vận hành thấy phiếu đang chờ kế toán kho, xong mới tới mình; tới lượt thì có nút Duyệt', async () => {
+for (const [ten, man, so] of [['máy tính', { width: 1360, height: 900 }, 104], ['điện thoại 360px', { width: 360, height: 780 }, 110]])
+kb('Thanh toán · duyệt song song (' + ten + '): thẻ hiện ai chờ ai, trưởng Vận hành duyệt trong lúc kế toán kho chưa xong, kế toán thu chi đối chiếu phiếu nhập', async () => {
   const m = await ttDuLieu(), ql = await m.dangNhap('ql01');
   const ma = (await m.goi('tt_tao', { loai: 'hoan_tien', chiNhanhId: 'CN01' }, ql)).ma;
   dung((await m.goi('tt_sua', { ma, loai: 'hoan_tien', noiDung: 'Mua bia và nước', nhanTen: 'QL', nhanNganHang: 'ACB', nhanStk: '00012345678', dong: [{ noiDung: 'Mua bia', luong: 'kho', soTien: 60000, loaiChungTu: 'khong' }, { noiDung: 'Nước cho thợ', luong: 'dichvu', soTien: 20000, loaiChungTu: 'khong' }] }, ql)).ok);
   dung((await m.goi('tt_ct_them', { ma, loai: 'chung_tu', ten: 'hd.jpg', data: 'data:image/jpeg;base64,' + Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]).toString('base64') }, ql)).ok);
   dung((await m.goi('tt_gui', { ma }, ql)).ok);
   const { trinh, trang, loiJS } = await moTrinhDuyet(m, man), ct = '.mtt-lop[data-ten="ct"] ', chu = q => trang.textContent(q);
-  const chup = async n => { bang(await tranNgang(trang), 0, 'tràn ngang'); await trang.waitForTimeout(400); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-dang-cho.png') }); };
+  const chup = async n => { bang(await tranNgang(trang), 0, 'tràn ngang'); await trang.waitForTimeout(400); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-song-song.png') }); };
+  const mo = async u => { await dangNhapUI(trang, u); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]'); };
+  const ra = async () => { await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')); await trang.reload(); };
   try {
-    await dangNhapUI(trang, 'vh1'); await trang.waitForSelector('.mtt-hero');
-    await trang.click('#mttTabs [data-tab="cho"]'); await trang.waitForSelector('.mtt-sapds [data-mo="' + ma + '"]'); await chup(0);
-    await trang.click('#mttTabs [data-tab="tat"]'); await trang.waitForSelector('.mtt-kbt .mtt-sap');
-    dung(/Đang chờ kế toán kho, xong sẽ tới bạn duyệt nhu cầu cả phiếu/.test(await chu('.mtt-kbt .mtt-sap'))); await chup(1);
-    await trang.click('.mtt-kbt[data-mo="' + ma + '"]'); await trang.waitForSelector(ct + '.mtt-sap.to');
-    dung(/Đang chờ kế toán kho kiểm phiếu nhập kho\. Xong sẽ tới bạn duyệt nhu cầu cả phiếu\./.test(await chu(ct + '.mtt-sap.to')), await chu(ct + '.mtt-sap.to'));
-    bang(await trang.$$eval(ct + '[data-act="duyet"]', x => x.length), 0); await chup(2);
-    // Kế toán kho làm xong → mở lại: hết dòng báo, có nút Duyệt
+    // Kế toán thu chi: chưa tới lượt, thấy đang chờ cả hai người
+    await mo('ktthuchi'); await trang.waitForSelector('.mtt-kbt .mtt-sap');
+    dung(/Đang chờ kế toán kho và trưởng Vận hành, xong sẽ tới bạn kiểm chứng từ/.test(await chu('.mtt-kbt .mtt-sap')), await chu('.mtt-kbt .mtt-sap'));
+    await ra(); await mo('vh1'); await trang.waitForSelector('.mtt-kbt .mtt-ss');
+    dung(/Kế toán kho: chờ.*Vận hành: chờ/.test(await chu('.mtt-kbt .mtt-ss'))); await chup(0);
+    await trang.click('.mtt-kbt[data-mo="' + ma + '"]'); await trang.waitForSelector(ct + '[data-act="duyet"]');
+    dung(/Duyệt nhu cầu/.test(await chu(ct + '[data-act="duyet"]')));
+    bang(await trang.$$eval(ct + '.mtt-buoc em', x => x.length), 1); await chup(1);
+    await trang.click(ct + '[data-act="duyet"]');
+    await trang.waitForFunction(() => /Phiếu còn chờ kế toán kho/.test(document.querySelector('#toast').textContent));
+    await trang.waitForSelector(ct + '[data-act="duyet"]', { state: 'detached' });
+    dung(/Kế toán kho: chờ.*Vận hành: đã duyệt/.test(await chu(ct + '.mtt-ss')), await chu(ct + '.mtt-ss')); await chup(2);
+    bang(m.sql('SELECT lo_trinh l, buoc b FROM tt_yeu_cau WHERE ma=?', ma).map(p => JSON.parse(p.l)[p.b])[0], 'KIEM_KHO');
+    // Kế toán kho kiểm xong → sang thẳng kế toán thu chi, đối chiếu phiếu nhập
     const kho = await m.dangNhap('ktkho'), d1 = m.sql("SELECT id FROM tt_dong WHERE ma_yc=? AND luong='kho'", ma)[0].id;
     dung((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', ten: 'pn.pdf', data: 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n%x').toString('base64'), dongId: d1 }, kho)).ok);
-    dung((await m.goi('tt_kiem', { ma, dong: [{ id: d1, dat: true, soPhieuNhap: 'NH1' }] }, kho)).ok);
-    await trang.click(ct + '[data-act="dong"]'); await trang.waitForSelector(ct, { state: 'detached' });
-    await trang.click('[data-mo="' + ma + '"]'); await trang.waitForSelector(ct + '[data-act="duyet"]');
-    bang(await trang.$$eval(ct + '.mtt-sap', x => x.length), 0);
+    dung((await m.goi('tt_kiem', { ma, dong: [{ id: d1, dat: true, soPhieuNhap: 'NH1' }] }, kho)).quaBuoc);
+    await ra(); await mo('ktthuchi'); await trang.click('[data-mo="' + ma + '"]'); await trang.waitForSelector(ct + '[data-kho]');
+    dung(/Chờ đối chiếu phiếu nhập/.test(await chu(ct))); await trang.locator(ct + '[data-kho]').scrollIntoViewIfNeeded(); await chup(3);
+    await trang.click(ct + '[data-act="kiemDat"][data-id="' + d1 + '"]');
+    await trang.waitForSelector(ct + '[data-kho]', { state: 'detached' });
+    await trang.click(ct + '[data-act="kiemDat"]');
+    await trang.waitForSelector(ct + '[data-act="kiemDat"]', { state: 'detached' });
+    bang(m.sql('SELECT lo_trinh l, buoc b FROM tt_yeu_cau WHERE ma=?', ma).map(p => JSON.parse(p.l)[p.b])[0], 'KTT');
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
@@ -1829,7 +1845,7 @@ kb('Thanh toán · Mua hàng (điện thoại 390px) lập phiếu mua tập tru
     await trang.waitForSelector('.mtt-lop[data-ten="sua"]', { state: 'detached', timeout: 10000 });
     const p = m.sql('SELECT * FROM tt_yeu_cau ORDER BY tao_luc DESC LIMIT 1')[0];
     bang(p.chi_nhanh_id, 'VP'); bang(p.bo_phan, 'mua_hang'); bang(p.gap, 1); bang(p.dot_chi, '');
-    bang(JSON.parse(p.lo_trinh).join(), 'KIEM_KHO,KTT,TGD,CHI');
+    bang(JSON.parse(p.lo_trinh).join(), 'KIEM_KHO,KIEM,KTT,TGD,CHI');
     bang(m.sql('SELECT noi_nhan FROM tt_dong WHERE ma_yc=?', p.ma)[0].noi_nhan, 'Kho tổng');
     await trang.waitForSelector('.mtt-the[data-mo="' + p.ma + '"] .mtt-gap', { timeout: 8000 });   // đang ở tab Phiếu của tôi
     // Kế toán kho: kiểm (đính phiếu nhập qua API cho nhanh), rồi sau bước vẫn đẩy lại + sửa số được
@@ -1837,6 +1853,8 @@ kb('Thanh toán · Mua hàng (điện thoại 390px) lập phiếu mua tập tru
     dung((await m.goi('tt_ct_them', { ma: p.ma, loai: 'phieu_nhap', ten: 'pn.pdf', data: 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n% pn1\n').toString('base64') }, kho)).ok);
     const dk = m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', p.ma)[0].id;
     dung((await m.goi('tt_kiem', { ma: p.ma, dong: [{ id: dk, dat: true, soPhieuNhap: 'NK-01' }] }, kho)).ok);
+    bang(m.buocTT(p.ma), 'KIEM');
+    dung((await m.goi('tt_kiem', { ma: p.ma, dong: [{ id: dk, dat: true }] }, await m.dangNhap('ktthuchi'))).ok);
     bang(m.buocTT(p.ma), 'KTT');
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')).catch(() => {});
     await dangNhapUI(trang, 'ktkho');
@@ -1960,7 +1978,7 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
       const b = m.buocTT(ma);
       if (b === 'KIEM_KHO') { dung((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', ten: 'pn.pdf', data: PDFx }, tk.ktkho)).ok); for (const d of m.sql(`SELECT id FROM tt_dong WHERE ma_yc=? AND luong='kho'`, ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktkho)).ok); }
       else if (b === 'NC_VH') dung((await m.goi('tt_duyet', { ma }, tk.vh1)).ok);
-      else if (b === 'KIEM') { for (const d of m.sql(`SELECT id FROM tt_dong WHERE ma_yc=? AND luong<>'kho'`, ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktthuchi)).ok); }
+      else if (b === 'KIEM') { for (const d of m.sql(`SELECT id FROM tt_dong WHERE ma_yc=?`, ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktthuchi)).ok); }
       else if (b === 'KTT') dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
     }
     bang(m.buocTT(ma), 'CHI');

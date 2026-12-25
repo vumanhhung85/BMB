@@ -38,16 +38,30 @@
   /* Phiếu đang chờ người khác: [đang chờ ai làm gì, tới bạn thì làm gì] */
   const CHO_AI = {
     KIEM_KHO: ['kế toán kho', 'kiểm phiếu nhập kho'], NC_VH: ['trưởng Vận hành', 'duyệt nhu cầu cả phiếu'], NC_QC: ['trưởng QC', 'duyệt nhu cầu cả phiếu'],
-    NC_CAO: ['Tổng Giám đốc', 'duyệt nhu cầu cả phiếu'], KIEM: ['kế toán thu chi', 'kiểm các dòng dịch vụ'], KTT: ['kế toán trưởng', 'duyệt'],
+    NC_CAO: ['Tổng Giám đốc', 'duyệt nhu cầu cả phiếu'], KIEM: ['kế toán thu chi', 'kiểm chứng từ'], KTT: ['kế toán trưởng', 'duyệt'],
     TGD: ['Tổng Giám đốc', 'duyệt'], CHI: ['kế toán', 'lập lệnh, chi tiền']
   };
   const aiLam = c => CHO_AI[c] || [tenBuoc(c), ''];
   const sapToiNgay = p => !!(p.sapToi && p.sapToi.con === 1);
-  const dongSapToi = p => sapToiNgay(p) ? `<div class="mtt-sap">⏳ Đang chờ <b>${esc(aiLam(p.buocHienTai)[0])}</b>, xong sẽ tới bạn ${esc(aiLam(p.sapToi.buoc)[1])}</div>` : '';
+  /* Duyệt song song: kế toán kho và người duyệt nhu cầu làm cùng lúc */
+  const aiDangCho = p => aiLam(p.buocHienTai)[0] + (p.ncMo ? ' và ' + aiLam(p.ncMo)[0] : '');
+  const NGAN_NC = { NC_VH: 'Vận hành', NC_QC: 'QC', NC_CAO: 'Tổng Giám đốc' };
+  function songSong(p) {
+    if (p.trangThai !== 'cho_duyet') return '';
+    const lt = p.loTrinh || [], k = lt.indexOf('KIEM_KHO'), nc = lt[k + 1] || '';
+    if (k < 0 || !NGAN_NC[nc]) return '';
+    let kho, duyet;
+    if (p.buoc === k && (p.ncMo || p.ncXong === nc)) { kho = false; duyet = p.ncXong === nc; }
+    else if (p.buoc === k + 1) { kho = true; duyet = false; }
+    else return '';
+    const o = (xong, ten, chu) => `<span class="${xong ? 'xong' : ''}">${xong ? '✓' : '⏳'} ${ten}: <b>${xong ? chu : 'chờ'}</b></span>`;
+    return `<div class="mtt-ss">${o(kho, 'Kế toán kho', 'đã kiểm')}${o(duyet, NGAN_NC[nc], 'đã duyệt')}</div>`;
+  }
+  const dongSapToi = p => sapToiNgay(p) ? `<div class="mtt-sap">⏳ Đang chờ <b>${esc(aiDangCho(p))}</b>, xong sẽ tới bạn ${esc(aiLam(p.sapToi.buoc)[1])}</div>` : '';
   function baoDangCho(d) {
     if (d.trangThai !== 'cho_duyet' || !d.buocHienTai || d.toiLam || d.loiBuoc === 'KHONG_TU_DUYET' || d.loiBuoc === 'DA_LAM_BUOC_KHAC') return '';
     const [ai, lam] = aiLam(d.buocHienTai), st = d.sapToi;
-    return `<div class="mtt-sap to">⏳ <div>Đang chờ <b>${esc(ai)}</b> ${esc(lam)}.${st ? (st.con === 1 ? ' Xong sẽ tới bạn ' : ` Còn ${st.con} bước nữa mới tới bạn `) + '<b>' + esc(aiLam(st.buoc)[1]) + '</b>.' : ''}</div></div>`;
+    return `<div class="mtt-sap to">⏳ <div>Đang chờ <b>${esc(ai)}</b> ${esc(lam)}${d.ncMo ? ` và <b>${esc(aiLam(d.ncMo)[0])}</b> ${esc(aiLam(d.ncMo)[1])} (làm cùng lúc)` : ''}.${st ? (st.con === 1 ? ' Xong sẽ tới bạn ' : ` Còn ${st.con} bước nữa mới tới bạn `) + '<b>' + esc(aiLam(st.buoc)[1]) + '</b>.' : ''}</div></div>`;
   }
 
   const TT_MAU = { nhap: ['#8C7BA6', 'Nháp', '📝'], cho_duyet: ['#2563EB', 'Đang duyệt', '⏳'], can_bo_sung: ['#E8892B', 'Cần bổ sung', '↩️'], da_dong: ['#15803D', 'Đã chi', '✅'], da_huy: ['#DC3B40', 'Đã huỷ', '⛔'] };
@@ -245,6 +259,11 @@
 .mtt-uq-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin:6px 0 10px}
 .mtt-uq-q label{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;font-size:13px;cursor:pointer}
 .mtt-uq-q input{width:18px;min-height:18px;margin-top:1px}
+.mtt-ss{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.mtt-ss span{padding:3px 9px;border-radius:99px;font-size:12px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+.mtt-ss span.xong{background:transparent;color:#15803D;border-color:#15803D}
+.mtt-box>.mtt-ss{margin:0 0 8px}
+.mtt-buoc em{display:block;font-style:normal;font-size:10.5px;color:var(--info);font-weight:700}
 .mtt-sap{margin-top:6px;padding:5px 9px;border-radius:10px;background:var(--info-bg);color:var(--info);font-size:12.5px;line-height:1.4}
 .mtt-sapds{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:16px}
 .mtt-sapds .mtt-sap{border:1px solid var(--info);cursor:pointer;font:inherit;font-size:13.5px;margin:0;min-height:40px;max-width:100%}
@@ -389,7 +408,7 @@
     ['bosung', 'Cần bổ sung', '#E8892B', p => p.trangThai === 'can_bo_sung'],
     ['KIEM_KHO', 'Kho kiểm', '#0E7490', p => p.buocHienTai === 'KIEM_KHO'],
     ['NC', 'Duyệt nhu cầu', '#7C3AED', p => /^NC_/.test(p.buocHienTai || '')],
-    ['KIEM', 'KT kiểm dịch vụ', '#2563EB', p => p.buocHienTai === 'KIEM'],
+    ['KIEM', 'KT thu chi kiểm', '#2563EB', p => p.buocHienTai === 'KIEM'],
     ['KTT', 'Kế toán trưởng', '#C026D3', p => p.buocHienTai === 'KTT'],
     ['TGD', 'Tổng Giám đốc', '#BE123C', p => p.buocHienTai === 'TGD'],
     ['CHI', 'Lập lệnh và chi tiền', '#0EA5A4', p => p.buocHienTai === 'CHI'],
@@ -418,7 +437,7 @@
             <div class="nd">${esc(p.noiDung || (DM.loai[p.loai] || ''))}</div>
             <div class="h1">🏠 ${esc(p.chiNhanhTen)} · 👤 ${esc(p.tenNguoiTao)}</div>
             <div class="h1">${p.buocHienTai ? '⏱ ở bước này ' + esc(tuLuc(p.buocLuc)) + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : esc(m[2] + ' ' + m[1])}${p.dotChi && p.trangThai !== 'da_huy' ? ' · 📅 ' + dotTxt(p.dotChi) : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? ' · 🏦 Đã lập lệnh' : ''}</div>
-            ${dongSapToi(p)}
+            ${songSong(p)}${dongSapToi(p)}
             <div class="tien">${tien(p.tongTien)}</div></div>`;
         }).join('') || '<div class="mtt-kbn">Không có phiếu</div>'}
         ${c.ps.length > hien.length ? `<div class="mtt-kbn">+ ${c.ps.length - hien.length} phiếu cũ hơn (xem ở chế độ Danh sách)</div>` : ''}
@@ -428,7 +447,7 @@
   /** Tab "Chờ tôi" trống: cho biết phiếu nào đang ở bước ngay trước, để khỏi tưởng thiếu quyền duyệt. */
   function sapToiHtml() {
     const ds = DS.filter(sapToiNgay), hien = ds.slice(0, 5);
-    return ds.length ? `<div class="mtt-sapds"><b>${ds.length} phiếu sắp tới bạn:</b>${hien.map(p => `<button type="button" class="mtt-sap" data-mo="${esc(p.ma)}"><b>${esc(p.ma)}</b> · ${tien(p.tongTien)} · đang chờ ${esc(aiLam(p.buocHienTai)[0])}</button>`).join('')}${ds.length > 5 ? `<span class="mtt-nho">và ${ds.length - 5} phiếu nữa trong tab Tất cả</span>` : ''}</div>` : '';
+    return ds.length ? `<div class="mtt-sapds"><b>${ds.length} phiếu sắp tới bạn:</b>${hien.map(p => `<button type="button" class="mtt-sap" data-mo="${esc(p.ma)}"><b>${esc(p.ma)}</b> · ${tien(p.tongTien)} · đang chờ ${esc(aiDangCho(p))}</button>`).join('')}${ds.length > 5 ? `<span class="mtt-nho">và ${ds.length - 5} phiếu nữa trong tab Tất cả</span>` : ''}</div>` : '';
   }
   async function taiDS(imLang) {
     if (DANG_TAI) return; DANG_TAI = true;
@@ -479,7 +498,7 @@
     $('mttView').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === VIEW));
     $('mttDs').innerHTML = (TAB === 'tat' && VIEW === 'kb') ? kanbanHtml(ds, daLoc.tt === 'da_huy', xuatDuoc) : ds.length ? ds.map((p, i) => {
       const m = TT_MAU[p.trangThai] || TT_MAU.nhap;
-      const cham = (p.loTrinh || []).map((c, k) => `<span title="${esc(tenBuoc(c))}" class="${p.trangThai === 'da_dong' || k < p.buoc ? 'xong' : (p.trangThai === 'cho_duyet' && k === p.buoc ? 'nay' : '')}"></span>`).join('');
+      const cham = (p.loTrinh || []).map((c, k) => `<span title="${esc(tenBuoc(c))}" class="${p.trangThai === 'da_dong' || k < p.buoc || (p.trangThai === 'cho_duyet' && c === p.ncXong) ? 'xong' : (p.trangThai === 'cho_duyet' && (k === p.buoc || c === p.ncMo) ? 'nay' : '')}"></span>`).join('');
       return `<div class="mtt-the" style="--mau:${m[0]};animation-delay:${Math.min(i, 12) * 25}ms" data-mo="${esc(p.ma)}">
         ${xuatDuoc(p) ? `<input type="checkbox" class="mtt-chon" data-chon="${esc(p.ma)}" ${CHON.has(p.ma) ? 'checked' : ''} aria-label="Chọn để xuất UNC">` : ''}
         <div class="gt">
@@ -487,7 +506,7 @@
             ${p.dotChi && p.trangThai !== 'da_huy' ? `<span class="mtt-pill mtt-dot" title="Đợt chi">📅 ${dotTxt(p.dotChi)}</span>` : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? '<span class="mtt-pill" style="--mau:#0EA5A4">🏦 Đã lập lệnh</span>' : ''}${p.toiLam ? '<span class="mtt-pill mtt-toi">👉 Tới lượt bạn</span>' : ''}${p.quaHan ? '<span class="mtt-pill mtt-qh">⏰ Quá hạn</span>' : ''}</div>
           <div class="nd">${esc(p.noiDung || (DM.loai[p.loai] || ''))}</div>
           <div class="h1">🏠 ${esc(p.chiNhanhTen)} · ${esc(DM.loai[p.loai] || '')} · ${p.soDong} dòng · 👤 ${esc(p.tenNguoiTao)}${p.buocHienTai ? ' · ➡️ ' + esc(tenBuoc(p.buocHienTai)) + ' (' + tuLuc(p.buocLuc) + ')' + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : ''}</div>
-          ${dongSapToi(p)}
+          ${songSong(p)}${dongSapToi(p)}
           ${cham ? `<div class="mtt-cham">${cham}</div>` : ''}
         </div>
         <div class="tien">${tien(p.tongTien)}</div>
@@ -535,21 +554,26 @@
     const m = TT_MAU[d.trangThai] || TT_MAU.nhap;
     const lt = d.loTrinh && d.loTrinh.length ? d.loTrinh : [];
     const buoc = lt.length ? `<div class="mtt-buoc">${lt.map((c, k) => {
-      const cls = d.trangThai === 'da_dong' || k < d.buoc ? 'xong' : (d.trangThai === 'cho_duyet' && k === d.buoc ? 'nay' : '');
-      return `<div class="${cls}"><i>${cls === 'xong' ? '✓' : k + 1}</i>${esc(tenBuoc(c))}</div>`;
+      const dang = d.trangThai === 'cho_duyet', ss = dang && (c === d.ncMo || (c === d.ncXong && k > d.buoc));
+      const cls = d.trangThai === 'da_dong' || k < d.buoc || (dang && c === d.ncXong) ? 'xong' : (dang && (k === d.buoc || c === d.ncMo) ? 'nay' : '');
+      return `<div class="${cls}"><i>${cls === 'xong' ? '✓' : k + 1}</i>${esc(tenBuoc(c))}${ss ? '<em>cùng lúc với kế toán kho</em>' : ''}</div>`;
     }).join('')}</div>` : '<div class="mtt-nho">Lộ trình duyệt được tính lúc gửi.</div>';
     const kd = d.kiemDuoc;
     const dong = (d.dong || []).map(x => {
       const km = KIEM_MAU[x.kiem] || KIEM_MAU.cho;
-      const toiKiem = kd && (x.luong === 'kho' ? kd.kho : kd.dichvu);
-      const moNut = toiKiem && (x.kiem === 'cho' || KIEM_LAI.has(x.id));   // dòng đã kiểm: ẩn nút, bấm "Đổi kết quả" mới hiện lại
+      const doiChieu = d.buocHienTai === 'KIEM' && x.luong === 'kho';   // thu chi đối chiếu phiếu nhập của dòng hàng kho
+      const toiKiem = kd && (x.luong === 'kho' && !doiChieu ? kd.kho : kd.dichvu);
+      const moNut = toiKiem && ((doiChieu ? x.tcKiem : x.kiem) === 'cho' || KIEM_LAI.has(x.id));   // dòng đã kiểm: ẩn nút, bấm "Đổi kết quả" mới hiện lại
+      const tcChip = x.luong === 'kho' && (doiChieu || x.tcKiem === 'dat') ? `<span class="mtt-pill" style="--mau:${x.tcKiem === 'dat' ? '#15803D' : '#2563EB'}">${x.tcKiem === 'dat' ? 'Thu chi đã đối chiếu' : 'Chờ đối chiếu phiếu nhập'}</span>` : '';
       return `<div class="mtt-dong">
         <div class="r1"><span class="mtt-pill" style="--mau:var(--pri)">${x.stt}</span><b>${esc(x.noiDung)}</b><span class="mtt-luong ${x.luong === 'kho' ? 'kho' : ''}">${esc(DM.luong[x.luong] || x.luong)}</span><b style="flex:none;color:var(--pri)">${tien(x.soTien)}</b></div>
         <div class="r2">${x.nccMa ? '🏪 ' + esc(tenNcc(x.nccMa)) + ' · ' : ''}${esc(DM.loaiChungTu[x.loaiChungTu] || '')}${x.soHoaDon ? ' số ' + esc(x.soHoaDon) : ''}${x.ngayChungTu ? ' ngày ' + dmy(x.ngayChungTu) : ''}${x.soTienChungTu != null ? ' · trên chứng từ ' + tien(x.soTienChungTu) : ''}${x.soPhieuNhap ? ' · 📦 PN ' + esc(x.soPhieuNhap) : ''}${x.maSuCo ? ' · 🛠 ' + esc(x.maSuCo) : ''}${x.noiNhan ? ' · 📍 Nhận tại ' + esc(x.noiNhan) : ''}</div>
-        <div class="kiem"><span class="mtt-pill" style="--mau:${km[1]}">${km[0]}</span>${x.kiemGhiChu ? '<span class="mtt-nho">💬 ' + esc(x.kiemGhiChu) + '</span>' : ''}
+        <div class="kiem"><span class="mtt-pill" style="--mau:${km[1]}">${doiChieu ? 'Kho: ' : ''}${km[0]}</span>${tcChip}${x.kiemGhiChu ? '<span class="mtt-nho">💬 ' + esc(x.kiemGhiChu) + '</span>' : ''}
           ${toiKiem && !moNut ? `<button type="button" class="btn btn-ghost btn-sm" data-act="kiemLai" data-id="${x.id}">↺ Đổi kết quả</button>` : ''}
           ${x.luong === 'kho' && !moNut && coQ('KT_KHO') && d.trangThai === 'cho_duyet' && !d.coTheSua ? `<button type="button" class="btn btn-ghost btn-sm" data-act="suaPn" data-id="${x.id}" data-pn="${esc(x.soPhieuNhap)}">✏️ Sửa số phiếu nhập</button>` : ''}
-          ${moNut ? `${x.luong === 'kho' ? `<input data-spn="${x.id}" value="${esc(x.soPhieuNhap)}" placeholder="Số phiếu nhập MIS (cách nhau dấu phẩy)" title="Nhiều phiếu nhập: cách nhau bằng dấu phẩy" style="max-width:240px;min-height:34px;border-radius:9px;border:1.5px solid var(--line);padding:4px 8px;background:var(--surface);color:var(--txt)">` : ''}
+          ${moNut && doiChieu ? `<button type="button" class="btn btn-ok btn-sm" data-act="kiemDat" data-id="${x.id}">☑️ Phiếu nhập đúng</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="kiemSai" data-id="${x.id}" data-kho="1">❌ Phiếu nhập sai</button>` : ''}
+          ${moNut && !doiChieu ? `${x.luong === 'kho' ? `<input data-spn="${x.id}" value="${esc(x.soPhieuNhap)}" placeholder="Số phiếu nhập MIS (cách nhau dấu phẩy)" title="Nhiều phiếu nhập: cách nhau bằng dấu phẩy" style="max-width:240px;min-height:34px;border-radius:9px;border:1.5px solid var(--line);padding:4px 8px;background:var(--surface);color:var(--txt)">` : ''}
             <button type="button" class="btn btn-ok btn-sm" data-act="kiemDat" data-id="${x.id}">☑️ Đạt</button>
             <button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="kiemSai" data-id="${x.id}">❌ Sai / thiếu</button>` : ''}
           ${d.doiLuongDuoc ? `<button type="button" class="btn btn-ghost btn-sm" data-act="doiLuong" data-id="${x.id}">🔀 Chuyển sang ${x.luong === 'kho' ? 'Dịch vụ' : 'Hàng nhập kho'}</button>` : ''}
@@ -569,7 +593,8 @@
     const nut = [];
     const bh = d.buocHienTai;
     if (d.coTheSua) { nut.push('<button type="button" class="btn btn-ghost" data-act="sua">✏️ Sửa phiếu</button>', `<button type="button" class="btn btn-y" data-act="gui">📤 ${d.trangThai === 'can_bo_sung' ? 'Gửi lại' : 'Gửi duyệt'}</button>`); }
-    if (d.toiLam && bh && bh !== 'KIEM' && bh !== 'KIEM_KHO' && bh !== 'CHI') nut.push('<button type="button" class="btn btn-ok" data-act="duyet">✅ Duyệt</button>');
+    if (d.ncDuyet) nut.push('<button type="button" class="btn btn-ok" data-act="duyet">✅ Duyệt nhu cầu</button>');
+    else if (d.toiLam && bh && bh !== 'KIEM' && bh !== 'KIEM_KHO' && bh !== 'CHI') nut.push('<button type="button" class="btn btn-ok" data-act="duyet">✅ Duyệt</button>');
     if (d.toiLam && bh) nut.push('<button type="button" class="btn btn-ghost" style="color:var(--warn)" data-act="traVe">↩️ Trả về</button>');
     if (d.coTheHuy) nut.push(`<button type="button" class="btn btn-ghost" style="color:var(--bad)" data-act="huy">${d.trangThai === 'nhap' && !d.guiLuc ? '🗑 Xoá nháp' : '⛔ Huỷ phiếu'}</button>`);
     const lenh = (d.lenhLuc || d.lapLenhDuoc || d.doiDotDuoc) ? `<div class="mtt-lenh">${d.lenhLuc ? `🏦 <span>Đã lập lệnh chuyển tiền lúc <b>${gio(d.lenhLuc)}</b>${d.lenhBoi ? ' · ' + esc(d.lenhBoi) : ''}</span>` : d.lapLenhDuoc ? '🏦 <span>Chưa lập lệnh chuyển tiền.</span>' : ''}
@@ -587,7 +612,7 @@
     const conXuat = (d.dong || []).some(x => x.luong === 'kho' && !(d.chungTu || []).some(f => f.pnId && !f.an && (f.kep || []).some(k => k.dongId === x.id && k.loai === 'phieu_nhap')));
     const nutNk = conXuat && d.trangThai !== 'nhap' && d.trangThai !== 'da_huy' && (coQ('KT_KHO') || coQ('KTT') || coQ('CHI'))
       ? '<button type="button" class="btn btn-sm" style="background:#7C3AED;color:#fff" data-act="xuatNk">📦 Xuất phiếu nhập kho (MIS)</button>' : '';
-    const themFile = nutNk + khoLai + ((d.coTheSua || (d.toiLam && bh && bh !== 'CHI')) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="${d.coTheSua ? 'chung_tu' : (bh === 'KIEM_KHO' ? 'phieu_nhap' : 'khac')}">📎 ${bh === 'KIEM_KHO' && !d.coTheSua ? 'Đính phiếu nhập kho' : 'Thêm file'}</button><button type="button" class="btn btn-ghost btn-sm" data-act="chup" data-loai="${d.coTheSua ? 'chung_tu' : 'khac'}">📷 Chụp</button>` : '');
+    const themFile = nutNk + khoLai + ((d.coTheSua || (d.toiLam && bh && bh !== 'CHI')) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="${d.coTheSua ? 'chung_tu' : (bh === 'KIEM_KHO' && d.kepPnDuoc ? 'phieu_nhap' : 'khac')}">📎 ${bh === 'KIEM_KHO' && d.kepPnDuoc && !d.coTheSua ? 'Đính phiếu nhập kho' : 'Thêm file'}</button><button type="button" class="btn btn-ghost btn-sm" data-act="chup" data-loai="${d.coTheSua ? 'chung_tu' : 'khac'}">📷 Chụp</button>` : '');
     return `<div class="mtt-dau"><h4>${esc(d.ma)} · ${tien(d.tongTien)}</h4><span class="mtt-pill" style="--mau:${m[0]}">${m[2]} ${m[1]}</span><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
       <div class="mtt-than">
         ${d.gap ? `<div class="mtt-gap-bao">⚡ <div><b>CHI GẤP ngoài lịch Thứ 5</b> · Kế toán trưởng rồi Tổng Giám đốc duyệt, chi ngay sau khi duyệt.${d.lyDoGap ? '<br>Lý do: ' + esc(d.lyDoGap) : ''}</div></div>` : ''}
@@ -598,7 +623,7 @@
         ${d.loiBuoc === 'KHONG_TU_DUYET' || d.loiBuoc === 'DA_LAM_BUOC_KHAC' ? `<div class="mtt-canh">🔒 ${esc(LOI[d.loiBuoc])}</div>` : ''}
         ${lenh}
         ${trung}
-        <div class="mtt-box"><h5>🧭 Lộ trình duyệt</h5>${buoc}${d.trangThai === 'da_dong' ? `<div class="mtt-nho">Đã chi ngày ${dmy(d.ngayChi)} · UNC ${esc(d.soUnc)}</div>` : ''}</div>
+        <div class="mtt-box"><h5>🧭 Lộ trình duyệt</h5>${songSong(d)}${buoc}${d.trangThai === 'da_dong' ? `<div class="mtt-nho">Đã chi ngày ${dmy(d.ngayChi)} · UNC ${esc(d.soUnc)}</div>` : ''}</div>
         <div class="mtt-box"><h5>📋 Thông tin</h5><div class="mtt-luoi">
           <div><small>Chi nhánh</small>${esc(d.chiNhanhTen)}</div><div><small>Loại</small>${esc(DM.loai[d.loai] || '')}</div>
           <div><small>Bộ phận</small>${esc(DM.boPhan[d.boPhan] || '')}</div><div><small>Người lập</small>${esc(d.tenNguoiTao)}</div>
@@ -1554,7 +1579,7 @@
       ${yn('tt_nhac_nop', 'Sáng ngày hạn nộp nhắc người còn phiếu chưa gửi')}
       ${o('tt_sla_gio', 'Phiếu vào bước sau hạn của đợt: cho thêm (giờ)', 'không nhắc trong giờ yên lặng ban đêm')}
       ${yn('tt_tach_nhiem_vu', 'Tách nhiệm vụ (1 người không làm 2 bước của cùng phiếu)')}
-      ${yn('tt_kiem_chi_cung_nguoi', 'Cho phép một người vừa kiểm dịch vụ vừa chi tiền (KT thu chi kiêm KT thanh toán)')}
+      ${yn('tt_kiem_chi_cung_nguoi', 'Cho phép một người vừa kiểm chứng từ vừa chi tiền (KT thu chi kiêm KT thanh toán)')}
       <label class="mtt-truong">Tài khoản Nợ khi xuất UNC<input data-cd="tt_tk_no" value="${esc(c.tt_tk_no)}" maxlength="20" data-chu="1"></label>
       <label class="mtt-truong">Tài khoản Có khi xuất UNC<input data-cd="tt_tk_co" value="${esc(c.tt_tk_co)}" maxlength="20" data-chu="1"></label>
       </div><button type="button" class="btn btn-y" data-act="luuCd" style="margin-top:12px">💾 Lưu cài đặt</button></div>`;
@@ -2016,12 +2041,12 @@
     if (act === 'uqLs') return uqLichSu(a);
     if (act === 'sua') return moSua(CT);
     if (act === 'gui') return lamRoi(async () => { const g = await goi('tt_gui', { ma: CT.ma }); if (g.trung && (g.trung.hoaDon.length || g.trung.file.length)) C.toast('⚠️ Có dấu hiệu trùng — kế toán sẽ kiểm tra.', 'bad'); await sauThaoTac('Đã gửi → ' + tenBuoc(g.buoc)); }, a);
-    if (act === 'duyet') return lamRoi(async () => { await goi('tt_duyet', { ma: CT.ma, buoc: CT.buocHienTai }); await sauThaoTac('Đã duyệt ' + CT.ma); }, a);
+    if (act === 'duyet') return lamRoi(async () => { const j = await goi('tt_duyet', { ma: CT.ma, buoc: CT.ncDuyet || CT.buocHienTai }); await sauThaoTac(j.songSong ? 'Đã duyệt ' + CT.ma + '. Phiếu còn chờ kế toán kho.' : 'Đã duyệt ' + CT.ma); }, a);
     if (act === 'traVe') {
       const d = CT, den = d.traVeDen || [];
       const ve = await hoi('Trả về ' + d.ma, 'Lý do trả về (người nhận lại sẽ thấy)', true, den.length ? `<div class="mtt-nho" style="margin-bottom:6px">Trả cho ai sửa?</div><div class="mtt-ve">
         <label><input type="radio" name="mttVe" value="" checked><span>✍️ <b>Người lập</b><small>Sửa nội dung, số tiền, chứng từ của chi nhánh</small></span></label>
-        ${den.map(c => `<label><input type="radio" name="mttVe" value="${c}"><span>🧾 <b>${esc(tenBuoc(c))}</b><small>${c === 'KIEM_KHO' ? 'Sửa phiếu nhập kho, kẹp lại phiếu' : c === 'KIEM' ? 'Kiểm lại dòng dịch vụ, chứng từ' : 'Xem và duyệt lại'}</small></span></label>`).join('')}</div>
+        ${den.map(c => `<label><input type="radio" name="mttVe" value="${c}"><span>🧾 <b>${esc(tenBuoc(c))}</b><small>${c === 'KIEM_KHO' ? 'Sửa phiếu nhập kho, kẹp lại phiếu' : c === 'KIEM' ? 'Kiểm lại chứng từ, phiếu nhập' : 'Xem và duyệt lại'}</small></span></label>`).join('')}</div>
         ${d.lenhLuc ? '<div class="mtt-canh">⚠️ Phiếu đã lập lệnh chuyển tiền. Kiểm tra chắc tiền chưa chuyển rồi hãy trả về.</div>' : ''}` : '', true);
       if (!ve) return;
       return lamRoi(async () => { await goi('tt_tra_ve', { ma: d.ma, lyDo: ve.chu, veBuoc: ve.chon || undefined }); await sauThaoTac(ve.chon ? 'Đã trả lại: ' + tenBuoc(ve.chon) + '.' : 'Đã trả về người lập.'); });
@@ -2036,11 +2061,11 @@
     if (act === 'kiemDat' || act === 'kiemSai') {
       const id = +a.dataset.id, spn = document.querySelector('[data-spn="' + id + '"]');
       let ghi = '';
-      if (act === 'kiemSai') { ghi = await hoi('Dòng sai / thiếu', 'Ghi rõ sai gì để người lập sửa', true); if (!ghi) return; }
+      if (act === 'kiemSai') { const kho = !!a.dataset.kho; ghi = await hoi(kho ? 'Phiếu nhập sai' : 'Dòng sai / thiếu', kho ? 'Ghi rõ sai gì để kế toán kho sửa' : 'Ghi rõ sai gì để người lập sửa', true); if (!ghi) return; }
       KIEM_LAI.delete(id);
       return lamRoi(async () => {
         const j = await goi('tt_kiem', { ma: CT.ma, dong: [Object.assign({ id, dat: act === 'kiemDat', ghiChu: ghi }, spn ? { soPhieuNhap: spn.value.trim() } : {})] });
-        await sauThaoTac(j.traVe ? 'Đã kiểm hết — phiếu tự trả về người lập vì có dòng sai.' : j.quaBuoc ? 'Đã kiểm đủ — chuyển kế toán trưởng.' : 'Đã ghi kết quả kiểm.');
+        await sauThaoTac(j.traVe ? 'Đã kiểm hết — phiếu tự trả về người lập vì có dòng sai.' : j.veKho ? 'Đã trả dòng này về kế toán kho.' : j.quaBuoc ? 'Đã kiểm đủ — phiếu chuyển bước sau.' : 'Đã ghi kết quả kiểm.');
       }, a);
     }
     if (act === 'chi') return lamRoi(async () => {

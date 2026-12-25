@@ -70,9 +70,9 @@ async function ttChuanBi(tuyChon) {
       if (b !== 'KIEM_KHO' && b !== 'KIEM') return;
       if (b === 'KIEM_KHO') await m.pn(ma);
       for (const d of m.dongId(ma)) {
-        if ((b === 'KIEM_KHO') !== (d.luong === 'kho')) continue;
-        const pn = d.luong === 'kho' && !m.sql('SELECT so_phieu_nhap s FROM tt_dong WHERE id=?', d.id)[0].s ? { soPhieuNhap: 'NK-' + d.id } : {};
-        const r = await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true, ...pn }] }, tk[d.luong === 'kho' ? 'ktkho' : 'ktthuchi']);
+        if (b === 'KIEM_KHO' && d.luong !== 'kho') continue;
+        const pn = b === 'KIEM_KHO' && !m.sql('SELECT so_phieu_nhap s FROM tt_dong WHERE id=?', d.id)[0].s ? { soPhieuNhap: 'NK-' + d.id } : {};
+        const r = await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true, ...pn }] }, tk[b === 'KIEM_KHO' ? 'ktkho' : 'ktthuchi']);
         dung(r.ok, 'kiểm dòng: ' + r.error);
       }
     }
@@ -119,14 +119,13 @@ kb('Thanh toán · trọn vòng: lập → Vận hành duyệt → kiểm theo d
   const g = await m.gui(ma);
   bang(g.loTrinh.join(), 'KIEM_KHO,NC_VH,KIEM,KTT,CHI', 'dòng kho kiểm TRƯỚC nhu cầu (BMB 15/12)');
   bang(m.buoc(ma), 'KIEM_KHO');
-  // Telegram: lúc này chỉ kế toán kho của Tây Hòa nhận; trưởng Vận hành chưa tới bước
-  bang(m.tin(m.chat('vh1')).length, 0, 'vh1 chưa tới bước');
+  // Telegram: kế toán kho và trưởng Vận hành của Tây Hòa nhận cùng lúc (duyệt song song)
+  bang(m.tin(m.chat('vh1')).length, 1, 'vh1 nhận tin ngay');
   bang(m.tin(m.chat('ktt')).length, 0, 'KTT chưa tới bước');
   const [dk, dv] = m.dongId(ma);
   // Kế toán kho kiểm dòng kho (chỉ dòng kho), thu chi không làm được ở bước này
   bang((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true }] }, m.tk.ktthuchi)).error, 'FORBIDDEN');
   bang((await m.goi('tt_kiem', { ma, dong: [{ id: dv.id, dat: true }] }, m.tk.ktkho)).error, 'SAI_LUONG');
-  bang((await m.goi('tt_duyet', { ma }, m.tk.vh1)).error, 'SAI_BUOC', 'vh1 chưa duyệt được khi kho chưa kiểm');
   m.xoaTin();
   bang((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true, soPhieuNhap: 'PN-MIS-88' }] }, m.tk.ktkho)).error, 'CAN_FILE_PHIEU_NHAP', 'chưa có file phiếu nhập → chưa Đạt được');
   bang((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true, soPhieuNhap: ' ' }] }, m.tk.ktkho)).error, 'CAN_SO_PHIEU_NHAP', 'xoá trắng số phiếu → không Đạt');
@@ -150,8 +149,8 @@ kb('Thanh toán · trọn vòng: lập → Vận hành duyệt → kiểm theo d
   bang(m.buoc(ma), 'KIEM');
   bang(m.phieu(ma).tong_da_duyet_nc, 1699000);
   m.xoaTin();
-  const k2 = await m.goi('tt_kiem', { ma, dong: [{ id: dv.id, dat: true }] }, m.tk.ktthuchi);
-  dung(k2.quaBuoc, 'dòng dịch vụ đạt → sang KTT');
+  const k2 = await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true }, { id: dv.id, dat: true }] }, m.tk.ktthuchi);
+  dung(k2.quaBuoc, 'đối chiếu phiếu nhập + kiểm dịch vụ → sang KTT');
   bang(m.buoc(ma), 'KTT');
   bang(m.tin(m.chat('ktt')).length, 1, 'KTT nhận tin');
   dung((await m.goi('tt_duyet', { ma }, m.tk.ktt)).ok);
@@ -164,7 +163,7 @@ kb('Thanh toán · trọn vòng: lập → Vận hành duyệt → kiểm theo d
   bang(p.trang_thai, 'da_dong'); bang(p.so_unc, 'UNC-77'); bang(p.ngay_chi, '2026-12-15');
   dung(m.tin('8001').some(x => x.text.includes('Đã chi tiền')), 'người lập nhận tin đã chi');
   const ls = m.sql('SELECT hanh_dong h FROM tt_lich_su WHERE ma_yc=? ORDER BY id', ma).map(r => r.h).join();
-  bang(ls, 'TAO,THEM_FILE,GUI,THEM_FILE,KIEM_DAT,KIEM_XONG,DUYET,KIEM_DAT,KIEM_XONG,DUYET,THEM_FILE,CHI');
+  bang(ls, 'TAO,THEM_FILE,GUI,THEM_FILE,KIEM_DAT,KIEM_XONG,DUYET,KIEM_DAT,KIEM_DAT,KIEM_XONG,DUYET,THEM_FILE,CHI');
   bang((await m.lapPhieu()), 'TT-' + nam + '-000002', 'mã kế tiếp');
 });
 
@@ -182,7 +181,7 @@ kb('Thanh toán · tách nhiệm vụ: người lập không tự duyệt; ngư�
   dung((await m.goi('quyen_cap', { taikhoan: 'ktt', quyen: 'THANHTOAN.KT_THUCHI', phamVi: 'TATCA' }, m.tk.admin)).ok);
   dung((await m.goi('quyen_cap', { taikhoan: 'vh1', quyen: 'THANHTOAN.NHU_CAU_QC', phamVi: 'TATCA' }, m.tk.admin)).ok);
   dung((await m.goi('tt_duyet', { ma }, m.tk.vh1)).ok);
-  dung((await m.goi('tt_kiem', { ma, dong: [{ id: dv.id, dat: true }] }, m.tk.ktt)).quaBuoc);
+  dung((await m.goi('tt_kiem', { ma, dong: m.dongId(ma).map(d => ({ id: d.id, dat: true })) }, m.tk.ktt)).quaBuoc);
   bang((await m.goi('tt_duyet', { ma }, m.tk.ktt)).error, 'DA_LAM_BUOC_KHAC');
   const ct = await m.goi('tt_chi_tiet', { ma }, m.tk.ktt);
   bang(ct.data.toiLam, false); bang(ct.data.loiBuoc, 'DA_LAM_BUOC_KHAC');
@@ -375,7 +374,8 @@ kb('Thanh toán · kế toán đánh dòng sai → tự trả về khi kiểm h�
   dung((await m.goi('tt_duyet', { ma }, m.tk.vh1)).ok);
   bang(m.buoc(ma), 'KIEM');
   bang((await m.goi('tt_kiem', { ma, dong: [{ id: dv.id, dat: false }] }, m.tk.ktthuchi)).error, 'CAN_LY_DO');
-  dung((await m.goi('tt_kiem', { ma, dong: [{ id: dv.id, dat: false, ghiChu: 'Ảnh mờ' }] }, m.tk.ktthuchi)).traVe, 'kiểm hết có dòng sai → trả về');
+  bang((await m.goi('tt_kiem', { ma, dong: [{ id: dv.id, dat: false, ghiChu: 'Ảnh mờ' }] }, m.tk.ktthuchi)).conCho, 1, 'còn phiếu nhập chưa đối chiếu');
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true }] }, m.tk.ktthuchi)).traVe, 'kiểm hết có dòng sai → trả về');
   const p = m.phieu(ma);
   bang(p.trang_thai, 'can_bo_sung'); dung(p.ly_do_tra_ve.includes('Dòng 2: Ảnh mờ')); bang(p.tra_ve_buoc, 'KIEM');
   dung((await m.goi('tt_ct_them', { ma, loai: 'chung_tu', data: JPG('ro') }, m.tk.ql01)).ok);
@@ -663,7 +663,7 @@ kb('Thanh toán · mua tập trung (BMB 15/12): phiếu văn phòng, nơi nhận
   bang(m.sql('SELECT noi_nhan n FROM tt_dong WHERE ma_yc=? ORDER BY stt', t.ma).map(r => r.n).join(), 'Kho tổng,Tây Hòa');
   dung((await m.goi('tt_ct_them', { ma: t.ma, loai: 'chung_tu', data: JPG('hd1') }, m.tk.muahang)).ok);
   m.xoaTin();
-  bang((await m.gui(t.ma, 'muahang')).loTrinh.join(), 'KIEM_KHO,KTT,CHI', 'không có bước duyệt nhu cầu');
+  bang((await m.gui(t.ma, 'muahang')).loTrinh.join(), 'KIEM_KHO,KIEM,KTT,CHI', 'không có bước duyệt nhu cầu; phiếu nào cũng qua kế toán thu chi');
   dung(m.tin(m.chat('ktkho'))[0].text.includes('Văn phòng'), 'tin ghi Văn phòng, không ghi mã VP');
   bang(m.tin(m.chat('vh1')).length, 0, 'trưởng Vận hành không liên quan');
   bang((await m.goi('tt_chi_tiet', { ma: t.ma }, m.tk.ql01)).error, 'FORBIDDEN', 'quản lý chi nhánh không xem phiếu văn phòng');
@@ -1049,10 +1049,12 @@ kb('Thanh toán · kế toán đổi luồng dòng chọn nhầm: thêm bước 
   bang((await doi('kho', 'vh1')).error, 'FORBIDDEN');
   bang((await doi('xyz', 'ktkho')).error, 'BAD_VALUE');
   const r = await doi('kho', 'ktkho'); dung(r.ok && r.doiBuoc, JSON.stringify(r));
-  bang(m.buoc(ma), 'KIEM_KHO'); bangJ(JSON.parse(m.phieu(ma).lo_trinh), ['KIEM_KHO', 'NC_VH', 'KTT', 'CHI']);
+  bang(m.buoc(ma), 'KIEM_KHO'); bangJ(JSON.parse(m.phieu(ma).lo_trinh), ['KIEM_KHO', 'NC_VH', 'KIEM', 'KTT', 'CHI']);
   await m.pn(ma);
   dung((await m.goi('tt_kiem', { ma, dong: [{ id: d, dat: true, soPhieuNhap: 'NH1' }] }, m.tk.ktkho)).quaBuoc);
   dung((await m.goi('tt_duyet', { ma }, m.tk.vh1)).ok);
+  bang(m.buoc(ma), 'KIEM');
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: d, dat: true }] }, m.tk.ktthuchi)).quaBuoc);
   bang(m.buoc(ma), 'KTT');
   // Đổi ngược ở bước KTT: chỉ còn thiếu bước thu chi, không quay lại Vận hành
   dung((await doi('dichvu', 'ktt')).ok); bang(m.buoc(ma), 'KIEM');
@@ -1071,8 +1073,8 @@ kb('Thanh toán · đổi luồng ở phiếu có dòng thu chi đã đạt: kho
   bang(m.buoc(ma), 'KTT');
   dung((await m.goi('tt_dong_luong', { ma, dongId: a, luong: 'kho' }, m.tk.ktkho)).ok); bang(m.buoc(ma), 'KIEM_KHO');
   await m.pn(ma);
-  dung((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true, soPhieuNhap: 'NH2' }] }, m.tk.ktkho)).ok); bang(m.buoc(ma), 'NC_VH');
-  dung((await m.goi('tt_duyet', { ma }, m.tk.vh1)).ok); bang(m.buoc(ma), 'KTT', 'bước thu chi đã đạt hết thì bỏ qua');
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true, soPhieuNhap: 'NH2' }] }, m.tk.ktkho)).ok); bang(m.buoc(ma), 'KIEM', 'nhu cầu đã duyệt thì không duyệt lại');
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true }] }, m.tk.ktthuchi)).quaBuoc); bang(m.buoc(ma), 'KTT', 'dòng dịch vụ đã đạt không phải kiểm lại');
   const s = await m.goi('tt_tao', { loai: 'hoan_tien', boPhan: 'van_hanh', chiNhanhId: 'CN01' }, m.tk.ql01);
   const r = await m.goi('tt_sua', { ma: s.ma, loai: 'hoan_tien', dong: [{ noiDung: 'A', luong: '', soTien: 1000 }] }, m.tk.ql01);
   bangJ([r.error, r.dong], ['CAN_LUONG', 1]);
@@ -1208,7 +1210,7 @@ kb('Thanh toán · mọi vai kế toán gỡ được thứ mình vừa kẹp kh
   dung((await m.goi('tt_duyet', { ma }, tk.vh1)).ok);
 
   // Thu chi, kế toán trưởng: cùng một luật
-  for (const [u, dongId, qua] of [['ktthuchi', dv.id, () => m.goi('tt_kiem', { ma, dong: [{ id: dv.id, dat: true }] }, tk.ktthuchi)], ['ktt', dv.id, () => m.goi('tt_duyet', { ma }, tk.ktt)]]) {
+  for (const [u, dongId, qua] of [['ktthuchi', dv.id, () => m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true }, { id: dv.id, dat: true }] }, tk.ktthuchi)], ['ktt', dv.id, () => m.goi('tt_duyet', { ma }, tk.ktt)]]) {
     const a = await them(u, 'khac', dongId, u + '-nham'), b = await them(u, 'khac', dongId, u + '-dung');
     bangJ(await co(u, a), [true, [true]], u);
     dung((await go(u, a, dongId)).ok); dung((await m.goi('tt_ct_an', { id: a }, tk[u])).ok, u + ' bỏ file');
@@ -1239,11 +1241,14 @@ kb('Thanh toán · trả lại đúng bước kế toán (không qua người l�
   const cu = pn(); dung((await m.goi('tt_ct_an', { id: cu }, tk.ktkho)).ok, 'được trả lại thì gỡ được phiếu cũ');
   dung((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', ten: 'moi.pdf', data: PDFX('moi'), dongId: dk.id }, tk.ktkho)).ok);
   dung((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true, soPhieuNhap: 'N2' }] }, tk.ktkho)).quaBuoc);
-  bang(m.buoc(ma), 'KTT', 'nhu cầu và dòng dịch vụ đã duyệt thì đi thẳng'); bang(m.phieu(ma).ve_tu_buoc, '');
+  bang(m.buoc(ma), 'KIEM', 'không duyệt lại nhu cầu; thu chi đối chiếu phiếu mới'); bang(kiem(dv.id), 'dat');
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true }] }, tk.ktthuchi)).quaBuoc);
+  bang(m.buoc(ma), 'KTT'); bang(m.phieu(ma).ve_tu_buoc, '');
   dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok); bang(m.buoc(ma), 'CHI');
   // Từ bước chi trả về kho: kế toán trưởng phải duyệt lại vì chứng từ đã đổi
   dung((await m.goi('tt_tra_ve', { ma, lyDo: 'Sai kho', veBuoc: 'KIEM_KHO' }, tk.ktchi)).ok);
   dung((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true }] }, tk.ktkho)).quaBuoc);
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true }] }, tk.ktthuchi)).quaBuoc);
   bang(m.buoc(ma), 'KTT', 'không nhảy thẳng sang chi'); dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok); bang(m.buoc(ma), 'CHI');
   dung((await m.goi('tt_tra_ve', { ma, lyDo: 'Xem lại', veBuoc: 'KTT' }, tk.ktchi)).ok); bang(m.buoc(ma), 'KTT');
   // Trả về người lập như cũ, rồi gửi lại: không còn dấu "trả lại", tăng tiền thì nhu cầu vẫn phải duyệt lại
@@ -1259,12 +1264,86 @@ kb('Thanh toán · phiếu đang chờ người khác: báo đúng bước nào 
     const ct = (await m.goi('tt_chi_tiet', { ma }, tk[u])).data.sapToi, ds = (await m.goi('tt_list', { loc: 'tat_ca' }, tk[u])).data.find(p => p.ma === ma).sapToi;
     bangJ(ct, ds, u + ': danh sách và chi tiết khớp nhau'); return ct && [ct.buoc, ct.con];
   };
-  // Đang ở kế toán kho: Vận hành ngay kế, các vai sau đếm đúng; người đang làm và người lập không có
-  bangJ(await xem('vh1'), ['NC_VH', 1]); bangJ(await xem('ktthuchi'), ['KIEM', 2]); bangJ(await xem('ktt'), ['KTT', 3]); bangJ(await xem('ktchi'), ['CHI', 4]);
+  // Đang ở kế toán kho + Vận hành (song song): thu chi là ngay kế, các vai sau đếm đúng; người đang làm và người lập không có
+  bangJ(await xem('vh1'), null, 'đang tới lượt, song song với kho'); bangJ(await xem('ktthuchi'), ['KIEM', 1]); bangJ(await xem('ktt'), ['KTT', 2]); bangJ(await xem('ktchi'), ['CHI', 3]);
   bangJ(await xem('ktkho'), null); bangJ(await xem('ql01'), null);
   await m.kiemHet(ma); bang(m.buoc(ma), 'KTT');
   bangJ(await xem('vh1'), null, 'đã qua bước mình'); bangJ(await xem('ktt'), null, 'đang tới lượt'); bangJ(await xem('ktchi'), ['CHI', 1]);
-  // Trả lại kế toán kho: nhu cầu và dòng dịch vụ đã duyệt thì bỏ qua → kế toán trưởng là ngay bước kế
+  // Trả lại kế toán kho: nhu cầu đã duyệt thì bỏ qua, thu chi đối chiếu lại phiếu nhập
   dung((await m.goi('tt_tra_ve', { ma, lyDo: 'sai', veBuoc: 'KIEM_KHO' }, tk.ktt)).ok);
-  bangJ(await xem('vh1'), null, 'không phải duyệt lại'); bangJ(await xem('ktthuchi'), null); bangJ(await xem('ktt'), ['KTT', 1]);
+  bangJ(await xem('vh1'), null, 'không phải duyệt lại'); bangJ(await xem('ktthuchi'), ['KIEM', 1]); bangJ(await xem('ktt'), ['KTT', 2]);
 });
+
+/* ═══ Duyệt song song kế toán kho + người duyệt nhu cầu; phiếu nào cũng qua kế toán thu chi (BMB 25/12/2026) ═══ */
+kb('Thanh toán · song song: Vận hành duyệt trước hay kế toán kho kiểm trước đều được, đủ cả hai mới sang thu chi; một bên trả về thì làm lại', async () => {
+  const m = await ttChuanBi(), tk = m.tk, ma = await m.lapPhieu(); m.xoaTin(); await m.gui(ma);
+  const xem = async u => (await m.goi('tt_chi_tiet', { ma }, tk[u])).data, [dk, dv] = m.dongId(ma);
+  const coTin = u => m.tin(m.chat(u)).length;
+  bangJ([coTin('vh1') > 0, coTin('ktkho') > 0, coTin('ktthuchi'), coTin('ktt')], [true, true, 0, 0], 'hai bên nhận tin cùng lúc');
+  let c = await xem('vh1');
+  bangJ([c.buocHienTai, c.ncMo, c.ncDuyet, c.toiLam, c.kiemDuoc, c.traVeDen], ['KIEM_KHO', 'NC_VH', 'NC_VH', true, null, []]);
+  bang((await xem('ktkho')).ncDuyet, ''); dung((await m.goi('tt_list', { loc: 'cho_toi' }, tk.vh1)).data.some(p => p.ma === ma));
+  bang((await m.goi('tt_duyet', { ma }, tk.ktt)).error, 'FORBIDDEN'); bang((await m.goi('tt_duyet', { ma, buoc: 'NC_VH' }, tk.vh2)).error, 'FORBIDDEN');
+  // Vận hành thêm được file thường nhưng không đẩy phiếu nhập
+  bang((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', data: PDF }, tk.vh1)).error, 'SAI_BUOC');
+  const f = await m.goi('tt_ct_them', { ma, loai: 'khac', ten: 'ghichu.pdf', data: PDFX('vh') }, tk.vh1); dung(f.ok, f.error);
+  // Vận hành duyệt trước: phiếu vẫn ở kế toán kho
+  dung((await m.goi('tt_duyet', { ma, buoc: 'NC_VH' }, tk.vh1)).songSong);
+  bang(m.buoc(ma), 'KIEM_KHO'); bang(m.phieu(ma).tong_da_duyet_nc, 1699000);
+  c = await xem('vh1'); bangJ([c.ncMo, c.ncXong, c.toiLam], ['', 'NC_VH', false]);
+  bang((await m.goi('tt_ct_an', { id: f.id }, tk.vh1)).error, 'DA_QUA_BUOC', 'đã duyệt thì không gỡ nữa');
+  dung((await m.goi('tt_duyet', { ma, buoc: 'NC_VH' }, tk.vh1)).error, 'không duyệt hai lần');
+  await m.pn(ma); m.xoaTin();
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true, soPhieuNhap: 'N1' }] }, tk.ktkho)).quaBuoc);
+  bang(m.buoc(ma), 'KIEM', 'đủ cả hai → sang thẳng thu chi'); bangJ([coTin('ktthuchi') > 0, coTin('vh1')], [true, 0]);
+  // Trường hợp kế toán kho kiểm trước
+  const m2 = await ttChuanBi(), t2 = m2.tk, ma2 = await m2.lapPhieu(); await m2.gui(ma2);
+  const d2 = m2.dongId(ma2);
+  await m2.pn(ma2); m2.xoaTin();
+  dung((await m2.goi('tt_kiem', { ma: ma2, dong: [{ id: d2[0].id, dat: true, soPhieuNhap: 'N1' }] }, t2.ktkho)).quaBuoc);
+  bang(m2.buoc(ma2), 'NC_VH'); dung(m2.tin(m2.chat('vh1'))[0].text.includes('Kế toán kho đã kiểm xong'));
+  dung((await m2.goi('tt_duyet', { ma: ma2, buoc: 'NC_VH' }, t2.vh1)).ok); bang(m2.buoc(ma2), 'KIEM');
+  // Vận hành trả về trong lúc kho chưa kiểm → về chi nhánh, gửi lại thì duyệt lại
+  const ma3 = await m2.lapPhieu(); await m2.gui(ma3);
+  bang((await m2.goi('tt_tra_ve', { ma: ma3, lyDo: 'x', veBuoc: 'KIEM_KHO' }, t2.vh1)).error, 'FORBIDDEN');
+  dung((await m2.goi('tt_tra_ve', { ma: ma3, lyDo: 'Không mua món này' }, t2.vh1)).ok);
+  bang(m2.phieu(ma3).trang_thai, 'can_bo_sung');
+  bang(m2.sql("SELECT buoc b FROM tt_lich_su WHERE ma_yc=? AND hanh_dong='TRA_VE'", ma3)[0].b, 'NC_VH', 'lịch sử ghi đúng người trả');
+  await m2.gui(ma3); bang((await m2.goi('tt_chi_tiet', { ma: ma3 }, t2.vh1)).data.ncDuyet, 'NC_VH');
+  // Vận hành đã duyệt, kho báo sai → về chi nhánh, gửi lại thì Vận hành duyệt lại
+  dung((await m2.goi('tt_duyet', { ma: ma3 }, t2.vh1)).songSong);
+  dung((await m2.goi('tt_tra_ve', { ma: ma3, lyDo: 'Sai hàng' }, t2.ktkho)).ok); await m2.gui(ma3);
+  bangJ([m2.phieu(ma3).nc_xong, (await m2.goi('tt_chi_tiet', { ma: ma3 }, t2.vh1)).data.ncDuyet], ['', 'NC_VH']);
+});
+
+kb('Thanh toán · phiếu toàn hàng kho cũng qua kế toán thu chi đối chiếu phiếu nhập; sai thì trả đúng dòng về kế toán kho; đổi phiếu nhập thì đối chiếu lại', async () => {
+  const m = await ttChuanBi(), tk = m.tk;
+  const ma = await m.lapPhieu({ dong: [1, 2].map(i => ({ noiDung: 'Bia ' + i, luong: 'kho', soTien: 1000 * i, loaiChungTu: 'ban_le' })) });
+  bang((await m.gui(ma)).loTrinh.join(), 'KIEM_KHO,NC_VH,KIEM,KTT,CHI');
+  dung((await m.goi('tt_duyet', { ma }, tk.vh1)).songSong); await m.kiemHet(ma); bang(m.buoc(ma), 'KTT');
+  dung((await m.goi('tt_tra_ve', { ma, lyDo: 'xem lại', veBuoc: 'KIEM' }, tk.ktt)).ok); bang(m.buoc(ma), 'KIEM', 'kế toán trưởng trả được về thu chi');
+  const [a, b] = m.dongId(ma).map(d => d.id), tc = () => m.sql('SELECT tc_kiem t, kiem k FROM tt_dong WHERE ma_yc=? ORDER BY stt', ma).map(x => x.k + '/' + x.t);
+  bangJ(tc(), ['dat/cho', 'dat/cho']);
+  bang((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true }] }, tk.ktkho)).error, 'FORBIDDEN');
+  bang((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true }] }, tk.ktthuchi)).conCho, 1);
+  bang((await m.goi('tt_kiem', { ma, dong: [{ id: b, dat: false }] }, tk.ktthuchi)).error, 'CAN_LY_DO');
+  m.xoaTin();
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: b, dat: false, ghiChu: 'Lệch số lượng' }] }, tk.ktthuchi)).veKho);
+  bang(m.buoc(ma), 'KIEM_KHO'); bangJ(tc(), ['dat/dat', 'cho/cho'], 'chỉ dòng sai quay về kho');
+  dung(m.tin(m.chat('ktkho'))[0].text.includes('Lệch số lượng')); bang(m.tin(m.chat('vh1')).length, 0, 'không phải duyệt lại nhu cầu');
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: b, dat: true }] }, tk.ktkho)).quaBuoc); bang(m.buoc(ma), 'KIEM');
+  // Kế toán kho đẩy thêm phiếu / sửa số trong lúc thu chi đang kiểm → dòng đó đối chiếu lại
+  dung((await m.goi('tt_pn_sua', { ma, dongId: a, soPhieuNhap: 'NK-9' }, tk.ktkho)).doi); bangJ(tc(), ['dat/cho', 'dat/cho']);
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true }] }, tk.ktthuchi)).ok);
+  dung((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', ten: 'moi.pdf', data: PDFX('moi'), dongId: a }, tk.ktkho)).ok); bangJ(tc(), ['dat/cho', 'dat/cho']);
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true }, { id: b, dat: true }] }, tk.ktthuchi)).quaBuoc); bang(m.buoc(ma), 'KTT');
+});
+
+kb('Thanh toán · đổi luồng khi đang song song: Vận hành đã duyệt thì giữ, chuyển hết sang dịch vụ thì bỏ bước kho', async () => {
+  const m = await ttChuanBi(), tk = m.tk, ma = await m.lapPhieu(); await m.gui(ma);
+  const [dk] = m.dongId(ma);
+  dung((await m.goi('tt_duyet', { ma }, tk.vh1)).songSong);
+  dung((await m.goi('tt_dong_luong', { ma, dongId: dk.id, luong: 'dichvu' }, tk.ktkho)).doiBuoc);
+  bang(m.buoc(ma), 'KIEM'); bangJ(JSON.parse(m.phieu(ma).lo_trinh), ['NC_VH', 'KIEM', 'KTT', 'CHI']);
+});
+

@@ -44,7 +44,7 @@
     // Thanh toán nội bộ (14/12/2026) — chọn phạm vi chi nhánh cho người lập / trưởng Vận hành; kế toán thường để Toàn chuỗi
     { ten: 'Lập đề nghị thanh toán', mo: 'Thanh toán: quản lý cửa hàng lập phiếu hoàn tiền / trả NCC', q: ['THANHTOAN.TAO'] },
     { ten: 'Trưởng Vận hành', mo: 'Thanh toán: duyệt nhu cầu cho các cửa hàng mình phụ trách', q: ['THANHTOAN.NHU_CAU'] },
-    { ten: 'Kế toán thu chi', mo: 'Thanh toán: kiểm dòng dịch vụ; xem số tài khoản (BMB câu 13)', q: ['THANHTOAN.KT_THUCHI', 'THANHTOAN.XEM_STK'] },
+    { ten: 'Kế toán thu chi', mo: 'Thanh toán: kiểm chứng từ, đối chiếu phiếu nhập; xem số tài khoản (BMB câu 13)', q: ['THANHTOAN.KT_THUCHI', 'THANHTOAN.XEM_STK'] },
     { ten: 'Mua hàng (mua tập trung)', mo: 'Thanh toán: lập phiếu mua tập trung của văn phòng, giao kho tổng / nhiều chi nhánh (phạm vi toàn chuỗi)', q: ['THANHTOAN.TAO_MUA'] },
     { ten: 'Kế toán lưu kho', mo: 'Thanh toán: đính phiếu nhập + ghi số phiếu nhập, kiểm dòng hàng nhập kho (trước Trưởng Vận hành)', q: ['THANHTOAN.KT_KHO'] },
     { ten: 'Kế toán trưởng', mo: 'Thanh toán: duyệt, trả về, huỷ; danh mục NCC; xem số tài khoản', q: ['THANHTOAN.DUYET', 'THANHTOAN.DANHMUC', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] },
