@@ -2830,4 +2830,31 @@ kb('Bảo trì tách: nhóm menu cho admin; trưởng phòng vào Quản lý B�
   } finally { await b.trinh.close(); }
 });
 
+/* ───────── Tab mở đầu = việc chính (25/12/2026) ───────── */
+kb('Tab mở đầu theo việc chính: Bảo trì/QC → Sự cố dù có quyền lập thanh toán; kế toán → Thanh toán; Marketing → Marketing; admin → Tổng quan', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  const nguoi = {
+    dieuphoi: [['BAOTRI.XEM', 'BAOTRI.TIEPNHAN', 'BAOTRI.DIEUPHOI', 'BAOTRI.DONG', 'THANHTOAN.TAO', 'THANHTOAN.NHU_CAU_QC'], 'baotri'],
+    nvqc: [['BAOTRI.XEM', 'BAOTRI.BAO', 'THANHTOAN.TAO'], 'baotri'],
+    ketoan: [['THANHTOAN.KT_THUCHI', 'THANHTOAN.CHI'], 'thanhtoan'],
+    mkt: [['MARKETING.XEM', 'MARKETING.SOAN', 'THANHTOAN.TAO'], 'marketing'],
+    muahang: [['THANHTOAN.TAO_MUA'], 'thanhtoan'],
+    chuaco: [[], 'caidat']
+  };
+  for (const [u, [quyen]] of Object.entries(nguoi)) {
+    dung((await m.goi('taikhoan_them', { taikhoan: u, hoten: 'Người ' + u, vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok, u);
+    for (const q of quyen) dung((await m.goi('quyen_cap', { taikhoan: u, quyen: q, phamVi: 'TATCA' }, admin)).ok, u + ' ' + q);
+  }
+  for (const [u, [, tab]] of [...Object.entries(nguoi), ['admin', [[], 'tongquan']], ['ql01', [[], 'baotri']], ['kt1', [[], 'baotri']]]) {
+    const a = await moTrinhDuyet(m, { width: 390, height: 844 });
+    try {
+      await dangNhapUI(a.trang, u);
+      await a.trang.waitForTimeout(900);
+      bang(await a.trang.getAttribute('.tab[aria-selected="true"]', 'data-t'), tab, u + ' mở đầu');
+      bang(a.loiJS.length, 0, u + ' lỗi JS: ' + a.loiJS.join(' | '));
+    } finally { await a.trinh.close(); }
+  }
+});
+
 await chayTatCa();

@@ -2145,20 +2145,38 @@ function capNhatTabMarketing(){
   $('tabMarketing').style.display = co ? '' : 'none'; $('sideMarketing').style.display = co ? '' : 'none';
   if(!co && TAB==='marketing') switchTab(document.querySelector('.tab[data-t="caidat"]'));
 }
-/** Mở thẳng phiếu thanh toán từ nút Telegram (?tt=<mã>) hoặc #thanhtoan; tài khoản Nghiệp vụ vào thẳng tab Thanh toán. */
+/* ─── TAB MỞ ĐẦU = VIỆC CHÍNH (anh Hưng chốt 25/12/2026, quy tắc chung) ───
+   Ai mở app cũng vào thẳng nơi họ phải xử lý hằng ngày: Bảo trì / QC → Sự cố, Kế toán → Thanh toán, Marketing → Marketing…
+   Tính theo QUYỀN, không theo tên vai trò. Thêm module mới thì thêm đúng 1 dòng ở đây. */
+const coMotTrong = (mod, ds) => ds.some(k => coQ(mod + '.' + k));
+function tabChinh(){
+  if(!SESSION) return 'caidat';
+  if(SESSION.role === 'admin') return 'tongquan';
+  if(isKyThuat() || SESSION.role === 'manager') return 'baotri';
+  if(SESSION.role === 'giamsat' && coQ('DANHGIA.XEM')) return 'danhgia';
+  if(coMotTrong('BAOTRI', ['TIEPNHAN','DIEUPHOI','DONG'])) return 'baotri';                                   // điều phối Bảo trì
+  if(coMotTrong('THANHTOAN', ['KT_THUCHI','KT_KHO','DUYET','DUYET_CAO','CHI','LAP_LENH'])) return 'thanhtoan';   // Kế toán, duyệt chi
+  if(coMotTrong('MARKETING', ['XEM','SOAN','BAT_TAT','KHO_MA','DOISOAT','MENU','PHAN_QUYEN'])) return 'marketing';
+  if(coQ('BAOTRI.XEM')) return 'baotri';                                                                      // QC, quản lý chi nhánh / vùng theo người
+  if(coThanhToan()) return 'thanhtoan';                                                                       // mua hàng, người lập đề nghị
+  if(coMarketing()) return 'marketing';
+  return coQ('DANHGIA.XEM') ? 'danhgia' : 'caidat';
+}
+/** Chỉ chuyển khi người dùng còn đứng ở tab mở đầu (chưa tự bấm đi đâu, không vào bằng link mở thẳng). */
+function moTabChinh(){
+  if(TAB !== 'caidat' || CD_LOC) return;
+  const t = tabChinh();
+  if(t !== 'caidat') diToi(t);
+}
+/** Mở thẳng phiếu thanh toán từ nút Telegram (?tt=<mã>) hoặc #thanhtoan. */
 function moThanhToanTuLink(){
   const qs = new URLSearchParams(location.search), ma = qs.get('tt'), coHash = /^#thanhtoan/.test(location.hash || '');
-  // Quản lý chi nhánh theo người (vai Nghiệp vụ + phân công, 19/12/2026): việc hằng ngày là Bảo trì → mở Bảo trì
-  const quanLyTheoNguoi = SESSION.role === 'nghiepvu' && coQ('BAOTRI.XEM') && !coQ('BAOTRI.TIEPNHAN');
   if(!coThanhToan()){
     if(ma) toast('Tài khoản này chưa có quyền xem phiếu thanh toán '+ma+'.','bad');
-    if(!ma && !coHash && quanLyTheoNguoi && TAB === 'caidat') diToi('baotri');
     return;
   }
   if(coHash) history.replaceState(history.state, '', location.pathname + location.search);
   if(ma || coHash) diToi('thanhtoan', ma ? 'tt:'+ma : '');
-  else if(quanLyTheoNguoi) { if(TAB === 'caidat') diToi('baotri'); }
-  else if(SESSION.role === 'nghiepvu') diToi('thanhtoan');
 }
 function moTabDanhGia(){ diToi('danhgia'); }   // giữ tên cũ cho chỗ nào còn gọi
 async function napQuyenDanhGia(){
@@ -2174,22 +2192,21 @@ async function napQuyenDanhGia(){
   tab.style.display = (xem || qr) ? '' : 'none';
   if(sd) sd.style.display = xem ? '' : 'none';
   if(sq) sq.style.display = qr ? '' : 'none';
-  // Đi thẳng tới module: link cũ (dg/baocao.html, dg/qr.html chuyển về đây kèm #danhgia…), hoặc Giám sát chất
-  // lượng (không có việc bảo trì/đặt phòng → mở luôn Đánh giá thay vì trang Tài khoản).
+  // Đi thẳng tới module theo link cũ (dg/baocao.html, dg/qr.html chuyển về đây kèm #danhgia…).
   const m = /^#danhgia(?:\/(tq|ds|qr))?$/.exec(location.hash || '');
   if(m) history.replaceState(history.state, '', location.pathname + location.search);
   capNhatTabThanhToan();
-  if((xem || qr) && (m || SESSION.role === 'giamsat')) diToi('danhgia', m && m[1] || '');
+  if((xem || qr) && m) diToi('danhgia', m[1] || '');
   moThanhToanTuLink();
   moMarketingTuLink();
+  moTabChinh();
 }
-/** #marketing → mở thẳng thẻ Marketing; tài khoản Nghiệp vụ chỉ có việc Marketing (Phòng Marketing) → vào thẳng Marketing. */
+/** #marketing → mở thẳng thẻ Marketing. */
 function moMarketingTuLink(){
   capNhatTabMarketing();
-  if(!coMarketing()) return;
-  const coHash = /^#marketing/.test(location.hash || '');
-  if(coHash){ history.replaceState(history.state, '', location.pathname + location.search); diToi('marketing'); return; }
-  if(SESSION.role === 'nghiepvu' && TAB === 'caidat' && !coThanhToan() && !coQ('BAOTRI.XEM')) diToi('marketing');
+  if(!coMarketing() || !/^#marketing/.test(location.hash || '')) return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  diToi('marketing');
 }
 function moTabBanDo(el){
   if(!coModBaoTri()) return;
