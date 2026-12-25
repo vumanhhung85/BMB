@@ -1492,6 +1492,7 @@ function setActive(id, scroll) {
 }
 
 /* ─── CHI TIẾT ─── */
+const linkNgoai = u => /^https:\/\//i.test(u || '');
 function showDetail(id) {
   const b = BRANCHES.find(x => x.id === id); if (!b) return;
   setActive(id, false);
@@ -1527,6 +1528,11 @@ function showDetail(id) {
       <div class="info-row"><div class="k">🕙</div><div class="v">${esc(b.hours)}</div></div>
       <div class="info-row"><div class="k">💸</div><div class="v">${esc(b.price)}<small>Giá tham khảo, thay đổi theo khung giờ và loại phòng.</small></div></div>
       <div class="info-row"><div class="k">🎛️</div><div class="v">${esc(b.type)}</div></div>
+      ${b.concept ? `<div class="info-row"><div class="k">🎨</div><div class="v">Concept phòng: ${esc(b.concept)}</div></div>` : ''}
+      ${linkNgoai(b.menuLink) || linkNgoai(b.roomPhotosLink) ? `<div class="info-row"><div class="k">📖</div><div class="v" style="display:flex;gap:8px;flex-wrap:wrap">
+        ${linkNgoai(b.menuLink) ? `<a class="btn btn-ghost btn-sm" href="${esc(b.menuLink)}" target="_blank" rel="noopener">🍹 Xem menu</a>` : ''}
+        ${linkNgoai(b.roomPhotosLink) ? `<a class="btn btn-ghost btn-sm" href="${esc(b.roomPhotosLink)}" target="_blank" rel="noopener">🖼️ Ảnh phòng</a>` : ''}
+      </div></div>` : ''}
       ${b.note ? `<div class="info-row"><div class="k">💬</div><div class="v">${esc(b.note)}</div></div>` : ''}
       ${soc.length ? `<div class="info-row"><div class="k">🔗</div><div class="v"><div class="socials">
         ${soc.map(([cls,icon,u,t]) => `<a class="soc ${cls}" href="${esc(u)}" target="_blank" rel="noopener" title="${t}" aria-label="${t}">${icon}</a>`).join('')}
