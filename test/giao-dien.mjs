@@ -2806,11 +2806,18 @@ kb('Bảo trì tách: nhóm menu cho admin; trưởng phòng vào Quản lý B�
     await t.click('#mbqLoai');
     await t.waitForSelector('#listLoaiSuCo', { state: 'visible' });
     dung(!(await t.isVisible('#cfgTelegramWrap')) && !(await t.isVisible('#slaM1TN')), 'chỉ hiện đúng thẻ Loại sự cố');
+    const sang = () => t.$$eval('.tab[aria-selected="true"]', ds => ds.map(d => d.dataset.t).join());
+    bang(await sang(), 'baotriql', 'trang con vẫn sáng QL Bảo trì, không sáng Tài khoản');
+    dung(await t.isVisible('#veQLBT'), 'có nút quay về');
+    await t.waitForTimeout(700);
+    await t.screenshot({ path: join(ANH_CHUP, '60b-loai-su-co-dt.png') });
     await t.click('button[onclick="openThemLoaiSuCo()"]');
     await t.fill('#lscTen', 'Loại do trưởng phòng thêm');
     await t.click('button[onclick="chanBamKep(this,submitLoaiSuCo)"]');
     await t.waitForFunction(() => /Loại do trưởng phòng thêm/.test(document.querySelector('#listLoaiSuCo').textContent), null, { timeout: 8000 });
-    await t.click('#tabBaoTriQL');
+    await t.click('#veQLBT');
+    await t.waitForSelector('#mbqSla', { state: 'visible' });
+    dung(!(await t.isVisible('#veQLBT')), 'về tới trang mẹ thì hết nút quay về');
     await t.click('#mbqSla');
     await t.waitForSelector('#slaM1TN', { state: 'visible' });
     dung(!(await t.isVisible('#cfgYenLangTu')), 'giờ yên lặng là cài đặt chung, không hiện cho trưởng phòng');
@@ -2819,7 +2826,20 @@ kb('Bảo trì tách: nhóm menu cho admin; trưởng phòng vào Quản lý B�
     await t.waitForFunction(() => /Đã lưu ngưỡng SLA/.test(document.body.textContent), null, { timeout: 8000 });
     bang(m.sql("SELECT gia_tri v FROM cai_dat WHERE khoa='sla_m1_tiepnhan_phut'")[0].v, '45');
     bang(await tranNgang(t), 0, 'Thời hạn không tràn ngang');
+    bang(await sang(), 'baotriql');
+    await t.goBack();   // Back của điện thoại: về trang mẹ, không hỏi thoát
+    await t.waitForSelector('#mbqBc', { state: 'visible' });
+    bang(await sang(), 'baotriql');
+    await t.click('#mbqBc');
+    await t.waitForSelector('#veQLBT', { state: 'visible' });
+    bang(await sang(), 'baocao', 'Báo cáo có tab riêng');
+    await t.click('#veQLBT');
+    await t.waitForSelector('#mbqBc', { state: 'visible' });
+    await t.click('#tabBaoCao');
+    dung(!(await t.isVisible('#veQLBT')), 'tự bấm tab Báo cáo thì không có nút quay về');
     await t.click('#tabCaiDat');
+    bang(await sang(), 'caidat');
+    dung(!(await t.isVisible('#veQLBT')), 'trang Tài khoản không có nút quay về');
     dung(!(await t.isVisible('#slaM1TN')) && !(await t.isVisible('#listLoaiSuCo')), 'trang Tài khoản không lẫn thẻ Bảo trì');
     bang(a.loiJS.length, 0, 'lỗi JS: ' + a.loiJS.join(' | '));
   } finally { await a.trinh.close(); }
@@ -2837,6 +2857,12 @@ kb('Bảo trì tách: nhóm menu cho admin; trưởng phòng vào Quản lý B�
     await t.waitForFunction(() => /Đã chuyển giao: admin/.test(document.querySelector('#mbqPq').textContent), null, { timeout: 8000 });
     await t.click('#sideSla'); await t.waitForSelector('#slaM1TN', { state: 'visible' });
     dung(await t.isVisible('#slaM1TN'), 'admin vẫn sửa được thời hạn');
+    dung(!(await t.isVisible('#veQLBT')), 'admin vào từ menu: không cần nút quay về');
+    await t.click('#sideBaoTriQL');
+    await t.click('#mbqSla');
+    await t.waitForSelector('#veQLBT', { state: 'visible' });
+    await t.click('#veQLBT');
+    await t.waitForSelector('#mbqSla', { state: 'visible' });
     await t.click('#sideNav .nav-i[data-go="cd:quytac"]');
     dung(await t.isVisible('#cfgYenLangTu'), 'giờ yên lặng vẫn ở Quy tắc vận hành');
     await t.click('#sideNav .nav-i[data-go="baotri"]');

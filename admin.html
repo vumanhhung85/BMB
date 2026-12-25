@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.25-10">
+<meta name="bmb-phien-ban" content="2026.12.25-11">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -632,6 +632,9 @@ select.ln-goc{display:none!important}
 .ln-chan{display:flex;justify-content:space-between;gap:8px;padding:6px 4px 2px;border-top:1px solid var(--line);margin-top:4px}
 .ln-chan button{border:0;background:none;color:var(--pri);font:700 12.5px/1.6 inherit;cursor:pointer;padding:4px 6px;border-radius:8px}
 .ln-chan button:hover{background:var(--sel)}
+#veQLBT{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:10px 18px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#D9632B,#E8A12B);box-shadow:var(--shadow);animation:veQLBTvao .35s both}
+#veQLBT:hover{filter:brightness(1.08)}
+@keyframes veQLBTvao{from{opacity:0;transform:translateX(10px)}}
 </style>
 </head>
 <body>
@@ -774,6 +777,8 @@ select.ln-goc{display:none!important}
 </header>
 
 <div class="wrap panel">
+  <!-- Đường về cho trang con mở từ Quản lý Bảo trì (25/12/2026) -->
+  <button type="button" id="veQLBT" onclick="veQuanLyBaoTri()" style="display:none">← Quản lý Bảo trì</button>
   <!-- ══════════ TỔNG QUAN (admin, 12/11/2026) — màn mở đầu: số cần chú ý (bấm được) + hàng "Cần làm
        ngay" mỗi dòng đúng 1 nút + kỹ thuật đang làm gì + chi nhánh nhiều sự cố. Chỉ đọc dữ liệu đã có
        (SUCO, KYTHUAT, DATA), không gọi thêm máy chủ. ══════════ -->
@@ -1908,6 +1913,13 @@ try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{
    Kỹ thuật: Việc của tôi · Bản đồ (nếu được bật) · Tài khoản. Quản lý: Sự cố · Đặt phòng (nếu bật) · Tài khoản.
    Mọi nút vẫn đi qua switchTab() cũ — chỉ thêm lớp lọc cho Cài đặt (CD_LOC) và tiêu đề trang. */
 let CD_LOC = '';   // mục Cài đặt admin đang mở (data-nhom), '' = hiện tất cả
+/* Trang con của Quản lý Bảo trì (25/12/2026): giữ sáng đúng tab mẹ và luôn có đường về. */
+let TU_QLBT = false;   // trang đang xem được mở từ một ô trong Quản lý Bảo trì
+function thuocQLBaoTri(){   // Loại sự cố, Thời hạn: không có tab riêng nên là trang con của QL Bảo trì (admin vào từ menu thì không)
+  if(!SESSION || TAB!=='caidat' || (CD_LOC!=='loaisuco' && CD_LOC!=='sla') || !coQ('BAOTRI.QUANTRI')) return false;
+  return SESSION.role!=='admin' || TU_QLBT;
+}
+function veQuanLyBaoTri(){ diToi('baotriql'); }
 const TEN_MUC_CD = {chinhanh:'Chi nhánh', taikhoan:'Tài khoản', loaisuco:'Loại sự cố', quytac:'Quy tắc vận hành', sla:'Thời hạn & điều phối',
   ketnoi:'Telegram & app', baomat:'Đăng nhập & phiên', luuluong:'Lưu lượng truy cập', canhan:'Tài khoản của tôi'};
 const TEN_TRANG = {tongquan:'Tổng quan', baotri:'Sự cố', 'dat-phong':'Đặt phòng', caidat:'Cài đặt', danhgia:'Đánh giá khách hàng', baocao:'Báo cáo sự cố', baotriql:'Quản lý Bảo trì', thanhtoan:'Thanh toán nội bộ', nhansu:'Nhân sự & phân công', marketing:'Marketing'};
@@ -2024,7 +2036,7 @@ const MOD_CTX = {
   coQ: q => coQ(q), coQCN: (q, cn) => coQCN(q, cn), qNhieuCN: q => qNhieuCN(q),
   // Đặt phòng: dữ liệu đơn do VỎ giữ (cần cả khi chưa mở tab: số đếm, chuông đơn mới, Tổng quan)
   // Quản lý Bảo trì (25/12/2026)
-  moMuc: d => diToi(d),
+  moMuc: d => { diToi(d); TU_QLBT = true; capNhatDieuHuong(); },
   moPhieuDaXoa: async () => { if(await napBaoTri()) xemSuCoDaXoa(); },
   napLaiQuyen: async () => { try{ const j = await api({ action:'quyen_cua_toi' }, { nen:true }); if(j && j.ok && j.quyen) datQuyen(j.quyen, j.danhMuc || {}); }catch(e){} },
   donPhong: () => DATA,
@@ -2235,6 +2247,9 @@ function capNhatDieuHuong(){
   const khoa = TAB==='caidat' && CD_LOC ? 'cd:'+CD_LOC : (TAB==='danhgia' && MOD_VIEW_HIEN==='qr' ? 'danhgia:qr' : TAB);
   document.querySelectorAll('#sideNav .nav-i').forEach(b=>b.classList.toggle('on', b.dataset.go===khoa));
   $('hPage').textContent = TAB==='caidat' && CD_LOC ? (TEN_MUC_CD[CD_LOC]||'Cài đặt') : (khoa==='danhgia:qr' ? 'Mã QR đánh giá' : (TEN_TRANG[TAB]||''));
+  const conQL = thuocQLBaoTri();
+  if(TAB==='caidat') document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected', String(t.dataset.t===(conQL ? 'baotriql' : 'caidat'))));
+  $('veQLBT').style.display = conQL || (TU_QLBT && TAB==='baocao') ? '' : 'none';
   dongBoDemThanhBen();
 }
 function dongBoDemThanhBen(){
@@ -3493,6 +3508,7 @@ function switchTab(el, khongTai){   // khongTai = true: chỉ đổi giao diện
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected','false'));
   el.setAttribute('aria-selected','true');
   TAB = el.dataset.t;
+  TU_QLBT = false;
   taoLichSuCo();   // nhịp Bảo trì phụ thuộc đúng tab vừa đổi (xem taoLichSuCo) — đặt lại lịch ngay, không đợi hết chu kỳ cũ
   const isBaoTri = TAB==='baotri', isCaiDat = TAB==='caidat', isTongQuan = TAB==='tongquan';
   const isMod = !!MODULES[TAB];
@@ -3987,6 +4003,7 @@ function dongModalTrenCungKhiBack(){   // trả về true nếu vừa đóng đ�
 window.addEventListener('popstate', () => {
   if(DANG_TU_DONG_MODAL){ DANG_TU_DONG_MODAL = false; return; }
   if(dongModalTrenCungKhiBack()) return;
+  if($('veQLBT').style.display !== 'none'){ veQuanLyBaoTri(); history.pushState({ bmbBase:true }, ''); return; }   // Back ở trang con = về trang mẹ
   if(!confirm('Bạn có chắc muốn thoát ứng dụng?')) history.pushState({ bmbBase:true }, '');
 });
 history.pushState({ bmbBase:true }, '');   // nấc "đáy" ban đầu — có gì cho lần back đầu tiên tiêu
