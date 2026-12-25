@@ -937,6 +937,12 @@ select.ln-goc{display:none!important}
         <input type="file" id="fileNhapChiNhanh" accept=".xlsx,.xls" style="display:none" onchange="onFileNhapChiNhanh(event)">
       </div>
 
+      <div style="display:flex;gap:6px 18px;flex-wrap:wrap;margin-bottom:12px;font-size:13.5px">
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cfAnhMenu" style="width:auto" onchange="doiCongTacAnh(this,'anh_menu_bat','anhMenuBat')"> Ảnh menu lưu trong app</label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cfAnhPhong" style="width:auto" onchange="doiCongTacAnh(this,'anh_phong_bat','anhPhongBat')"> Ảnh phòng lưu trong app</label>
+        <span style="flex-basis:100%;opacity:.7">Đang tắt thì trang chủ dùng link Drive. Bật lên để tải ảnh trong phần sửa chi nhánh; chi nhánh chưa có ảnh vẫn dùng link.</span>
+      </div>
+
       <div id="listChiNhanh" style="margin-bottom:14px"><div class="sk"></div><div class="sk"></div></div>
 
       <div class="form-card" id="formChiNhanh" style="display:none;margin-top:14px;padding:16px;max-width:640px">
@@ -1026,6 +1032,8 @@ select.ln-goc{display:none!important}
         <div class="field"><label for="cnMenu">Link menu</label><input id="cnMenu" placeholder="https://drive.google.com/…" maxlength="300"></div>
         <div class="field"><label for="cnAnhPhong">Link ảnh phòng</label><input id="cnAnhPhong" placeholder="https://drive.google.com/…" maxlength="300"></div>
         <div class="field"><label for="cnConcept">Concept phòng</label><input id="cnConcept" placeholder="vd Nhật Bản 🌸" maxlength="80"></div>
+        <div id="cnKhoiAnh_menu" hidden></div>
+        <div id="cnKhoiAnh_phong" hidden></div>
         <div class="row3">
           <div class="field"><label for="cnFacebook">Facebook</label><input id="cnFacebook" maxlength="300"></div>
           <div class="field"><label for="cnTiktok">TikTok</label><input id="cnTiktok" maxlength="300"></div>
@@ -2907,7 +2915,82 @@ const CN_FIELD_MAP = [
   {key:'lyDoNgung', label:'Lý do (nếu tạm ngưng/đóng cửa)'}
 ];
 
+/* ─── ảnh menu / ảnh phòng lưu trong app (25/12/2026) — ẩn tới khi bật công tắc ─── */
+const LOAI_ANH_CN = { menu:['Ảnh menu','anhMenuBat'], phong:['Ảnh phòng','anhPhongBat'] };
+let cnDsAnh = [];
+async function doiCongTacAnh(o, key, truong){
+  const bat = o.checked;
+  try{
+    const j = await api({action:'settings_set', key, value: bat?'Y':'N'});
+    if(!j.ok) throw new Error(j.error);
+    PUBLIC_SETTINGS[truong] = bat;
+    toast(bat?'Đã bật.':'Đã tắt.','ok'); napAnhCN();
+  }catch(e){ o.checked = !bat; toast('Không đổi được.','bad'); }
+}
+async function napAnhCN(){
+  const cn = cnDangSuaId;
+  cnDsAnh = []; veAnhCN();
+  if(!cn || !Object.values(LOAI_ANH_CN).some(([,k])=>PUBLIC_SETTINGS[k])) return;
+  try{
+    const j = await api({action:'cnanh_list', chinhanhId:cn});
+    if(j.ok && cn===cnDangSuaId){ cnDsAnh = j.data; veAnhCN(); }
+  }catch(e){ toast('Không tải được ảnh.','bad'); }
+}
+function veAnhCN(){
+  for(const [loai,[ten,khoa]] of Object.entries(LOAI_ANH_CN)){
+    const o = $('cnKhoiAnh_'+loai);
+    o.hidden = !PUBLIC_SETTINGS[khoa];
+    if(o.hidden){ o.innerHTML=''; continue; }
+    if(!cnDangSuaId){ o.innerHTML = '<p style="font-size:13px;opacity:.7;margin:8px 0">'+ten+': lưu chi nhánh trước rồi mở Sửa để tải ảnh.</p>'; continue; }
+    const ds = cnDsAnh.filter(a=>a.loai===loai);
+    const nut = 'border:0;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;padding:2px 8px';
+    o.innerHTML = '<div class="field"><label>'+ten+' ('+ds.length+')</label>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;max-height:260px;overflow:auto">'
+      + ds.map((a,i)=>'<div style="position:relative;width:96px;height:120px"><img src="'+esc(a.url)+'" alt="'+ten+' '+(i+1)+'" style="width:100%;height:100%;object-fit:cover;border-radius:8px">'
+        + '<button type="button" aria-label="Xoá ảnh" style="'+nut+';position:absolute;top:3px;right:3px" onclick="xoaAnhCN('+a.id+')">✕</button>'
+        + '<span style="position:absolute;bottom:3px;left:3px;right:3px;display:flex;justify-content:space-between">'
+        + '<button type="button" aria-label="Đưa lên trước" style="'+nut+'" onclick="doiChoAnhCN('+a.id+',-1)">◀</button>'
+        + '<button type="button" aria-label="Đưa ra sau" style="'+nut+'" onclick="doiChoAnhCN('+a.id+',1)">▶</button></span></div>').join('')
+      + '</div><button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="this.nextElementSibling.click()">＋ Thêm ảnh</button>'
+      + '<input type="file" accept="image/*" multiple style="display:none" onchange="themAnhCN(this,\''+loai+'\')"></div>';
+  }
+}
+/** Chỉ thu nhỏ (không phóng to), cạnh dài tối đa 2000px để chữ trong menu còn đọc được. */
+async function nenAnhMenu(f){
+  const bmp = await createImageBitmap(f);
+  const tl = Math.min(1, 2000/Math.max(bmp.width,bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width*tl); c.height = Math.round(bmp.height*tl);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(bmp,0,0,c.width,c.height); bmp.close();
+  return c.toDataURL('image/jpeg', 0.8);
+}
+async function goiAnhCN(body){
+  const cn = cnDangSuaId;
+  const j = await api(body);
+  if(!j.ok) throw new Error(j.error);
+  if(cn===cnDangSuaId){ cnDsAnh = j.data; veAnhCN(); }
+}
+async function themAnhCN(input, loai){
+  const files = [...input.files], cn = cnDangSuaId; input.value='';
+  let xong = 0;
+  for(const f of files){
+    toast('Đang tải ảnh '+(xong+1)+'/'+files.length+'…');
+    try{ await goiAnhCN({action:'cnanh_them', chinhanhId:cn, loai, anh: await nenAnhMenu(f)}); xong++; }
+    catch(e){ toast(e.message==='QUA_SO_ANH'?'Đã đủ 40 ảnh.':'Không tải được: '+f.name,'bad'); break; }
+  }
+  if(xong && xong===files.length) toast('Đã thêm '+xong+' ảnh.','ok');
+}
+async function xoaAnhCN(id){
+  if(!confirm('Xoá ảnh này?')) return;
+  try{ await goiAnhCN({action:'cnanh_xoa', id}); }catch(e){ toast('Không xoá được.','bad'); }
+}
+async function doiChoAnhCN(id, huong){
+  try{ await goiAnhCN({action:'cnanh_doicho', id, huong}); }catch(e){ toast('Không đổi được thứ tự.','bad'); }
+}
+
 async function loadChiNhanhList(){
+  $('cfAnhMenu').checked = !!PUBLIC_SETTINGS.anhMenuBat; $('cfAnhPhong').checked = !!PUBLIC_SETTINGS.anhPhongBat;
   $('listChiNhanh').innerHTML = '<div class="sk"></div><div class="sk"></div>';
   try{
     const j = await api({action:'chinhanh_list'});
@@ -3004,7 +3087,7 @@ function openThemChiNhanh(){
   $('cnGeoExact').checked = false;
   $('cnZaloAn').checked = false;
   $('cnId').disabled = false;
-  cnAnhMoi = null; cnAnhCu = ''; drawCnPhotoBox();
+  cnAnhMoi = null; cnAnhCu = ''; drawCnPhotoBox(); napAnhCN();
   $('formChiNhanh').style.display='block';
   requestAnimationFrame(()=>$('formChiNhanh').scrollIntoView({behavior:'smooth',block:'center'}));
 }
@@ -3022,7 +3105,7 @@ function openSuaChiNhanh(id){
   $('cnMaps').value=c.maps; $('cnZalo').value=c.zaloGroup==='an'?'':(c.zaloGroup||''); $('cnZaloAn').checked=c.zaloGroup==='an'; $('cnMenu').value=c.menuLink||''; $('cnAnhPhong').value=c.roomPhotosLink||''; $('cnConcept').value=c.concept||''; $('cnFacebook').value=c.facebook; $('cnTiktok').value=c.tiktok; $('cnInstagram').value=c.instagram;
   $('cnPrice').value=c.price; $('cnEmail').value=c.email; $('cnNote').value=c.note;
   $('cnPriority').value = (c.priority && c.priority!==999) ? c.priority : '';
-  cnAnhMoi = null; cnAnhCu = c.photo || ''; drawCnPhotoBox();
+  cnAnhMoi = null; cnAnhCu = c.photo || ''; drawCnPhotoBox(); napAnhCN();
   $('formChiNhanh').style.display='block';
   requestAnimationFrame(()=>$('formChiNhanh').scrollIntoView({behavior:'smooth',block:'center'}));
 }

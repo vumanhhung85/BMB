@@ -923,6 +923,14 @@ footer{margin-top:0}
   </div>
 </div>
 
+<div class="overlay" id="ovAlbum" style="z-index:1100;padding:10px;align-items:center" onclick="if(event.target===this)dongAlbum()">
+  <div style="display:flex;flex-direction:column;gap:10px;align-items:center;max-width:960px;width:100%">
+    <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:10px"><b id="abTen"></b><button type="button" class="btn btn-ghost btn-sm" onclick="dongAlbum()">✕ Đóng</button></div>
+    <img id="abAnh" alt="" style="max-width:100%;max-height:76vh;object-fit:contain;border-radius:12px">
+    <div style="display:flex;gap:12px"><button type="button" class="btn btn-ghost" id="abTruoc" onclick="lat(-1)">◀ Trước</button><button type="button" class="btn btn-ghost" id="abSau" onclick="lat(1)">Sau ▶</button></div>
+  </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
@@ -1242,7 +1250,7 @@ async function boot() {
   $('q').addEventListener('input', debounce(render, 220));
   $('bPhone').addEventListener('input', e => e.target.value = e.target.value.replace(/[^\d]/g,''));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') document.querySelectorAll('.overlay.show').forEach(o => closeModal(o.id));
+    if (e.key === 'Escape') if ($('ovAlbum').classList.contains('show')) dongAlbum(); else document.querySelectorAll('.overlay.show').forEach(o => o.id === 'ovAlbum' ? dongAlbum() : closeModal(o.id));
   });
 }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
@@ -1493,6 +1501,34 @@ function setActive(id, scroll) {
 
 /* ─── CHI TIẾT ─── */
 const linkNgoai = u => /^https:\/\//i.test(u || '');
+/* Ảnh menu / ảnh phòng: có ảnh lưu trong app (máy chủ chỉ gửi khi đã bật) thì xem tại chỗ, chưa có thì mở link Drive. */
+const XEM_ANH = { menu:['🍹 Xem menu','menuImages','menuLink','Menu'], phong:['🖼️ Ảnh phòng','roomImages','roomPhotosLink','Ảnh phòng'] };
+const coGioiThieu = b => Object.values(XEM_ANH).some(([,anh,link]) => (b[anh]||[]).length || linkNgoai(b[link]));
+function nutXemAnh(b, loai){
+  const [chu,anh,link] = XEM_ANH[loai];
+  if ((b[anh]||[]).length) return `<button type="button" class="btn btn-ghost btn-sm" onclick="moAlbum('${esc(b.id)}','${loai}')">${chu}</button>`;
+  return linkNgoai(b[link]) ? `<a class="btn btn-ghost btn-sm" href="${esc(b[link])}" target="_blank" rel="noopener">${chu}</a>` : '';
+}
+let ALBUM = { ds:[], i:0, ten:'' };
+function moAlbum(id, loai){
+  const b = BRANCHES.find(x => x.id === id); if (!b) return;
+  ALBUM = { ds: b[XEM_ANH[loai][1]], i:0, ten: XEM_ANH[loai][3] + ' · ' + b.short };
+  veAlbum(); openModal('ovAlbum');
+  history.pushState({album:1}, '');   // nút Back của điện thoại chỉ đóng album
+}
+function veAlbum(){
+  const n = ALBUM.ds.length;
+  $('abAnh').src = ALBUM.ds[ALBUM.i]; $('abAnh').alt = ALBUM.ten + ' ' + (ALBUM.i+1);
+  $('abTen').textContent = ALBUM.ten + ' (' + (ALBUM.i+1) + '/' + n + ')';
+  $('abTruoc').hidden = $('abSau').hidden = n < 2;
+}
+function lat(d){ const n = ALBUM.ds.length; ALBUM.i = (ALBUM.i + d + n) % n; veAlbum(); }
+function dongAlbum(){ if (history.state && history.state.album) history.back(); else closeModal('ovAlbum'); }
+window.addEventListener('popstate', () => { if ($('ovAlbum').classList.contains('show')) closeModal('ovAlbum'); });
+document.addEventListener('keydown', e => {
+  if (!$('ovAlbum').classList.contains('show')) return;
+  if (e.key === 'ArrowLeft') lat(-1); else if (e.key === 'ArrowRight') lat(1);
+});
 function showDetail(id) {
   const b = BRANCHES.find(x => x.id === id); if (!b) return;
   setActive(id, false);
@@ -1529,9 +1565,9 @@ function showDetail(id) {
       <div class="info-row"><div class="k">💸</div><div class="v">${esc(b.price)}<small>Giá tham khảo, thay đổi theo khung giờ và loại phòng.</small></div></div>
       <div class="info-row"><div class="k">🎛️</div><div class="v">${esc(b.type)}</div></div>
       ${b.concept ? `<div class="info-row"><div class="k">🎨</div><div class="v">Concept phòng: ${esc(b.concept)}</div></div>` : ''}
-      ${linkNgoai(b.menuLink) || linkNgoai(b.roomPhotosLink) ? `<div class="info-row"><div class="k">📖</div><div class="v" style="display:flex;gap:8px;flex-wrap:wrap">
-        ${linkNgoai(b.menuLink) ? `<a class="btn btn-ghost btn-sm" href="${esc(b.menuLink)}" target="_blank" rel="noopener">🍹 Xem menu</a>` : ''}
-        ${linkNgoai(b.roomPhotosLink) ? `<a class="btn btn-ghost btn-sm" href="${esc(b.roomPhotosLink)}" target="_blank" rel="noopener">🖼️ Ảnh phòng</a>` : ''}
+      ${coGioiThieu(b) ? `<div class="info-row"><div class="k">📖</div><div class="v" style="display:flex;gap:8px;flex-wrap:wrap">
+        ${nutXemAnh(b,'menu')}
+        ${nutXemAnh(b,'phong')}
       </div></div>` : ''}
       ${b.note ? `<div class="info-row"><div class="k">💬</div><div class="v">${esc(b.note)}</div></div>` : ''}
       ${soc.length ? `<div class="info-row"><div class="k">🔗</div><div class="v"><div class="socials">
