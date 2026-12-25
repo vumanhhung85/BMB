@@ -1295,6 +1295,81 @@ kb('Thanh toán · kế toán thanh toán: mở từ nút Telegram (?tt=), xuấ
   } finally { await trinh.close(); }
 });
 
+/** Phiếu nhập mua giống mẫu MIS xuất thẳng (có sẵn chữ). chiAnh = bản "scan lại": chỉ có hình, không đọc được. */
+async function taoPhieuMisThu(trinh, so, kho, tong, chiAnh) {
+  const ctx = await trinh.newContext(), p = await ctx.newPage(), f = join(tmpdir(), 'bmb-pn-' + so.replace('/', '-') + (chiAnh ? '-scan' : '') + '.pdf');
+  const tien = tong.toLocaleString('vi-VN');
+  await p.setContent(chiAnh ? '<div style="width:500px;height:300px;background:#999"></div>' : `<style>td{padding:2px 8px;font:13px sans-serif}</style><h2 style="text-align:center">PHIẾU NHẬP MUA</h2>
+    <table width="100%"><tr><td>NGÀY 21 THÁNG 12 NĂM 2026</td><td>Số phiếu: ${so}</td></tr><tr><td>Đơn vị</td><td>NCC10-0009 - KHAC-BIA-9</td></tr></table>
+    <table width="100%"><tr><td>${kho}</td><td>HH99-0001 - BIA THỬ</td><td>Lon</td><td>120,0000</td><td>${tien}</td></tr></table>
+    <table width="100%"><tr><td align="right">TỔNG CỘNG TIỀN HÀNG</td><td align="right">${tien}</td></tr><tr><td align="right">TỔNG CỘNG TIỀN THUẾ</td><td align="right">0</td></tr><tr><td align="right">TỔNG CỘNG</td><td align="right">${tien}</td></tr></table>`);
+  await p.pdf({ path: f, format: 'A4', printBackground: true }); await ctx.close();
+  return f;
+}
+for (const [ten, man, so] of [['máy tính', { width: 1360, height: 900 }, 64], ['điện thoại 360px', { width: 360, height: 780 }, 74]])
+kb('Thanh toán · phiếu nhập MIS chờ kẹp (' + ten + '): tải PDF tự đọc chi nhánh và tiền; kẹp đúng dòng; chọn khác gợi ý thì hỏi "Vẫn chọn / Chọn lại"', async () => {
+  const m = await ttDuLieu(), ql = await m.dangNhap('ql01');
+  await m.goi('tt_list', {}, ql);
+  m.sql("UPDATE chi_nhanh SET ten='Boom Music Box Hùng Vương', ten_ngan='Hùng Vương' WHERE id='CN02' RETURNING id");
+  for (const [cn, ma] of [['CN01', 'KHO-TH001'], ['CN02', 'KHO-HV001']]) m.sql("INSERT INTO tt_anh_xa (loai, ma_noi_bo, ma_ke_toan, cap_nhat_luc, cap_nhat_boi) VALUES ('kho',?,?,0,'x') RETURNING loai", cn, ma);
+  const t = await m.goi('tt_tao', { loai: 'hoan_tien', chiNhanhId: 'CN01' }, ql);
+  dung((await m.goi('tt_sua', { ma: t.ma, loai: 'hoan_tien', noiDung: 'Mua hàng tuần', nhanTen: 'QL', nhanNganHang: 'ACB', nhanStk: '00012345678',
+    dong: [{ noiDung: 'Mua bia 21/12', luong: 'kho', soTien: 2400000, loaiChungTu: 'khong' }, { noiDung: 'Nước suối', luong: 'kho', soTien: 60000, loaiChungTu: 'khong' }] }, ql)).ok);
+  dung((await m.goi('tt_ct_them', { ma: t.ma, loai: 'chung_tu', ten: 'hoadon.jpg', data: 'data:image/jpeg;base64,' + Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]).toString('base64') }, ql)).ok);
+  dung((await m.goi('tt_gui', { ma: t.ma }, ql)).ok);
+  const ma = t.ma;
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, man);
+  const chup = async n => { await trang.waitForTimeout(500); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-pn.png') }); };
+  const khongTran = async t2 => { bang(await tranNgang(trang), 0, t2); bang(await trang.$$eval('.mtt-tam', d => d.length ? Math.max(...d.map(e => e.scrollWidth - e.clientWidth)) : 0), 0, t2 + ' (khung)'); };
+  try {
+    const files = [await taoPhieuMisThu(trinh, 'NH9901/417', 'KHO-HV001', 2400000),
+      await taoPhieuMisThu(trinh, 'NH9901/102', 'KHO-TH001', 60000), await taoPhieuMisThu(trinh, 'NH9901/900', 'KHO-TH001', 1000, true)];
+    await dangNhapUI(trang, 'ktkho');
+    await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="pn"]');
+    const [fc] = await Promise.all([trang.waitForEvent('filechooser'), trang.click('[data-act="pnTai"]')]);
+    await fc.setFiles(files);
+    await trang.waitForSelector('.mtt-lop[data-ten="pnloi"]', { timeout: 30000 });
+    dung(/Không đọc được số phiếu/.test(await trang.textContent('.mtt-lop[data-ten="pnloi"]')), 'bản scan lại bị từ chối');
+    await trang.click('.mtt-lop[data-ten="pnloi"] [data-act="dong"]');
+    await trang.waitForSelector('.mtt-lop', { state: 'detached' });
+    const so417 = m.sql("SELECT chi_nhanh_id, tong, ngay, ncc_ma_kt FROM tt_pn_cho WHERE so_phieu='NH9901/417'")[0];
+    bang(JSON.stringify(so417), JSON.stringify({ chi_nhanh_id: 'CN02', tong: 2400000, ngay: '2026-12-21', ncc_ma_kt: 'NCC10-0009' }), 'đọc đúng phiếu');
+    bang(await trang.$$eval('#mttPnDs .mtt-pn', d => d.length), files.length - 1);
+    await trang.waitForFunction(n => document.querySelectorAll('#mttPnDs .th img[src^="data:"]').length === n, files.length - 1);
+    await khongTran('danh sách phiếu chờ'); await trang.$eval('#mttPnDs', e => e.scrollIntoView({ block: 'center' })); await chup(0);
+    await trang.fill('#mttPnQ', '9901/417'); bang(await trang.$$eval('#mttPnDs .mtt-pn', d => d.length), 1); await trang.fill('#mttPnQ', '');
+    // Vào đề nghị, chọn phiếu cho từng dòng
+    await trang.click('#mttTabs [data-tab="tat"]'); await trang.click('[data-mo="' + ma + '"]');
+    const ct = i => '.mtt-lop[data-ten="ct"] .mtt-dong:nth-of-type(' + i + ') ', kep = '.mtt-lop[data-ten="kep"] ';
+    const id = s => m.sql('SELECT id FROM tt_pn_cho WHERE so_phieu=?', s)[0].id, tick = s => kep + '[data-act="pnTick"][data-id="' + id(s) + '"]';
+    const spn = () => m.sql('SELECT so_phieu_nhap s FROM tt_dong WHERE ma_yc=? ORDER BY stt', ma).map(x => x.s).join(' | ');
+    await trang.click(ct(2) + '[data-act="kepPN"]'); await trang.waitForSelector(kep + '.mtt-pn.sm');
+    bang(await trang.$eval(kep + '.mtt-pn.sm', e => e.dataset.pn), String(id('NH9901/102')), 'đúng chi nhánh, đúng tiền xếp đầu');
+    await trang.click(tick('NH9901/102')); await trang.click(kep + '[data-act="kepXong"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="kep"]', { state: 'detached' });
+    await trang.waitForSelector(ct(2) + '.mtt-tr-d.pn');
+    bang(spn(), ' | NH9901/102'); bang(await trang.inputValue(ct(2) + '[data-spn]'), 'NH9901/102', 'số phiếu tự điền');
+    await trang.click(ct(1) + '[data-act="kepPN"]'); await trang.waitForSelector(tick('NH9901/417'));
+    await trang.click(tick('NH9901/417')); await khongTran('bảng chọn phiếu'); await chup(1);
+    await trang.click(kep + '[data-act="kepXong"]'); await trang.waitForSelector('#mttChonLai');
+    dung((await trang.textContent('.mtt-lop[data-ten="lech"]')).includes('Chọn sai so với gợi ý lúc tải lên, kiểm tra kỹ lại?'));
+    await khongTran('hỏi lại'); await chup(2);
+    await trang.click('#mttChonLai'); await trang.waitForSelector('.mtt-lop[data-ten="lech"]', { state: 'detached' });
+    await trang.waitForTimeout(500);
+    bang(await trang.$$eval(kep + '.mtt-pn.sm.on', d => d.length), 1, 'chọn lại: bảng chọn còn nguyên'); bang(spn(), ' | NH9901/102', 'chưa đổi gì');
+    await trang.click(kep + '[data-act="kepXong"]'); await trang.waitForSelector('#mttVanChon'); await trang.click('#mttVanChon');
+    await trang.waitForSelector('.mtt-lop[data-ten="kep"]', { state: 'detached' });
+    await trang.waitForSelector(ct(1) + '.mtt-tr-d.pn');
+    bang(spn(), 'NH9901/417 | NH9901/102');
+    bang(await trang.$$eval('.mtt-lop[data-ten="ct"] [data-act="xuatNk"]', d => d.length), 0, 'đã có phiếu MIS thì không xuất Excel nhập kho nữa');
+    await trang.$eval(ct(1), e => e.scrollIntoView({ block: 'start' })); await khongTran('chi tiết'); await chup(3);
+    await trang.click(ct(1) + '[data-act="kiemDat"]'); await trang.waitForSelector(ct(1) + '[data-act="kiemDat"]', { state: 'detached' });
+    await trang.click(ct(2) + '[data-act="kiemDat"]');
+    await trang.waitForFunction(() => /Vận hành/.test((document.querySelector('.mtt-lop[data-ten="ct"] .mtt-buoc .nay') || {}).textContent || ''), null, { timeout: 8000 });
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 /** PDF 4 trang như quản lý scan cả xấp phiếu (BMB_PDF_THAT=<file> để thử với bản scan thật). */
 async function taoPdfThu(trinh) {
   if (process.env.BMB_PDF_THAT) return process.env.BMB_PDF_THAT;

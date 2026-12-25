@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   let KIEM_LAI = new Set();
-  let C = null, K = null, DM = null, DS = [], TAB = 'cho', DANG_TAI = false, LOP = [], CT = null, SUA = null, CHON = new Set(), NHIP = 0;
+  let C = null, K = null, DM = null, DS = [], TAB = 'cho', DANG_TAI = false, LOP = [], CT = null, SUA = null, CHON = new Set(), NHIP = 0, PN = [];
   let VIEW = (function () { try { return localStorage.getItem('bmb_tt_view') === 'ds' ? 'ds' : 'kb'; } catch (e) { return 'kb'; } })();
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,6 +65,11 @@
     TRUNG_NCC: 'Nhà cung cấp này đã có ({ma}).', TRUNG_MA_MIS: 'Mã MIS này đã gán cho nhà cung cấp {ma} ({ten}).', NOT_FOUND: 'Không tìm thấy.', CAN_PHIEU: 'Chọn ít nhất 1 phiếu.', KHONG_CO_DONG_KHO: 'Phiếu không có dòng hàng nhập kho.',
     FILE_MIS_SAI: 'Không đọc được file: cần file Excel xuất từ MIS có trang Nhà cung cấp / Mã phí / Bộ phận.', BAD_VALUE: 'Giá trị không hợp lệ.', BAD_KEY: 'Không có gì để lưu.', SERVER_ERROR: 'Máy chủ đang bận, thử lại sau.'
   };
+  Object.assign(LOI, {
+    PN_DA_DUNG: 'Phiếu nhập {soPhieu} đã kẹp ở {ma} dòng {dong}. Một phiếu chỉ kẹp được một lần.',
+    PN_KHONG_DOC_DUOC: 'Không đọc được số phiếu. Xuất PDF thẳng từ MIS, không in ra scan lại.',
+    DA_CO_PHIEU_MIS: 'Các dòng kho đều đã kẹp phiếu nhập từ MIS, không cần xuất Excel nữa.'
+  });
   const loiTxt = e => { const j = e && e.j || {}; const t = LOI[e && e.message]; if (!t) return (e && e.message) || LOI.SERVER_ERROR; return t.replace(/\{(\w+)\}/g, (_, k) => j[k] != null ? (typeof j[k] === 'number' && k === 'lamTron' ? j[k].toLocaleString('vi-VN') : j[k]) : ''); };
   async function goi(action, body) {
     const j = await C.api(Object.assign({ action }, body || {}));
@@ -279,6 +284,29 @@
 .mtt-tien i{display:block;height:6px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
 .mtt-tien i::before{content:"";display:block;height:100%;width:var(--pt,8%);border-radius:9px;background:#FFD21A;transition:width .25s}
 @media (prefers-reduced-motion: reduce){.mtt-seg.can,.mtt-kep-o,.mtt-o .o-dau{animation:none}}
+.mtt-pn-dau{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:14px;border-radius:16px;border:2px dashed #C2410C;background:linear-gradient(100deg,rgba(194,65,12,.1),rgba(124,58,237,.08))}
+.mtt-pn-dau .mtt-nho{flex:1;min-width:220px}
+.mtt-pn-muc{font-weight:800;font-size:13.5px;margin:14px 0 8px}
+.mtt-pn{display:flex;gap:12px;align-items:stretch;margin-bottom:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-left:6px solid #C2410C;border-radius:14px;box-shadow:var(--shadow-sm);animation:mttLen .3s both}
+.mtt-pn.xong{border-left-color:#15803D}
+.mtt-pn .th{flex:0 0 62px;height:84px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface2);cursor:pointer;position:relative;font-size:28px}
+.mtt-pn .th img{width:100%;height:100%;object-fit:cover;object-position:top}
+.mtt-pn .th i{position:absolute;right:2px;bottom:2px;font-style:normal;font-size:12px;background:rgba(20,6,40,.7);border-radius:6px;padding:1px 3px}
+.mtt-pn .gt{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.mtt-pn .h1{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mtt-pn .ma{font-weight:800}
+.mtt-pn .nd{display:block;font-weight:600;margin:3px 0}
+.mtt-pn .ph{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:8px}
+.mtt-pn .ph b{font:800 18px/1.1 'Baloo 2','Be Vietnam Pro',sans-serif;color:var(--pri);white-space:nowrap}
+.mtt-pn-canh{color:var(--bad);font-weight:700;font-size:12.5px}
+.mtt-pn-ds{margin-top:8px}
+.mtt-pn.sm{border-left-color:var(--line);border-width:2px}
+.mtt-pn.sm.on{border-color:#15803D;box-shadow:0 0 0 4px rgba(21,128,61,.2)}
+.mtt-pn.sm button.gt{all:unset;box-sizing:border-box;flex:1;min-width:0;cursor:pointer;font-size:13px;overflow-wrap:anywhere}
+.mtt-pn.sm button.gt:focus-visible{outline:3px solid var(--sel)}
+.mtt-pn.sm .h1 b{margin-left:auto;color:var(--pri);font-size:15px}
+.mtt-pn.sm span.h1{display:flex}
+@media(max-width:600px){.mtt-pn:not(.sm){flex-wrap:wrap}.mtt-pn:not(.sm) .gt{flex:1 1 60%}.mtt-pn:not(.sm) .ph{flex:1 0 100%;flex-direction:row;justify-content:space-between}}
 .mtt-pdf{position:fixed;inset:0;z-index:190;background:rgba(10,4,20,.94);display:flex;flex-direction:column}
 .mtt-pdf iframe{flex:1;border:0;background:#fff}
 .mtt-pdf div{display:flex;gap:8px;justify-content:flex-end;padding:8px}
@@ -320,6 +348,7 @@
     const tabs = [['cho', '📥 Chờ tôi xử lý', n('cho')]];
     if (coCua()) tabs.push(['cua', '🧾 Phiếu của tôi', n('bosung') ? n('bosung') : 0]);
     tabs.push(['tat', '🗂 Tất cả', 0]);
+    if (coQ('KT_KHO')) tabs.push(['pn', '📦 Phiếu nhập chờ', PN.filter(x => !x.dung).length]);
     if (coQ('DM') || coQ('CHI')) tabs.push(['dm', '📚 Danh mục', 0]);
     if (coQ('PQ')) tabs.push(['uq', '🔑 Phân quyền', 0]);
     if (toanChuoi('KTT') || toanChuoi('DM')) tabs.push(['cd', '⚙️ Cài đặt', 0]);
@@ -379,7 +408,9 @@
     try {
       const j = await goi('tt_list', { loc: 'tat_ca' });
       DS = j.data || [];
+      if (coQ('KT_KHO')) try { PN = (await goi('tt_pn_list')).data || []; } catch (e2) {}   // máy chủ cũ chưa có kho phiếu nhập thì bỏ qua
       veTabs();
+      if (TAB === 'pn') vePn();
       if (['cho', 'cua', 'tat'].includes(TAB)) veDS();
     } catch (e) { if (!imLang) baoLoi(e); }
     finally { DANG_TAI = false; }
@@ -525,7 +556,8 @@
     const coKho = (d.dong || []).some(x => x.luong === 'kho');
     const khoLai = coQ('KT_KHO') && coKho && d.trangThai === 'cho_duyet' && bh !== 'KIEM_KHO' && !d.coTheSua
       ? '<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="phieu_nhap" title="Nhập sai kho / sai tên hàng: đẩy lại phiếu nhập, file cũ vẫn được giữ">📦 Đẩy lại phiếu nhập</button>' : '';
-    const nutNk = coKho && d.trangThai !== 'nhap' && d.trangThai !== 'da_huy' && (coQ('KT_KHO') || coQ('KTT') || coQ('CHI'))
+    const conXuat = (d.dong || []).some(x => x.luong === 'kho' && !(d.chungTu || []).some(f => f.pnId && !f.an && (f.kep || []).some(k => k.dongId === x.id && k.loai === 'phieu_nhap')));
+    const nutNk = conXuat && d.trangThai !== 'nhap' && d.trangThai !== 'da_huy' && (coQ('KT_KHO') || coQ('KTT') || coQ('CHI'))
       ? '<button type="button" class="btn btn-sm" style="background:#7C3AED;color:#fff" data-act="xuatNk">📦 Xuất phiếu nhập kho (MIS)</button>' : '';
     const themFile = nutNk + khoLai + ((d.coTheSua || (d.toiLam && bh && bh !== 'CHI')) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="${d.coTheSua ? 'chung_tu' : (bh === 'KIEM_KHO' ? 'phieu_nhap' : 'khac')}">📎 ${bh === 'KIEM_KHO' && !d.coTheSua ? 'Đính phiếu nhập kho' : 'Thêm file'}</button><button type="button" class="btn btn-ghost btn-sm" data-act="chup" data-loai="${d.coTheSua ? 'chung_tu' : 'khac'}">📷 Chụp</button>` : '');
     return `<div class="mtt-dau"><h4>${esc(d.ma)} · ${tien(d.tongTien)}</h4><span class="mtt-pill" style="--mau:${m[0]}">${m[2]} ${m[1]}</span><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
@@ -759,6 +791,140 @@
     return mucTrang(m, kq).filter(x => !co.has(x.trang));
   }
 
+  /* ───────── phiếu nhập MIS chờ kẹp (25/12/2026) ─────────
+     Chạy song song: kế toán kho xuất PDF từ MIS đưa lên trước, đề nghị của chi nhánh tới thì kẹp đúng dòng.
+     PDF MIS xuất thẳng có sẵn chữ nên đọc được ngay trên máy, không cần AI. File scan lại chỉ là ảnh → từ chối. */
+  const PN_NHO = new Map();
+  /** Đọc các ô chữ trên phiếu nhập: ghép chữ cùng hàng (theo toạ độ) rồi dò từng mục. */
+  function phanTichPhieu(hang) {
+    const tim = re => { for (const h of hang) { const m = re.exec(h); if (m) return m; } return null; };
+    const so = [...new Set(hang.map(h => (/Số\s*phiếu\s*:?\s*([A-Z0-9]+\s*\/\s*\d+)/i.exec(h) || [])[1]).filter(Boolean).map(x => x.replace(/\s/g, '').toUpperCase()))];
+    const ng = tim(/NGÀY\s*(\d{1,2})\s*THÁNG\s*(\d{1,2})\s*NĂM\s*(\d{4})/i), kho = tim(/(?:KHO|CCDC)-[A-Z0-9]+/i), ncc = tim(/(NCC\d*-\d+)(?:\s*-\s*(.*))?/);
+    let tong = 0;
+    for (const h of hang) { const m = /TỔNGCỘNG:?([\d.]+)(?:,\d+)?$/.exec(h.replace(/\s/g, '').toUpperCase()); if (m) tong = +m[1].replace(/\./g, ''); }
+    return { soPhieu: so[0] || '', nhieu: so.length > 1, ngay: ng ? ng[3] + '-' + ng[2].padStart(2, '0') + '-' + ng[1].padStart(2, '0') : '',
+      kho: kho ? kho[0].toUpperCase() : '', nccMa: ncc ? ncc[1] : '', nccTen: ncc ? (ncc[2] || '').trim() : '', tong };
+  }
+  async function docPhieuMis(data) {
+    await napPdf();
+    const viec = window.pdfjsLib.getDocument({ data: Uint8Array.from(atob(data.split(',')[1]), c => c.charCodeAt(0)), isEvalSupported: false });
+    try {
+      const doc = await viec.promise, hang = []; let nho = '';
+      for (let i = 1; i <= Math.min(doc.numPages, 20); i++) {
+        const pg = await doc.getPage(i), o = [];
+        for (const it of (await pg.getTextContent()).items) {
+          if (!it.str) continue;
+          const y = it.transform[5]; let h = o.find(z => Math.abs(z.y - y) < 3);
+          if (!h) o.push(h = { y, o: [] });
+          h.o.push([it.transform[4], it.str]);
+        }
+        o.sort((a, b) => b.y - a.y).forEach(h => hang.push(h.o.sort((a, b) => a[0] - b[0]).map(v => v[1]).join('').normalize('NFC')));
+        if (i === 1) try {
+          const v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 480 / v0.width }), cv = document.createElement('canvas');
+          cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+          await pg.render({ canvasContext: cv.getContext('2d', { alpha: false }), viewport: v, background: '#fff' }).promise;
+          nho = thuNho(cv, cv.width, cv.height);
+        } catch (e) {}
+      }
+      return Object.assign(phanTichPhieu(hang), { nho });
+    } finally { viec.destroy(); }
+  }
+  function chonPhieuMis() {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'application/pdf'; inp.multiple = true; inp.id = 'mttPnFile'; inp.hidden = true;
+    inp.onchange = () => { const ds = [...inp.files]; inp.remove(); if (ds.length) nhanPhieuMis(ds); };
+    const cu = $('mttPnFile'); if (cu) cu.remove();
+    document.body.appendChild(inp); inp.click();
+  }
+  async function nhanPhieuMis(files) {
+    let moi = 0, daCo = 0; const loi = [];
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        tienTrinh('📖 Đang đọc phiếu ' + (i + 1) + '/' + files.length, (i + 1) / files.length);
+        try {
+          if (f.size > 5 * 1024 * 1024) { loi.push([f.name, LOI.FILE_QUA_LON]); continue; }
+          const data = await docFile(f), kq = await docPhieuMis(data);
+          if (!kq.soPhieu) { loi.push([f.name, LOI.PN_KHONG_DOC_DUOC]); continue; }
+          if (kq.nhieu) { loi.push([f.name, 'File có nhiều phiếu. Xuất mỗi phiếu một file.']); continue; }
+          delete kq.nhieu;
+          const j = await goi('tt_pn_tai', Object.assign({ ten: f.name, data }, kq));
+          j.daCo ? daCo++ : moi++;
+        } catch (e) { loi.push([f.name, e && e.name === 'InvalidPDFException' ? 'File không phải PDF hợp lệ.' : loiTxt(e)]); }
+      }
+    } finally { tienTrinh(''); }
+    if (moi || daCo) C.toast('Đã nhận ' + moi + ' phiếu nhập' + (daCo ? ', ' + daCo + ' phiếu đã có từ trước' : '') + '.', 'ok');
+    if (loi.length) moLop(`<div class="mtt-dau"><h4>⚠️ ${loi.length} file chưa nhận được</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
+      <div class="mtt-than" style="padding-bottom:16px">${loi.map(l => `<div class="mtt-canh"><b>${esc(l[0])}</b><br>${esc(l[1])}</div>`).join('')}</div>`, 'pnloi');
+    await taiDS(true);
+  }
+  const pnAnh = x => PN_NHO.has(x.id) ? `<img src="${PN_NHO.get(x.id)}" alt="">` : x.coNho ? `<img data-pnnho="${x.id}" alt="">` : '📄';
+  async function napPnNho() {
+    const o = [...document.querySelectorAll('img[data-pnnho]')], ids = [...new Set(o.map(i => +i.dataset.pnnho))].filter(id => !PN_NHO.has(id));
+    const dien = () => document.querySelectorAll('img[data-pnnho]').forEach(i => { const v = PN_NHO.get(+i.dataset.pnnho); if (v) { i.src = v; i.removeAttribute('data-pnnho'); } });
+    try { for (let i = 0; i < ids.length; i += 40) { const j = await goi('tt_pn_tai_ve', { ids: ids.slice(i, i + 40) }); for (const id in j.anh) if (j.anh[id]) PN_NHO.set(+id, 'data:image/jpeg;base64,' + j.anh[id]); dien(); } } catch (e) {}
+    dien();
+  }
+  const pnMeta = x => [x.ngay ? dmy(x.ngay) : '', [x.nccMa, x.nccTen].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  const pnTim = (x, q) => !q || khoaTen([x.soPhieu, x.chiNhanhTen, x.nccMa, x.nccTen, x.kho, x.tong].join(' ')).includes(q);
+  function vePn() {
+    const noi = $('mttNoi');
+    if (!noi.querySelector('#mttPnQ')) noi.innerHTML = `<div class="mtt-pn-dau"><button type="button" class="btn btn-y" data-act="pnTai">📤 Tải PDF phiếu nhập từ MIS</button>
+        <span class="mtt-nho">Chọn được nhiều file một lượt, mỗi file một phiếu. Xuất PDF thẳng từ MIS, không in ra scan lại. App tự đọc số phiếu, ngày, chi nhánh, nhà cung cấp và tổng tiền.</span></div>
+      <div class="mtt-loc"><input id="mttPnQ" placeholder="Tìm số phiếu, chi nhánh, nhà cung cấp…" autocomplete="off" style="flex:1"></div><div id="mttPnDs"></div>`;
+    vePnDs();
+  }
+  function vePnDs() {
+    const q = khoaTen($('mttPnQ').value.trim()), ds = PN.filter(x => pnTim(x, q));
+    const the = (x, i) => `<div class="mtt-pn ${x.dung ? 'xong' : ''}" data-pn="${x.id}" style="animation-delay:${Math.min(i, 12) * 25}ms">
+      <button type="button" class="th" data-act="pnXem" data-id="${x.id}" aria-label="Xem phiếu ${esc(x.soPhieu)}">${pnAnh(x)}</button>
+      <div class="gt"><div class="h1"><span class="ma">${esc(x.soPhieu)}</span><span class="mtt-pill" style="--mau:${x.chiNhanhId ? '#0E7490' : '#B45309'}">🏠 ${esc(x.chiNhanhTen || 'Chưa rõ chi nhánh' + (x.kho ? ' (' + x.kho + ')' : ''))}</span></div>
+        <div class="nd">${esc(pnMeta(x))}</div><div class="mtt-nho">${esc(x.tenNguoiTai)} · ${gio(x.taiLuc)}</div>
+        ${x.daGhiO.length ? `<div class="mtt-pn-canh">⚠️ Số phiếu này đã ghi ở ${x.daGhiO.map(m => `<a href="#" data-mo2="${esc(m)}">${esc(m)}</a>`).join(', ')}</div>` : ''}
+        ${x.dung ? `<div>✅ Đã kẹp ở <a href="#" data-mo2="${esc(x.dung.ma)}">${esc(x.dung.ma)}</a> dòng ${x.dung.stt}</div>` : ''}</div>
+      <div class="ph"><b>${x.tong ? tien(x.tong) : '—'}</b>${x.dung ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-act="pnBo" data-id="${x.id}">✕ Bỏ</button>`}</div></div>`;
+    const cho = ds.filter(x => !x.dung), xong = ds.filter(x => x.dung).slice(0, 30);
+    $('mttPnDs').innerHTML = (cho.length ? `<div class="mtt-pn-muc">⏳ Đang chờ kẹp <b>${cho.length}</b> phiếu · ${tien(cho.reduce((a, x) => a + x.tong, 0))}</div>${cho.map(the).join('')}`
+      : `<div class="mtt-trong"><div class="big">📦</div>${q ? 'Không tìm thấy phiếu nào đang chờ.' : 'Chưa có phiếu nhập nào đang chờ.'}</div>`) +
+      (xong.length ? `<div class="mtt-pn-muc">✅ Đã kẹp gần đây</div>${xong.map(the).join('')}` : '');
+    napPnNho();
+  }
+  async function xemPn(id) {
+    try { const j = await goi('tt_pn_tai_ve', { id }); xemPdf('data:' + j.mime + ';base64,' + j.data, j.ten); } catch (e) { baoLoi(e); }
+  }
+  /** Phần "phiếu đang chờ" trong bảng Chọn phiếu nhập của một dòng. */
+  function pnTrongKep() {
+    if (!KEP.pn) return '';
+    if (!KEP.pnDs) return '<div class="mtt-nho">Đang tìm phiếu nhập đang chờ…</div>';
+    const q = khoaTen((KEP.q || '').trim()), ds = KEP.pnDs.filter(x => pnTim(x, q));
+    const o = x => { const on = KEP.pnChon.has(x.id); return `<div class="mtt-pn sm ${on ? 'on' : ''}" data-pn="${x.id}">
+      <button type="button" class="th" data-act="pnXem" data-id="${x.id}" aria-label="Xem phiếu ${esc(x.soPhieu)}">${pnAnh(x)}<i>🔍</i></button>
+      <button type="button" class="gt" data-act="pnTick" data-id="${x.id}" aria-pressed="${on}">
+        <span class="h1"><span class="ma">${on ? '☑️' : '⬜'} ${esc(x.soPhieu)}</span><b>${x.tong ? tien(x.tong) : '—'}</b></span>
+        <span class="nd">${esc(pnMeta(x))}</span>
+        <span class="h1">${x.khacCN ? `<span class="mtt-pill" style="--mau:#B45309">⚠️ Gợi ý: ${esc(x.chiNhanhTen)}</span>` : x.chiNhanhId ? `<span class="mtt-pill" style="--mau:#15803D">✔ Đúng chi nhánh</span>` : '<span class="mtt-pill" style="--mau:#8C7BA6">Chưa rõ chi nhánh</span>'}${x.dungTien ? '<span class="mtt-pill" style="--mau:#15803D">✔ Đúng số tiền</span>' : ''}${x.daGhiO.length ? `<span class="mtt-pill" style="--mau:#DC3B40">Đã ghi ở ${esc(x.daGhiO.join(', '))}</span>` : ''}</span></button></div>`; };
+    return `<div class="mtt-kep-t">📥 Phiếu nhập MIS đang chờ <span class="mtt-pill" style="--mau:#C2410C">${KEP.pnDs.length}</span></div>
+      ${KEP.pnDs.length > 5 ? `<div class="mtt-loc" style="margin:8px 0 0"><input data-pnq value="${esc(KEP.q || '')}" placeholder="Tìm số phiếu, chi nhánh, nhà cung cấp…" autocomplete="off" style="flex:1"></div>` : ''}
+      <div class="mtt-pn-ds">${ds.slice(0, 60).map(o).join('') || `<span class="mtt-nho">${KEP.pnDs.length ? 'Không tìm thấy.' : 'Chưa có phiếu nào đang chờ. Tải PDF ở thẻ "Phiếu nhập chờ" hoặc bấm "Lấy từ máy" bên dưới.'}</span>`}</div>
+      <div class="mtt-kep-t" style="margin-top:14px">📄 Trang / file đã có trong đề nghị này</div>`;
+  }
+  /** Hỏi lại khi phiếu chọn lệch gợi ý / số tiền. true = vẫn chọn. */
+  function hoiLech(canhBao) {
+    return new Promise(ok => {
+      const txt = c => c.loai === 'chi_nhanh' ? `Phiếu <b>${esc(c.soPhieu)}</b> được gợi ý cho chi nhánh <b>${esc(c.goiY)}</b>, không phải chi nhánh của dòng này.`
+        : c.loai === 'tien' ? `Tổng phiếu nhập <b>${tien(c.tongPhieu)}</b> lệch với số tiền của dòng <b>${tien(c.soTienDong)}</b>.`
+          : c.loai === 'so_phieu' ? `Số phiếu <b>${esc(c.soPhieu)}</b> đã ghi ở ${esc(c.ma)}. Coi chừng thanh toán hai lần.` : 'Không đọc được tổng tiền trên phiếu, hãy tự so với số tiền của dòng.';
+      const d = moLop(`<div class="mtt-dau"><h4>⚠️ Kiểm tra lại</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
+        <div class="mtt-than" style="padding-bottom:16px"><p style="font-weight:800;margin:0 0 10px">${canhBao.some(c => c.loai === 'chi_nhanh') ? 'Chọn sai so với gợi ý lúc tải lên, kiểm tra kỹ lại?' : 'Có điểm lệch, kiểm tra kỹ lại?'}</p>
+        ${canhBao.map(c => `<div class="mtt-canh">${txt(c)}</div>`).join('')}
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-y" id="mttChonLai">↩️ Chọn lại</button><button type="button" class="btn btn-ghost" id="mttVanChon">Vẫn chọn</button></div></div>`, 'lech');
+      let xong = false;
+      d.querySelector('#mttVanChon').onclick = () => { xong = true; dongLop(); ok(true); };
+      d.querySelector('#mttChonLai').onclick = () => { xong = true; dongLop(); ok(false); };
+      new MutationObserver((_, o) => { if (!d.isConnected) { o.disconnect(); if (!xong) ok(false); } }).observe(document.body, { childList: true });
+    });
+  }
+
   /* Bảng chọn trang (dùng chung cho màn lập phiếu và màn chi tiết) */
   function moKep(cau) { KEP = cau; moLop('', 'kep'); veKep(); }
   function veKep() {
@@ -769,12 +935,12 @@
     const le = chon.filter(m => !m.goc);
     tam.innerHTML = `<div class="mtt-dau"><h4>${KEP.pn ? '📦 Chọn phiếu nhập kho' : '📎 Kẹp chứng từ'} · Dòng ${KEP.stt}</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
       <div class="mtt-than"><div class="mtt-nho" style="margin-bottom:10px"><b>${esc(KEP.noiDung || 'Dòng chưa có nội dung')}</b><br>Bấm vào trang để chọn hoặc bỏ chọn, chọn được nhiều trang. Bấm 🔍 để xem rõ.</div>
-      ${nhom}${le.length ? `${nhom ? '<div class="mtt-kep-t">🖼 Ảnh và file lẻ</div>' : ''}<div class="mtt-luoi-tr">${le.map(o).join('')}</div>` : ''}
-      ${chon.length ? '' : '<div class="mtt-trong"><div class="big">🗂</div>Phiếu chưa có trang nào. Chụp ảnh hoặc lấy file từ máy.</div>'}
+      ${pnTrongKep()}${nhom}${le.length ? `${nhom ? '<div class="mtt-kep-t">🖼 Ảnh và file lẻ</div>' : ''}<div class="mtt-luoi-tr">${le.map(o).join('')}</div>` : ''}
+      ${chon.length ? '' : KEP.pn ? '<div class="mtt-nho" style="margin:6px 0 10px">Đề nghị này chưa có trang nào.</div>' : '<div class="mtt-trong"><div class="big">🗂</div>Phiếu chưa có trang nào. Chụp ảnh hoặc lấy file từ máy.</div>'}
       <div class="mtt-kep-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="kepThemChup">📷 Chụp thêm</button><button type="button" class="btn btn-ghost btn-sm" data-act="kepThemTep">🖼 Lấy từ máy</button></div>
       <div class="mtt-cho-anh" id="mttKepCamX"></div><div id="mttKepLuuX"></div>
-      <div class="mtt-hanh"><button type="button" class="btn btn-ghost" data-act="dong">Thôi</button><button type="button" class="btn btn-ok" data-act="kepXong">✅ Kẹp ${KEP.chon.size} trang vào dòng ${KEP.stt}</button></div></div>`;
-    tam.scrollTop = y; napNho();
+      <div class="mtt-hanh"><button type="button" class="btn btn-ghost" data-act="dong">Thôi</button><button type="button" class="btn btn-ok" data-act="kepXong">✅ Kẹp ${KEP.pnChon && KEP.pnChon.size ? KEP.pnChon.size + ' phiếu' + (KEP.chon.size ? ' + ' + KEP.chon.size + ' trang' : '') : KEP.chon.size + ' trang'} vào dòng ${KEP.stt}</button></div></div>`;
+    tam.scrollTop = y; napNho(); napPnNho();
   }
   function moKepSua(i) {
     const x = SUA.dong[i];
@@ -786,9 +952,10 @@
   /** Màn chi tiết: người lập, người đang ở bước của mình; pn = kế toán kho chọn trang làm phiếu nhập. */
   function moKepCT(dongId, pn) {
     const d = CT, x = d.dong.find(y => y.id === dongId), lk = pn ? 'phieu_nhap' : '';
-    const ds = d.chungTu.filter(f => !f.an && f.loai !== 'unc' && (pn || f.loai !== 'phieu_nhap')).map(mucCT);
+    // Phiếu MIS đã kẹp cho dòng khác thì không hiện lại (một phiếu một dòng)
+    const ds = d.chungTu.filter(f => !f.an && f.loai !== 'unc' && (pn || f.loai !== 'phieu_nhap') && (!f.pnId || (f.kep || []).some(k => k.dongId === dongId))).map(mucCT);
     const cu = new Set(ds.filter(m => m.kep.some(k => k.dongId === dongId && k.loai === lk)).map(m => m.k)), stt = id => (d.dong.find(y => y.id === id) || {}).stt;
-    moKep({ stt: x.stt, noiDung: x.noiDung, pn, ds: () => ds, chon: new Set(cu),
+    moKep({ stt: x.stt, noiDung: x.noiDung, pn, pnDs: null, pnChon: new Set(), ds: () => ds, chon: new Set(cu),
       dongKhac: m => { const n = [...new Set((m.kep || []).filter(k => k.dongId !== dongId).map(k => stt(k.dongId)))].filter(Boolean); return n.length ? 'Dòng ' + n.join(', ') : ''; },
       them: async tep => {
         const moi = await taoMuc(tep, !pn);   // phiếu nhập xuất từ MIS: giữ nguyên file
@@ -800,9 +967,22 @@
       },
       xong: async chon => {
         const id = k => ds.find(m => m.k === k).id, them = [...chon].filter(k => !cu.has(k)).map(id), bo = [...cu].filter(k => !chon.has(k)).map(id);
+        const cau = KEP, phieu = [...cau.pnChon];
+        if (phieu.length) {   // phiếu trong kho chờ trước: còn hỏi lại được, chưa đổi gì
+          try { await goi('tt_pn_kep', { ma: d.ma, dongId, ids: phieu }); }
+          catch (e) {
+            if (e.message !== 'CAN_XAC_NHAN') throw e;
+            if (!await hoiLech(e.j.canhBao)) return false;
+            await goi('tt_pn_kep', { ma: d.ma, dongId, ids: phieu, xacNhan: true });
+          }
+          cau.pnChon.clear();
+        }
         if (them.length || bo.length) await goi('tt_ct_kep', { ma: d.ma, dongId, loai: lk, them, bo });
         await sauThaoTac(pn ? 'Đã chọn phiếu nhập cho dòng ' + x.stt + '.' : 'Đã kẹp chứng từ dòng ' + x.stt + '.');
       } });
+    if (!pn) return;
+    const cauPn = KEP;
+    goi('tt_pn_list', { ma: d.ma, dongId }).then(j => { cauPn.pnDs = j.data || []; }).catch(e => { cauPn.pnDs = []; baoLoi(e); }).then(() => { if (KEP === cauPn) veKep(); });
   }
   async function kepThem(tep) {
     const cau = KEP, moi = await cau.them(tep);
@@ -1291,7 +1471,7 @@
     await lamRoi(async () => {
       const j = await goi('tt_xuat_nk', { ma: CT.ma });
       await ghiExcelMis(j, 'Sheet1', 'BMB-Phieu-nhap-kho-MIS', 9, [14, 12, 14, 40, 12, 8, 14, 10, 12, 14, 12], [3]);
-      C.toast('Đã xuất ' + j.hang.length + ' dòng phiếu nhập kho. Điền thêm Mã hàng, Đvt, Số lượng, Giá mua trước khi nhập MIS.', 'ok');
+      C.toast('Đã xuất ' + j.hang.length + ' dòng phiếu nhập kho. Điền thêm Mã hàng, Đvt, Số lượng, Giá mua trước khi nhập MIS.' + (j.boQua ? ' Bỏ qua ' + j.boQua + ' dòng đã có phiếu từ MIS.' : ''), 'ok');
     }, nut);
   }
 
@@ -1765,10 +1945,14 @@
       SUA.dong[i].kep = SUA.dong[i].kep.filter(k => k !== a.dataset.k); return veLaiSua();
     }
     if (act === 'nccGoi') { SUA.dong[+a.closest('[data-i]').dataset.i].nccMa = a.dataset.ma; return veLaiSua(); }
+    if (act === 'pnTai') return chonPhieuMis();
+    if (act === 'pnXem') return xemPn(+a.dataset.id);
+    if (act === 'pnTick') { const id = +a.dataset.id; KEP.pnChon.has(id) ? KEP.pnChon.delete(id) : KEP.pnChon.add(id); return veKep(); }
+    if (act === 'pnBo') { const x = PN.find(y => y.id === +a.dataset.id); if (await hoi('Bỏ phiếu ' + x.soPhieu + ' khỏi danh sách chờ?', 'Ghi chú (không bắt buộc)', false) === null) return; return lamRoi(async () => { await goi('tt_pn_xoa', { id: x.id }); C.toast('Đã bỏ ' + x.soPhieu + '.', 'ok'); await taiDS(true); }); }
     if (act === 'kepTick') { const k = a.dataset.k; KEP.chon.has(k) ? KEP.chon.delete(k) : KEP.chon.add(k); return veKep(); }
     if (act === 'kepThemTep') return chonFile(ds => kepThem(ds));
     if (act === 'kepThemChup') return moChup('mttKepCamX', 'mttKepLuuX', ds => kepThem(ds));
-    if (act === 'kepXong') return lamRoi(async () => { const cau = KEP; await cau.xong(cau.chon); if (KEP === cau) dongLop(); }, a);
+    if (act === 'kepXong') return lamRoi(async () => { const cau = KEP; if (await cau.xong(cau.chon) !== false && KEP === cau && LOP[LOP.length - 1] === lopTen('kep')) dongLop(); }, a);
     if (act === 'kepCT') return moKepCT(+a.dataset.id, false);
     if (act === 'kepPN') return moKepCT(+a.dataset.id, true);
     if (act === 'tachCT') return lamRoi(async () => {
@@ -1834,6 +2018,8 @@
     }
   }
   function goChung(e) {
+    if (e.target.id === 'mttPnQ') return vePnDs();
+    if (e.target.matches('[data-pnq]') && KEP) { KEP.q = e.target.value; const vt = e.target.selectionStart; veKep(); const o = lopTen('kep').querySelector('[data-pnq]'); o.focus(); o.setSelectionRange(vt, vt); return; }
     const t = e.target;
     if (t.id === 'mttQ') return veDS();
     if (t.id === 'mttDmQ') { DANH_MUC_Q = t.value; return locBang(t); }
@@ -1853,6 +2039,7 @@
     if (TAB === 'dm') return veDanhMuc();
     if (TAB === 'cd') return veCaiDat();
     if (TAB === 'uq') return veUyQuyen();
+    if (TAB === 'pn') { vePn(); taiDS(true); return; }
     $('mttNoi').innerHTML = '';
     veDS();
     taiDS(true);
@@ -1870,17 +2057,18 @@
         DM = j;
       } catch (e) { $('mttNoi').innerHTML = '<div class="mtt-trong"><div class="big">📡</div>' + esc(loiTxt(e)) + '</div>'; return; }
       const v = String(view || '');
-      if (['cho', 'cua', 'tat', 'dm', 'cd'].includes(v)) TAB = v;
+      if (['cho', 'cua', 'tat', 'pn', 'dm', 'cd'].includes(v)) TAB = v;
+      if (TAB === 'pn' && !coQ('KT_KHO')) TAB = 'cho';
       if (TAB === 'cua' && !coCua()) TAB = 'cho';
       // Lần mở đầu: ai thấy được phiếu của nhiều người (kế toán, duyệt, chi, xem…) vào thẳng Kanban Tất cả (anh Hưng 16/12); người chỉ lập phiếu vẫn vào như cũ
-      if (MO_LAN_DAU && !['cho', 'cua', 'tat', 'dm', 'cd'].includes(v) && !v.startsWith('tt:') && coThayNhieu()) TAB = 'tat';
+      if (MO_LAN_DAU && !['cho', 'cua', 'tat', 'pn', 'dm', 'cd'].includes(v) && !v.startsWith('tt:') && coThayNhieu()) TAB = 'tat';
       MO_LAN_DAU = false;
       veTrang();
       await taiDS(true);
       if (TAB === 'cho' && !DS.some(p => p.toiLam) && coCua()) { TAB = 'cua'; veTabs(); veDS(); }
       if (v.startsWith('tt:')) moChiTiet(v.slice(3));
       clearInterval(NHIP);
-      NHIP = setInterval(() => { if (document.hidden || !K.isConnected || K.style.display === 'none' || K.offsetParent === null || LOP.length) return; if (['cho', 'cua', 'tat'].includes(TAB)) taiDS(true); }, 60000);
+      NHIP = setInterval(() => { if (document.hidden || !K.isConnected || K.style.display === 'none' || K.offsetParent === null || LOP.length) return; if (['cho', 'cua', 'tat', 'pn'].includes(TAB)) taiDS(true); }, 60000);
     },
     dongKhiBack: function () {
       const d = LOP[LOP.length - 1]; if (!d) return false;

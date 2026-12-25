@@ -602,13 +602,13 @@ kb('Thanh toán · sáng ngày hạn nộp nhắc người lập còn phiếu ch
 
 kb('Thanh toán · một dòng nhiều số phiếu nhập (phiếu Nha Trang): chuẩn hoá, bỏ trùng', async () => {
   const m = await ttChuanBi();
-  const ma = await m.lapPhieu({ dong: [{ noiDung: 'Nước ngọt Ngọc Lễ', luong: 'kho', soTien: 2266252, loaiChungTu: 'phieu_giao', soPhieuNhap: 'NH2612/007; NH2612/008 ,NH2612/007' }] });
-  bang(m.sql('SELECT so_phieu_nhap FROM tt_dong WHERE ma_yc=?', ma)[0].so_phieu_nhap, 'NH2612/007, NH2612/008');
+  const ma = await m.lapPhieu({ dong: [{ noiDung: 'Nước ngọt Ngọc Lễ', luong: 'kho', soTien: 2266252, loaiChungTu: 'phieu_giao', soPhieuNhap: 'NH9901/007; NH9901/008 ,NH9901/007' }] });
+  bang(m.sql('SELECT so_phieu_nhap FROM tt_dong WHERE ma_yc=?', ma)[0].so_phieu_nhap, 'NH9901/007, NH9901/008');
   await m.gui(ma);
   const id = m.dongId(ma)[0].id;
   await m.pn(ma);
-  dung((await m.goi('tt_kiem', { ma, dong: [{ id, dat: true, soPhieuNhap: 'NH2612/007\nNH2612/009' }] }, m.tk.ktkho)).ok);
-  bang(m.sql('SELECT so_phieu_nhap FROM tt_dong WHERE id=?', id)[0].so_phieu_nhap, 'NH2612/007, NH2612/009', 'kế toán kho sửa được danh sách');
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id, dat: true, soPhieuNhap: 'NH9901/007\nNH9901/009' }] }, m.tk.ktkho)).ok);
+  bang(m.sql('SELECT so_phieu_nhap FROM tt_dong WHERE id=?', id)[0].so_phieu_nhap, 'NH9901/007, NH9901/009', 'kế toán kho sửa được danh sách');
 });
 
 kb('Thanh toán · nhập danh mục từ file MIS: chỉ giữ danh mục toàn chuỗi; xem trước không ghi; chạy lại không nhân đôi; trùng tên/mã bỏ qua; mã nội bộ liên tục', async () => {
@@ -1021,7 +1021,7 @@ kb('Thanh toán · kế toán kho chọn trang trong PDF tổng làm phiếu nh�
   const t1 = (await m.goi('tt_ct_them', TRANG(ma, g.id, 1, 2), ql)).id, t2 = (await m.goi('tt_ct_them', TRANG(ma, g.id, 2, 2), ql)).id;
   await m.gui(ma);
   const [d1, d2] = (await m.goi('tt_chi_tiet', { ma }, kho)).data.dong.map(d => d.id);
-  const dat = id => m.goi('tt_kiem', { ma, dong: [{ id, dat: true, soPhieuNhap: 'NH2612/417' }] }, kho);
+  const dat = id => m.goi('tt_kiem', { ma, dong: [{ id, dat: true, soPhieuNhap: 'NH9901/417' }] }, kho);
   dung((await m.goi('tt_ct_kep', { ma, dongId: d1, them: [t1] }, kho)).ok);
   bang((await dat(d1)).error, 'CAN_FILE_PHIEU_NHAP', 'kẹp thường chưa phải phiếu nhập');
   bang((await m.goi('tt_ct_kep', { ma, dongId: d1, them: [t2], loai: 'phieu_nhap' }, m.tk.vh1)).error, 'FORBIDDEN');
@@ -1075,4 +1075,109 @@ kb('Thanh toán · đổi luồng ở phiếu có dòng thu chi đã đạt: kho
   const s = await m.goi('tt_tao', { loai: 'hoan_tien', boPhan: 'van_hanh', chiNhanhId: 'CN01' }, m.tk.ql01);
   const r = await m.goi('tt_sua', { ma: s.ma, loai: 'hoan_tien', dong: [{ noiDung: 'A', luong: '', soTien: 1000 }] }, m.tk.ql01);
   bangJ([r.error, r.dong], ['CAN_LUONG', 1]);
+});
+
+/* ═══ Phiếu nhập MIS chờ kẹp (25/12/2026) ═══ */
+const PDFX = tag => 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n% ' + tag + '\n').toString('base64');
+async function chuanBiPn() {
+  const m = await ttChuanBi(), kho = m.tk.ktkho;
+  await m.goi('tt_list', {}, kho);   // tạo bảng
+  for (const [cn, ma] of [['CN01', 'KHO-TH001'], ['CN02', 'KHO-HV001']]) m.sql("INSERT INTO tt_anh_xa (loai, ma_noi_bo, ma_ke_toan, cap_nhat_luc, cap_nhat_boi) VALUES ('kho',?,?,0,'x') RETURNING loai", cn, ma);
+  m.tai = async (so, khoMa, tong, them = {}) => m.goi('tt_pn_tai', { ten: so.replace('/', '-') + '.pdf', data: PDFX(so + khoMa), soPhieu: so, kho: khoMa, tong, ngay: '2026-12-21', nccMa: 'NCC10-0004', nccTen: 'KHAC-BIA-4', ...them }, kho);
+  m.cho = async (them = {}) => (await m.goi('tt_pn_list', them, kho)).data;
+  m.lapKho = async (...tien) => {
+    const ma = await m.lapPhieu({ dong: tien.map((t, i) => ({ noiDung: 'Hàng ' + (i + 1), luong: 'kho', soTien: t, loaiChungTu: 'ban_le' })) });
+    await m.gui(ma);
+    return [ma, m.dongId(ma).map(d => d.id)];
+  };
+  m.kep = (ma, dongId, ids, xacNhan) => m.goi('tt_pn_kep', { ma, dongId, ids, xacNhan }, kho);
+  m.spn = id => m.sql('SELECT so_phieu_nhap s FROM tt_dong WHERE id=?', id)[0].s;
+  return m;
+}
+
+kb('Thanh toán · phiếu nhập MIS chờ: chỉ kế toán kho tải, gợi ý chi nhánh theo mã kho, không nhận hai lần, không mở qua /anh/', async () => {
+  const m = await chuanBiPn(), kho = m.tk.ktkho;
+  bang((await m.goi('tt_pn_tai', { data: PDFX('a'), soPhieu: 'NH1/1' }, m.tk.ql01)).error, 'FORBIDDEN');
+  bang((await m.goi('tt_pn_list', {}, m.tk.ktt)).error, 'FORBIDDEN');
+  bang((await m.tai('NH9901/417', 'KHO-HV001', 2400000, { data: JPG('x') })).error, 'BAD_FILE', 'chỉ PDF');
+  bang((await m.tai('', 'KHO-HV001', 1)).error, 'PN_KHONG_DOC_DUOC');
+  const a = await m.tai('NH9901/417', 'KHO-HV001', 2400000); dung(a.ok, a.error);
+  bang((await m.tai('NH9901/417', 'KHO-HV001', 2400000)).id, a.id, 'gửi lại đúng file đó → bản đã có');
+  let ds = await m.cho(); bang(ds.length, 1); bangJ([ds[0].chiNhanhId, ds[0].soPhieu, ds[0].tong, ds[0].dung], ['CN02', 'NH9901/417', 2400000, null]);
+  const b = await m.tai('NH9901/417', 'KHO-HV001', 3500000, { data: PDFX('xuat-lai') }); dung(b.ok && b.thay, 'MIS xuất lại → thay bản cũ');
+  ds = await m.cho(); bangJ(ds.map(x => [x.id, x.tong]), [[b.id, 3500000]]);
+  const c = await m.tai('NH9901/500', 'KHO-LA999', 1000); bang((await m.cho()).find(x => x.id === c.id).chiNhanhId, '', 'mã kho lạ → chưa rõ chi nhánh');
+  const f = await m.goi('tt_pn_tai_ve', { id: b.id }, kho); dung(f.ok && f.data);
+  bang((await m.goi('tt_pn_tai_ve', { id: b.id }, m.tk.ql01)).error, 'FORBIDDEN');
+  const key = m.sql('SELECT r2_key k FROM tt_pn_cho WHERE id=?', b.id)[0].k;
+  dung(key.startsWith('tt/'), 'nằm trong vùng chứng từ riêng tư');
+  bang((await m.goi('tt_pn_xoa', { id: c.id }, m.tk.ql01)).error, 'FORBIDDEN');
+  dung((await m.goi('tt_pn_xoa', { id: c.id }, kho)).ok); bang((await m.cho()).length, 1);
+});
+
+kb('Thanh toán · kẹp phiếu nhập chờ: khác chi nhánh gợi ý / lệch tiền phải "vẫn chọn"; một phiếu chỉ một dòng; số phiếu tự điền; không xuất Excel nhập kho lại', async () => {
+  const m = await chuanBiPn(), kho = m.tk.ktkho;
+  const dungCN = (await m.tai('NH9901/101', 'KHO-TH001', 60000)).id, dungCN2 = (await m.tai('NH9901/102', 'KHO-TH001', 40000)).id, khacCN = (await m.tai('NH9901/417', 'KHO-HV001', 100000)).id;
+  const [ma, [d1, d2]] = await m.lapKho(100000, 70000);
+  const ds = await m.cho({ ma, dongId: d1 });
+  bangJ([ds[0].id, ds[0].khacCN, ds[0].dungTien], [dungCN2, false, false], 'đúng chi nhánh xếp trước');
+  bangJ([ds[2].id, ds[2].khacCN, ds[2].dungTien], [khacCN, true, true]);
+  bang((await m.goi('tt_pn_kep', { ma, dongId: d1, ids: [khacCN] }, m.tk.ql01)).error, 'FORBIDDEN');
+  let r = await m.kep(ma, d1, [khacCN]);
+  bangJ([r.error, r.canhBao.map(c => c.loai)], ['CAN_XAC_NHAN', ['chi_nhanh']]);
+  bang(m.spn(d1), '', '"Chọn lại" thì chưa đổi gì');
+  r = await m.kep(ma, d1, [dungCN]); bangJ(r.canhBao.map(c => [c.loai, c.tongPhieu, c.soTienDong]), [['tien', 60000, 100000]]);
+  r = await m.kep(ma, d1, [dungCN, dungCN2]); dung(r.ok, 'hai phiếu cộng đúng số tiền thì không hỏi: ' + JSON.stringify(r));
+  bang(m.spn(d1), 'NH9901/101, NH9901/102');
+  bang((await m.kep(ma, d2, [dungCN], true)).error, 'PN_DA_DUNG', 'một phiếu một dòng, kể cả bấm vẫn chọn');
+  bang((await m.goi('tt_pn_xoa', { id: dungCN }, kho)).error, 'CT_DANG_DUNG');
+  bang((await m.tai('NH9901/101', 'KHO-TH001', 60000, { data: PDFX('moi') })).error, 'PN_DA_DUNG');
+  let ct = (await m.goi('tt_chi_tiet', { ma }, kho)).data;
+  const fileCua = so => ct.chungTu.find(c => c.ten === so + '.pdf' && !c.an).id;
+  const f1 = fileCua('NH9901/101');
+  bang((await m.goi('tt_ct_kep', { ma, dongId: d2, them: [f1], loai: 'phieu_nhap' }, kho)).error, 'PN_DA_DUNG', 'không lách qua bảng chọn trang');
+  bang((await m.goi('tt_ct_kep', { ma, dongId: d2, them: [f1] }, m.tk.vh1)).error, 'FORBIDDEN');
+  dung((await m.goi('tt_ct_tai', { id: f1 }, m.tk.ql01)).ok, 'người xem phiếu mở được file');
+  r = await m.kep(ma, d2, [khacCN]); bangJ(r.canhBao.map(c => c.loai), ['chi_nhanh', 'tien']);
+  dung((await m.kep(ma, d2, [khacCN], true)).ok);
+  ct = (await m.goi('tt_chi_tiet', { ma }, kho)).data;
+  dung(ct.lichSu.some(l => /VẪN CHỌN dù NH9901\/417 khác chi nhánh gợi ý.*lệch số tiền dòng/.test(l.ghiChu)), 'lịch sử ghi lại: ' + JSON.stringify(ct.lichSu.map(l => l.ghiChu)));
+  bang((await m.goi('tt_xuat_nk', { ma }, kho)).error, 'DA_CO_PHIEU_MIS');
+  dung((await m.goi('tt_kiem', { ma, dong: [{ id: d1, dat: true }, { id: d2, dat: true }] }, kho)).quaBuoc, 'đủ số phiếu + file → Đạt ngay');
+  bang((await m.cho()).filter(x => x.dung).length, 3);
+  // Phiếu khác nhập tay đúng số phiếu đã dùng → cảnh báo khi kẹp phiếu cùng số (khác kho)
+  const trung = (await m.tai('NH9901/101', 'KHO-HV001', 5000)).id;
+  const [ma2, [e1]] = await m.lapKho(5000);
+  r = await m.kep(ma2, e1, [trung]); dung(r.canhBao.some(c => c.loai === 'so_phieu' && c.ma === ma), JSON.stringify(r));
+});
+
+kb('Thanh toán · phiếu nhập về lại kho chờ khi gỡ, ẩn file, đổi luồng, người lập xoá dòng, huỷ phiếu; phiếu đã gỡ không tính cho dòng khác', async () => {
+  const m = await chuanBiPn(), kho = m.tk.ktkho;
+  const a = (await m.tai('NH9901/201', 'KHO-TH001', 1000)).id;
+  const [ma, [d1, d2]] = await m.lapKho(1000, 2000);
+  const conCho = async () => (await m.cho()).filter(x => !x.dung).map(x => x.id);
+  const file = async () => (await m.goi('tt_chi_tiet', { ma }, kho)).data.chungTu.find(c => c.pnId === a && !c.an);
+  const kepLai = async () => { const r = await m.kep(ma, d1, [a]); dung(r.ok, JSON.stringify(r)); bangJ(await conCho(), []); };
+  await kepLai();
+  dung((await m.goi('tt_ct_kep', { ma, dongId: d1, bo: [(await file()).id], loai: 'phieu_nhap' }, kho)).ok);
+  bangJ([await conCho(), m.spn(d1), !!(await file())], [[a], '', false], 'gỡ');
+  bang((await m.goi('tt_kiem', { ma, dong: [{ id: d2, dat: true, soPhieuNhap: 'X' }] }, kho)).error, 'CAN_FILE_PHIEU_NHAP', 'file đã gỡ không tính cho dòng 2');
+  await kepLai();
+  bang((await m.goi('tt_kiem', { ma, dong: [{ id: d2, dat: true, soPhieuNhap: 'X' }] }, kho)).error, 'CAN_FILE_PHIEU_NHAP', 'phiếu của dòng 1 không tính cho dòng 2');
+  dung((await m.goi('tt_ct_an', { id: (await file()).id }, kho)).ok);
+  bangJ([await conCho(), m.spn(d1)], [[a], ''], 'ẩn file');
+  await kepLai();
+  dung((await m.goi('tt_dong_luong', { ma, dongId: d1, luong: 'dichvu' }, kho)).ok);
+  bangJ([await conCho(), m.spn(d1), !!(await file())], [[a], '', false], 'đổi sang dịch vụ');
+  dung((await m.goi('tt_dong_luong', { ma, dongId: d1, luong: 'kho' }, kho)).ok);
+  await kepLai();
+  dung((await m.goi('tt_tra_ve', { ma, lyDo: 'bỏ dòng 1' }, kho)).ok);
+  bangJ(await conCho(), [], 'trả về bổ sung vẫn giữ chỗ');
+  const ct = (await m.goi('tt_chi_tiet', { ma }, m.tk.ql01)).data;
+  const s = await m.goi('tt_sua', { ma, loai: 'hoan_tien', noiDung: 'x', nhanTen: 'A', nhanNganHang: 'ACB', nhanStk: '1', dong: [ct.dong[1]] }, m.tk.ql01);
+  dung(s.ok, s.error); bangJ([await conCho(), !!(await file())], [[a], false], 'người lập xoá dòng');
+  const [ma2, [e1]] = await m.lapKho(1000);
+  dung((await m.kep(ma2, e1, [a])).ok); bangJ(await conCho(), []);
+  dung((await m.goi('tt_huy', { ma: ma2, lyDo: 'sai' }, m.tk.ktt)).ok);
+  bangJ(await conCho(), [a], 'huỷ phiếu');
 });
