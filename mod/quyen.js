@@ -29,6 +29,7 @@
     // Bảo trì + Đặt phòng (24/11/2026): mọi thao tác trên phiếu/đơn đều cần thấy được phiếu/đơn đó
     'BAOTRI.BAO': 'BAOTRI.XEM', 'BAOTRI.XACNHAN': 'BAOTRI.XEM', 'BAOTRI.TIEPNHAN': 'BAOTRI.XEM',
     'BAOTRI.DIEUPHOI': 'BAOTRI.XEM', 'BAOTRI.DONG': 'BAOTRI.XEM',
+    'BAOTRI.QUANTRI': 'BAOTRI.XEM', 'BAOTRI.PHAN_QUYEN': 'BAOTRI.XEM',
     'DATPHONG.DUYET': 'DATPHONG.XEM',
     // Marketing (23/12/2026): soạn/bật tắt/phân quyền cần xem được chương trình
     'MARKETING.SOAN': 'MARKETING.XEM', 'MARKETING.BAT_TAT': 'MARKETING.XEM', 'MARKETING.PHAN_QUYEN': 'MARKETING.XEM', 'MARKETING.XUAT': 'MARKETING.BAOCAO'
@@ -39,6 +40,7 @@
     { ten: 'Xử lý khiếu nại', mo: 'Đánh giá: xem, xem số điện thoại, ghi nhận xử lý', q: ['DANHGIA.XEM', 'DANHGIA.XEM_SDT', 'DANHGIA.XULY'] },
     { ten: 'Toàn quyền nghiệp vụ', mo: 'Đánh giá: như giám sát chất lượng (có xuất Excel, xem mã QR)', q: ['DANHGIA.XEM', 'DANHGIA.XULY', 'DANHGIA.XEM_SDT', 'DANHGIA.XUAT', 'DANHGIA.QR_XEM'] },
     { ten: 'Quản lý vùng', mo: 'Như quản lý chi nhánh: xem, báo, xác nhận sự cố; xem + duyệt đơn', q: ['BAOTRI.XEM', 'BAOTRI.BAO', 'BAOTRI.XACNHAN', 'DATPHONG.XEM', 'DATPHONG.DUYET'] },
+    { ten: 'Trưởng phòng Bảo trì', mo: 'Đủ quyền Bảo trì, quản lý danh mục và thời hạn, phân quyền cho nhân viên', q: ['BAOTRI.XEM', 'BAOTRI.BAO', 'BAOTRI.XACNHAN', 'BAOTRI.TIEPNHAN', 'BAOTRI.DIEUPHOI', 'BAOTRI.DONG', 'BAOTRI.QUANTRI', 'BAOTRI.PHAN_QUYEN'] },
     { ten: 'Điều phối bảo trì', mo: 'Tiếp nhận, phân công kỹ thuật, đóng phiếu', q: ['BAOTRI.XEM', 'BAOTRI.TIEPNHAN', 'BAOTRI.DIEUPHOI', 'BAOTRI.DONG'] },
     { ten: 'Chỉ theo dõi sự cố', mo: 'Xem phiếu và lịch sử xử lý, không thao tác', q: ['BAOTRI.XEM'] },
     // Thanh toán nội bộ (14/12/2026) — chọn phạm vi chi nhánh cho người lập / trưởng Vận hành; kế toán thường để Toàn chuỗi

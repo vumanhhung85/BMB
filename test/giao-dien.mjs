@@ -2761,4 +2761,73 @@ kb('Marketing · menu chi nhánh: trưởng phòng luôn có quyền, đăng ả
   bang((await m.goi('cnanh_xoa', { id }, admin)).error, 'NOT_FOUND');
 });
 
+/* ───────── Bảo trì tách khỏi admin (25/12/2026) ───────── */
+kb('Bảo trì tách: nhóm menu cho admin; trưởng phòng vào Quản lý Bảo trì, sửa loại sự cố + thời hạn, cấp quyền nhân viên; admin chuyển giao; không tràn ngang điện thoại', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  for (const [u, ten] of [['truongbt', 'Trưởng Bảo Trì'], ['qc1', 'Nhân Viên QC']]) dung((await m.goi('taikhoan_them', { taikhoan: u, hoten: ten, vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  for (const q of ['XEM', 'BAO', 'XACNHAN', 'TIEPNHAN', 'DIEUPHOI', 'DONG', 'QUANTRI', 'PHAN_QUYEN'])
+    dung((await m.goi('quyen_cap', { taikhoan: 'truongbt', quyen: 'BAOTRI.' + q, phamVi: 'TATCA' }, admin)).ok, q);
+  const tr = await m.dangNhap('truongbt');
+  await m.noiTG('truongbt', 5002);
+  const a = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    const t = a.trang;
+    t.on('dialog', d => d.accept());
+    await dangNhapUI(t, 'truongbt');
+    await t.waitForSelector('#tabBaoTriQL', { state: 'visible', timeout: 8000 });
+    await t.click('#tabBaoTriQL');
+    await t.waitForSelector('#mbqCap', { timeout: 8000 });
+    bang(await tranNgang(t), 0, 'Quản lý Bảo trì không tràn ngang');
+    await t.waitForTimeout(700);
+    await t.screenshot({ path: join(ANH_CHUP, '60-ql-bao-tri-dt.png'), fullPage: true });
+    await t.fill('#mbqTim', 'qc');
+    await t.selectOption('#mbqTk', 'qc1');
+    await t.click('#mbqCap');
+    await t.waitForFunction(() => [...document.querySelectorAll('.mbq-nguoi')].some(n => /qc1/.test(n.textContent)), null, { timeout: 8000 });
+    bang(m.sql("SELECT COUNT(*) n FROM quyen_cap WHERE username='qc1' AND thu_hoi_luc IS NULL")[0].n, 5);
+    await t.click('#mbqLoai');
+    await t.waitForSelector('#listLoaiSuCo', { state: 'visible' });
+    dung(!(await t.isVisible('#cfgTelegramWrap')) && !(await t.isVisible('#slaM1TN')), 'chỉ hiện đúng thẻ Loại sự cố');
+    await t.click('button[onclick="openThemLoaiSuCo()"]');
+    await t.fill('#lscTen', 'Loại do trưởng phòng thêm');
+    await t.click('button[onclick="chanBamKep(this,submitLoaiSuCo)"]');
+    await t.waitForFunction(() => /Loại do trưởng phòng thêm/.test(document.querySelector('#listLoaiSuCo').textContent), null, { timeout: 8000 });
+    await t.click('#tabBaoTriQL');
+    await t.click('#mbqSla');
+    await t.waitForSelector('#slaM1TN', { state: 'visible' });
+    dung(!(await t.isVisible('#cfgYenLangTu')), 'giờ yên lặng là cài đặt chung, không hiện cho trưởng phòng');
+    await t.fill('#slaM1TN', '45');
+    await t.click('button[onclick="chanBamKep(this,luuSLA)"]');
+    await t.waitForFunction(() => /Đã lưu ngưỡng SLA/.test(document.body.textContent), null, { timeout: 8000 });
+    bang(m.sql("SELECT gia_tri v FROM cai_dat WHERE khoa='sla_m1_tiepnhan_phut'")[0].v, '45');
+    bang(await tranNgang(t), 0, 'Thời hạn không tràn ngang');
+    await t.click('#tabCaiDat');
+    dung(!(await t.isVisible('#slaM1TN')) && !(await t.isVisible('#listLoaiSuCo')), 'trang Tài khoản không lẫn thẻ Bảo trì');
+    bang(a.loiJS.length, 0, 'lỗi JS: ' + a.loiJS.join(' | '));
+  } finally { await a.trinh.close(); }
+  const b = await moTrinhDuyet(m);
+  try {
+    const t = b.trang;
+    t.on('dialog', d => d.accept());
+    await dangNhapUI(t, 'admin');
+    for (const go of ['baotri', 'baocao', 'cd:loaisuco', 'cd:sla', 'baotriql']) dung(await t.isVisible(`#sideNav nav[aria-label="Bảo trì"] .nav-i[data-go="${go}"]`), 'nhóm Bảo trì có ' + go);
+    await t.click('#sideBaoTriQL');
+    await t.waitForSelector('#mbqChuyen:not([disabled])', { timeout: 8000 });
+    await t.waitForTimeout(700);
+    await t.screenshot({ path: join(ANH_CHUP, '61-ql-bao-tri-admin.png'), fullPage: true });
+    await t.click('#mbqChuyen');
+    await t.waitForFunction(() => /Đã chuyển giao: admin/.test(document.querySelector('#mbqPq').textContent), null, { timeout: 8000 });
+    await t.click('#sideSla'); await t.waitForSelector('#slaM1TN', { state: 'visible' });
+    dung(await t.isVisible('#slaM1TN'), 'admin vẫn sửa được thời hạn');
+    await t.click('#sideNav .nav-i[data-go="cd:quytac"]');
+    dung(await t.isVisible('#cfgYenLangTu'), 'giờ yên lặng vẫn ở Quy tắc vận hành');
+    await t.click('#sideNav .nav-i[data-go="baotri"]');
+    await t.waitForTimeout(500);
+    dung(!(await t.isVisible('#btnTaoSuCo')), 'admin không còn nút báo sự cố');
+    await t.screenshot({ path: join(ANH_CHUP, '62-admin-sau-chuyen-giao.png') });
+    bang(b.loiJS.length, 0, 'lỗi JS: ' + b.loiJS.join(' | '));
+  } finally { await b.trinh.close(); }
+});
+
 await chayTatCa();
