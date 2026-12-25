@@ -35,6 +35,20 @@
   const toanChuoi = k => !!(DM && DM.quyen && DM.quyen[k] === 'TATCA');
   const tenCN = id => { const c = (C.chiNhanh() || []).find(x => x.id === id); return c ? c.ten : id; };
   const tenBuoc = c => (DM && DM.buoc && DM.buoc[c]) || c;
+  /* Phiếu đang chờ người khác: [đang chờ ai làm gì, tới bạn thì làm gì] */
+  const CHO_AI = {
+    KIEM_KHO: ['kế toán kho', 'kiểm phiếu nhập kho'], NC_VH: ['trưởng Vận hành', 'duyệt nhu cầu cả phiếu'], NC_QC: ['trưởng QC', 'duyệt nhu cầu cả phiếu'],
+    NC_CAO: ['Tổng Giám đốc', 'duyệt nhu cầu cả phiếu'], KIEM: ['kế toán thu chi', 'kiểm các dòng dịch vụ'], KTT: ['kế toán trưởng', 'duyệt'],
+    TGD: ['Tổng Giám đốc', 'duyệt'], CHI: ['kế toán', 'lập lệnh, chi tiền']
+  };
+  const aiLam = c => CHO_AI[c] || [tenBuoc(c), ''];
+  const sapToiNgay = p => !!(p.sapToi && p.sapToi.con === 1);
+  const dongSapToi = p => sapToiNgay(p) ? `<div class="mtt-sap">⏳ Đang chờ <b>${esc(aiLam(p.buocHienTai)[0])}</b>, xong sẽ tới bạn ${esc(aiLam(p.sapToi.buoc)[1])}</div>` : '';
+  function baoDangCho(d) {
+    if (d.trangThai !== 'cho_duyet' || !d.buocHienTai || d.toiLam || d.loiBuoc === 'KHONG_TU_DUYET' || d.loiBuoc === 'DA_LAM_BUOC_KHAC') return '';
+    const [ai, lam] = aiLam(d.buocHienTai), st = d.sapToi;
+    return `<div class="mtt-sap to">⏳ <div>Đang chờ <b>${esc(ai)}</b> ${esc(lam)}.${st ? (st.con === 1 ? ' Xong sẽ tới bạn ' : ` Còn ${st.con} bước nữa mới tới bạn `) + '<b>' + esc(aiLam(st.buoc)[1]) + '</b>.' : ''}</div></div>`;
+  }
 
   const TT_MAU = { nhap: ['#8C7BA6', 'Nháp', '📝'], cho_duyet: ['#2563EB', 'Đang duyệt', '⏳'], can_bo_sung: ['#E8892B', 'Cần bổ sung', '↩️'], da_dong: ['#15803D', 'Đã chi', '✅'], da_huy: ['#DC3B40', 'Đã huỷ', '⛔'] };
   const KIEM_MAU = { cho: ['Chờ kiểm', '#8C7BA6'], dat: ['Đạt', '#15803D'], tra_ve: ['Sai / thiếu', '#DC3B40'] };
@@ -231,6 +245,10 @@
 .mtt-uq-q{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin:6px 0 10px}
 .mtt-uq-q label{display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;font-size:13px;cursor:pointer}
 .mtt-uq-q input{width:18px;min-height:18px;margin-top:1px}
+.mtt-sap{margin-top:6px;padding:5px 9px;border-radius:10px;background:var(--info-bg);color:var(--info);font-size:12.5px;line-height:1.4}
+.mtt-sapds{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:16px}
+.mtt-sapds .mtt-sap{border:1px solid var(--info);cursor:pointer;font:inherit;font-size:13.5px;margin:0;min-height:40px;max-width:100%}
+.mtt-sap.to{display:flex;gap:8px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--info);border-radius:14px;font-size:13.5px}
 .mtt-canh{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:13px}
 .mtt-hanh{position:sticky;bottom:0;z-index:3;display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);margin:0 -16px -90px}
 .mtt-hanh .btn{flex:1 1 auto}
@@ -400,11 +418,17 @@
             <div class="nd">${esc(p.noiDung || (DM.loai[p.loai] || ''))}</div>
             <div class="h1">🏠 ${esc(p.chiNhanhTen)} · 👤 ${esc(p.tenNguoiTao)}</div>
             <div class="h1">${p.buocHienTai ? '⏱ ở bước này ' + esc(tuLuc(p.buocLuc)) + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : esc(m[2] + ' ' + m[1])}${p.dotChi && p.trangThai !== 'da_huy' ? ' · 📅 ' + dotTxt(p.dotChi) : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? ' · 🏦 Đã lập lệnh' : ''}</div>
+            ${dongSapToi(p)}
             <div class="tien">${tien(p.tongTien)}</div></div>`;
         }).join('') || '<div class="mtt-kbn">Không có phiếu</div>'}
         ${c.ps.length > hien.length ? `<div class="mtt-kbn">+ ${c.ps.length - hien.length} phiếu cũ hơn (xem ở chế độ Danh sách)</div>` : ''}
       </details>`;
     }).join('') + '</div>';
+  }
+  /** Tab "Chờ tôi" trống: cho biết phiếu nào đang ở bước ngay trước, để khỏi tưởng thiếu quyền duyệt. */
+  function sapToiHtml() {
+    const ds = DS.filter(sapToiNgay), hien = ds.slice(0, 5);
+    return ds.length ? `<div class="mtt-sapds"><b>${ds.length} phiếu sắp tới bạn:</b>${hien.map(p => `<button type="button" class="mtt-sap" data-mo="${esc(p.ma)}"><b>${esc(p.ma)}</b> · ${tien(p.tongTien)} · đang chờ ${esc(aiLam(p.buocHienTai)[0])}</button>`).join('')}${ds.length > 5 ? `<span class="mtt-nho">và ${ds.length - 5} phiếu nữa trong tab Tất cả</span>` : ''}</div>` : '';
   }
   async function taiDS(imLang) {
     if (DANG_TAI) return; DANG_TAI = true;
@@ -463,11 +487,12 @@
             ${p.dotChi && p.trangThai !== 'da_huy' ? `<span class="mtt-pill mtt-dot" title="Đợt chi">📅 ${dotTxt(p.dotChi)}</span>` : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? '<span class="mtt-pill" style="--mau:#0EA5A4">🏦 Đã lập lệnh</span>' : ''}${p.toiLam ? '<span class="mtt-pill mtt-toi">👉 Tới lượt bạn</span>' : ''}${p.quaHan ? '<span class="mtt-pill mtt-qh">⏰ Quá hạn</span>' : ''}</div>
           <div class="nd">${esc(p.noiDung || (DM.loai[p.loai] || ''))}</div>
           <div class="h1">🏠 ${esc(p.chiNhanhTen)} · ${esc(DM.loai[p.loai] || '')} · ${p.soDong} dòng · 👤 ${esc(p.tenNguoiTao)}${p.buocHienTai ? ' · ➡️ ' + esc(tenBuoc(p.buocHienTai)) + ' (' + tuLuc(p.buocLuc) + ')' + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : ''}</div>
+          ${dongSapToi(p)}
           ${cham ? `<div class="mtt-cham">${cham}</div>` : ''}
         </div>
         <div class="tien">${tien(p.tongTien)}</div>
       </div>`;
-    }).join('') : `<div class="mtt-trong"><div class="big">${TAB === 'cho' ? '🎉' : '🗂'}</div>${TAB === 'cho' ? 'Không có phiếu nào chờ bạn xử lý.' : 'Chưa có phiếu nào.'}${TAB === 'cua' && coQ('TAO') ? '<br><br><button type="button" class="btn btn-y btn-sm" data-act="lap">➕ Lập đề nghị đầu tiên</button>' : ''}</div>`;
+    }).join('') : `<div class="mtt-trong"><div class="big">${TAB === 'cho' ? '🎉' : '🗂'}</div>${TAB === 'cho' ? 'Không có phiếu nào chờ bạn xử lý.' + sapToiHtml() : 'Chưa có phiếu nào.'}${TAB === 'cua' && coQ('TAO') ? '<br><br><button type="button" class="btn btn-y btn-sm" data-act="lap">➕ Lập đề nghị đầu tiên</button>' : ''}</div>`;
     for (const ma of [...CHON]) if (!DS.some(p => p.ma === ma && xuatDuoc(p))) CHON.delete(ma);
     $('mttXuat').innerHTML = CHON.size ? `<div class="mtt-xuat"><span>Đã chọn <b>${CHON.size}</b> phiếu</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${coLenh ? '<button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="xuatCk">🏦 File chuyển khoản ACB</button>' : ''}<button type="button" class="btn btn-sm" style="background:var(--acc);color:var(--on-acc)" data-act="xuatUnc">📥 Xuất Excel UNC (MIS)</button><button type="button" class="btn btn-sm" style="background:#D97706;color:#fff" data-act="xuatChi">💵 Xuất phiếu chi (tiền mặt)</button><button type="button" class="btn btn-ghost btn-sm" data-act="boChon">Bỏ chọn</button></span></div>` : '';
   }
@@ -568,6 +593,7 @@
         ${d.gap ? `<div class="mtt-gap-bao">⚡ <div><b>CHI GẤP ngoài lịch Thứ 5</b> · Kế toán trưởng rồi Tổng Giám đốc duyệt, chi ngay sau khi duyệt.${d.lyDoGap ? '<br>Lý do: ' + esc(d.lyDoGap) : ''}</div></div>` : ''}
         ${d.trangThai === 'can_bo_sung' ? `<div class="mtt-canh">↩️ <b>Bị trả về ở bước ${esc(tenBuoc(d.traVeBuoc))}:</b> ${esc(d.lyDoTraVe)}</div>` : ''}
         ${d.trangThai === 'cho_duyet' && d.veTuBuoc ? `<div class="mtt-canh">↩️ <b>${esc(tenBuoc(d.veTuBuoc))} trả lại để sửa:</b> ${esc(d.lyDoTraVe)}</div>` : ''}
+        ${baoDangCho(d)}
         ${d.trangThai === 'da_huy' ? `<div class="mtt-canh" style="color:var(--bad);border-color:var(--bad);background:var(--bad-bg)">⛔ Đã huỷ: ${esc(d.lyDoHuy)}</div>` : ''}
         ${d.loiBuoc === 'KHONG_TU_DUYET' || d.loiBuoc === 'DA_LAM_BUOC_KHAC' ? `<div class="mtt-canh">🔒 ${esc(LOI[d.loiBuoc])}</div>` : ''}
         ${lenh}

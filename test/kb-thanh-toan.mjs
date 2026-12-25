@@ -1252,3 +1252,19 @@ kb('Thanh toán · trả lại đúng bước kế toán (không qua người l�
   await m.gui(ma); dung((await m.goi('tt_kiem', { ma, dong: [{ id: dk.id, dat: true }] }, tk.ktkho)).quaBuoc);
   bang(m.buoc(ma), 'NC_VH', 'đi qua người lập thì theo lộ trình đầy đủ');
 });
+
+kb('Thanh toán · phiếu đang chờ người khác: báo đúng bước nào sẽ tới mình, còn mấy bước, bỏ qua bước không phải làm lại', async () => {
+  const m = await ttChuanBi(), tk = m.tk, ma = await m.lapPhieu(); await m.gui(ma);
+  const xem = async u => {
+    const ct = (await m.goi('tt_chi_tiet', { ma }, tk[u])).data.sapToi, ds = (await m.goi('tt_list', { loc: 'tat_ca' }, tk[u])).data.find(p => p.ma === ma).sapToi;
+    bangJ(ct, ds, u + ': danh sách và chi tiết khớp nhau'); return ct && [ct.buoc, ct.con];
+  };
+  // Đang ở kế toán kho: Vận hành ngay kế, các vai sau đếm đúng; người đang làm và người lập không có
+  bangJ(await xem('vh1'), ['NC_VH', 1]); bangJ(await xem('ktthuchi'), ['KIEM', 2]); bangJ(await xem('ktt'), ['KTT', 3]); bangJ(await xem('ktchi'), ['CHI', 4]);
+  bangJ(await xem('ktkho'), null); bangJ(await xem('ql01'), null);
+  await m.kiemHet(ma); bang(m.buoc(ma), 'KTT');
+  bangJ(await xem('vh1'), null, 'đã qua bước mình'); bangJ(await xem('ktt'), null, 'đang tới lượt'); bangJ(await xem('ktchi'), ['CHI', 1]);
+  // Trả lại kế toán kho: nhu cầu và dòng dịch vụ đã duyệt thì bỏ qua → kế toán trưởng là ngay bước kế
+  dung((await m.goi('tt_tra_ve', { ma, lyDo: 'sai', veBuoc: 'KIEM_KHO' }, tk.ktt)).ok);
+  bangJ(await xem('vh1'), null, 'không phải duyệt lại'); bangJ(await xem('ktthuchi'), null); bangJ(await xem('ktt'), ['KTT', 1]);
+});

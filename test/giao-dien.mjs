@@ -62,10 +62,16 @@ async function moTrinhDuyet(m, kichThuoc) {
 
 async function dangNhapUI(trang, user) {
   await trang.goto('https://bmb.test/admin.html');
-  await trang.fill('#uUser', user);
-  await trang.fill('#uPass', '1234');
-  await trang.click('#loginBtn');
-  await trang.waitForSelector('#app .main', { state: 'visible', timeout: 15000 });
+  // Trang tự xoá ô mật khẩu 400ms sau khi mở (chống trình duyệt điền sẵn); test gõ nhanh hơn người nên có lúc bị xoá mất → gõ lại
+  const vao = trang.locator('#app .main');
+  for (let lan = 0; lan < 3; lan++) {
+    await trang.fill('#uUser', user);
+    await trang.fill('#uPass', '1234');
+    await trang.click('#loginBtn');
+    await trang.waitForFunction(() => { const a = document.querySelector('#app .main'); return (a && a.offsetParent !== null) || (!document.querySelector('#uPass').value && !document.querySelector('#loginBtn').disabled); }, null, { timeout: 15000 });
+    if (await vao.isVisible()) break;
+  }
+  await vao.waitFor({ state: 'visible', timeout: 15000 });
   // #statsSuCo nằm trong module Bảo trì (24/11/2026) — tài khoản không thấy Bảo trì thì không có phần tử này
   await trang.waitForFunction(() => !(document.querySelector('#statsSuCo') || { innerHTML: '' }).innerHTML.includes('—') || true);
   await trang.waitForTimeout(800);
@@ -1482,6 +1488,34 @@ kb('Thanh toán · kẹp nhầm phiếu nhập (' + ten + '): kế toán kho b�
   } finally { await trinh.close(); }
 });
 
+for (const [ten, man, so] of [['máy tính', { width: 1360, height: 900 }, 104], ['điện thoại 360px', { width: 360, height: 780 }, 108]])
+kb('Thanh toán · chưa tới lượt (' + ten + '): trưởng Vận hành thấy phiếu đang chờ kế toán kho, xong mới tới mình; tới lượt thì có nút Duyệt', async () => {
+  const m = await ttDuLieu(), ql = await m.dangNhap('ql01');
+  const ma = (await m.goi('tt_tao', { loai: 'hoan_tien', chiNhanhId: 'CN01' }, ql)).ma;
+  dung((await m.goi('tt_sua', { ma, loai: 'hoan_tien', noiDung: 'Mua bia và nước', nhanTen: 'QL', nhanNganHang: 'ACB', nhanStk: '00012345678', dong: [{ noiDung: 'Mua bia', luong: 'kho', soTien: 60000, loaiChungTu: 'khong' }, { noiDung: 'Nước cho thợ', luong: 'dichvu', soTien: 20000, loaiChungTu: 'khong' }] }, ql)).ok);
+  dung((await m.goi('tt_ct_them', { ma, loai: 'chung_tu', ten: 'hd.jpg', data: 'data:image/jpeg;base64,' + Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]).toString('base64') }, ql)).ok);
+  dung((await m.goi('tt_gui', { ma }, ql)).ok);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, man), ct = '.mtt-lop[data-ten="ct"] ', chu = q => trang.textContent(q);
+  const chup = async n => { bang(await tranNgang(trang), 0, 'tràn ngang'); await trang.waitForTimeout(400); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-dang-cho.png') }); };
+  try {
+    await dangNhapUI(trang, 'vh1'); await trang.waitForSelector('.mtt-hero');
+    await trang.click('#mttTabs [data-tab="cho"]'); await trang.waitForSelector('.mtt-sapds [data-mo="' + ma + '"]'); await chup(0);
+    await trang.click('#mttTabs [data-tab="tat"]'); await trang.waitForSelector('.mtt-kbt .mtt-sap');
+    dung(/Đang chờ kế toán kho, xong sẽ tới bạn duyệt nhu cầu cả phiếu/.test(await chu('.mtt-kbt .mtt-sap'))); await chup(1);
+    await trang.click('.mtt-kbt[data-mo="' + ma + '"]'); await trang.waitForSelector(ct + '.mtt-sap.to');
+    dung(/Đang chờ kế toán kho kiểm phiếu nhập kho\. Xong sẽ tới bạn duyệt nhu cầu cả phiếu\./.test(await chu(ct + '.mtt-sap.to')), await chu(ct + '.mtt-sap.to'));
+    bang(await trang.$$eval(ct + '[data-act="duyet"]', x => x.length), 0); await chup(2);
+    // Kế toán kho làm xong → mở lại: hết dòng báo, có nút Duyệt
+    const kho = await m.dangNhap('ktkho'), d1 = m.sql("SELECT id FROM tt_dong WHERE ma_yc=? AND luong='kho'", ma)[0].id;
+    dung((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', ten: 'pn.pdf', data: 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n%x').toString('base64'), dongId: d1 }, kho)).ok);
+    dung((await m.goi('tt_kiem', { ma, dong: [{ id: d1, dat: true, soPhieuNhap: 'NH1' }] }, kho)).ok);
+    await trang.click(ct + '[data-act="dong"]'); await trang.waitForSelector(ct, { state: 'detached' });
+    await trang.click('[data-mo="' + ma + '"]'); await trang.waitForSelector(ct + '[data-act="duyet"]');
+    bang(await trang.$$eval(ct + '.mtt-sap', x => x.length), 0);
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 /** PDF 4 trang như quản lý scan cả xấp phiếu (BMB_PDF_THAT=<file> để thử với bản scan thật). */
 async function taoPdfThu(trinh) {
   if (process.env.BMB_PDF_THAT) return process.env.BMB_PDF_THAT;
@@ -1629,7 +1663,7 @@ kb('Thanh toán · điện thoại 360px: màn lập phiếu, danh mục, cài �
     await trang.click('[data-act="luuAx"]');
     await trang.waitForFunction(() => /Đã lưu mã MIS/.test(document.querySelector('#toast').textContent), null, { timeout: 8000 });
     bang(m.sql(`SELECT loai || ':' || ma_noi_bo || '=' || ma_ke_toan v FROM tt_anh_xa WHERE ma_ke_toan<>'' ORDER BY 1`).map(x => x.v).join(), 'chi_nhanh:VP=HCM-VP011,kho:CN01=KHO-TH001', 'mỗi cột lưu đúng loại');
-    await trang.locator('.mtt-ax').scrollIntoViewIfNeeded();
+    await trang.waitForFunction(() => { const e = document.querySelector('.mtt-ax'); if (e) e.scrollIntoView({ block: 'center' }); return !!e; });   // bảng được vẽ lại ngay sau khi lưu
     await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '52-tt-ma-mis-360.png') });
     await trang.click('.mtt-tabs [data-tab="cd"]');
     await trang.waitForSelector('[data-act="luuCd"]');
@@ -1728,7 +1762,7 @@ kb('Thanh toán · Kế toán trưởng nhập danh mục từ file Excel MIS (x
     bang(await trang.$$eval('.mtt-ax tr.mtt-sang td:first-child', ds => ds.map(x => x.textContent).join()), 'Tây Hòa', 'gõ tên không dấu');
     dung((await trang.textContent('#mttAxKq')).includes('Tây Hòa'));
     bang((await hien('.mtt-ax tbody tr')).length, 3, 'bảng mã không ẩn dòng nào');
-    await trang.locator('.mtt-ax').scrollIntoViewIfNeeded();
+    await trang.waitForFunction(() => { const e = document.querySelector('.mtt-ax'); if (e) e.scrollIntoView({ block: 'center' }); return !!e; });   // bảng được vẽ lại ngay sau khi lưu
     await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '53-tt-danh-muc-tim.png'), fullPage: true });
     // khung nhập mở rộng trên máy tính
     await trang.click('[data-act="nccMoi"]');
