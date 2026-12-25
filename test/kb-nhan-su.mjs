@@ -52,14 +52,17 @@ kb('Nhân sự · gắn tài khoản: không gắn tài khoản chi nhánh/admin
   bang((await m.goi('ns_nv_luu', { hoTen: 'X', username: 'admin' }, m.tk.admin)).error, 'TAI_KHOAN_CHI_NHANH');
   bang((await m.goi('ns_nv_luu', { hoTen: 'X', username: 'khongco' }, m.tk.admin)).error, 'KHONG_CO_TAI_KHOAN');
   const a = await m.nv('Mai Phương', 'maiph');
-  bang(a, 'NV0001');
+  bang(a, 'NS0001');
   bang((await m.goi('ns_nv_luu', { hoTen: 'Y', username: 'maiph' }, m.tk.admin)).error, 'TAI_KHOAN_DA_GAN');
   const b = await m.nv('Chưa có tài khoản');
-  bang(b, 'NV0002');
+  bang(b, 'NS0002');
   const s = await m.goi('ns_nv_luu', { ma: a, hoTen: 'Mai Phương (sửa)', username: 'maiph', maMis: 'NV-MIS-01' }, m.tk.admin);
-  dung(s.ok); bang(s.ma, 'NV0001', 'sửa không đổi mã');
-  bang(m.sql(`SELECT ma_mis FROM nhan_vien WHERE ma='NV0001'`)[0].ma_mis, 'NV-MIS-01', 'mã MIS lưu dạng chữ');
-  bang((await m.giao('CN01', b)).error, 'CHUA_CO_TAI_KHOAN');
+  dung(s.ok); bang(s.ma, 'NS0001', 'sửa không đổi mã');
+  bang(m.sql(`SELECT ma_mis FROM nhan_vien WHERE ma='NS0001'`)[0].ma_mis, 'NV-MIS-01', 'mã MIS lưu dạng chữ');
+  // Từ 25/12/2026: quản lý chưa có tài khoản riêng vẫn ghi được; chỉ người TRỰC THAY mới bắt buộc có tài khoản
+  dung((await m.giao('CN01', b)).ok, 'giao người chưa có tài khoản');
+  bang((await m.goi('ns_vang', { chiNhanhId: 'CN02', tu: ngay(0), den: ngay(1), maNvTruc: b }, m.tk.admin)).error, 'CHUA_CO_TAI_KHOAN');
+  dung(m.coCN(await m.quyen('ql01'), 'BAOTRI.XACNHAN', 'CN01'), 'tài khoản chi nhánh vẫn chạy như cũ');
   dung(m.sql(`SELECT COUNT(*) n FROM nhat_ky WHERE loai='NHANSU'`)[0].n >= 3, 'có nhật ký');
 });
 
@@ -85,12 +88,12 @@ kb('Nhân sự · 1 chi nhánh 1 quản lý: giao lần 2 bị chặn kèm tên,
   bang((await m.giao('CN01', mp)).error, 'DA_LA_QUAN_LY');
   // D1 cũng chặn: chèn tay quản lý thứ 2 phải lỗi
   let loi = '';
-  try { m.sql(`INSERT INTO phan_cong (ma_nv, chi_nhanh_id, vai, tu_luc, tao_luc) VALUES ('${hoa}','CN01','quan_ly',1,1)`); } catch (e) { loi = String(e); }
+  try { m.sql(`INSERT INTO phan_cong_dv (ma_nv, don_vi, vai, tu_luc, tao_luc) VALUES ('${hoa}','CN01','quan_ly',1,1)`); } catch (e) { loi = String(e); }
   dung(/UNIQUE/i.test(loi), 'chỉ mục duy nhất chặn 2 quản lý: ' + loi);
   m.xoaTin();
   const tt = await m.giao('CN01', hoa, true);
   dung(tt.ok, tt.error); bang(tt.thay.ma, mp);
-  bang(m.sql(`SELECT COUNT(*) n FROM phan_cong WHERE chi_nhanh_id='CN01' AND vai='quan_ly' AND ket_thuc_luc IS NULL`)[0].n, 1, 'luôn đúng 1 quản lý');
+  bang(m.sql(`SELECT COUNT(*) n FROM phan_cong_dv WHERE don_vi='CN01' AND vai='quan_ly' AND ket_thuc_luc IS NULL`)[0].n, 1, 'luôn đúng 1 quản lý');
   dung(m.tin(m.chat.hoavt).length === 1 && m.tin(m.chat.maiph).length === 1, 'báo người mới + người cũ');
   q = await m.quyen('maiph');
   dung(!m.coCN(q, 'BAOTRI.BAO', 'CN01') && m.coCN(q, 'BAOTRI.BAO', 'CN02'), 'người cũ mất CN01, giữ CN02');
@@ -148,19 +151,20 @@ kb('Nhân sự · quản lý vắng: có người trực thay (có hạn, không
   bang((await m.goi('ns_vang', { chiNhanhId: 'CN02', tu: ngay(0), den: ngay(40), maNvTruc: hoa }, m.tk.admin)).error, 'QUA_DAI');
   bang((await m.goi('ns_vang', { chiNhanhId: 'CN01', tu: ngay(5), den: ngay(6), maNvTruc: mp }, m.tk.admin)).error, 'LA_QUAN_LY');
   // Kết thúc vắng, đặt trực thay → trưởng VH thôi, người trực nhận
-  const id = m.sql(`SELECT id FROM phan_cong WHERE vai='vang'`)[0].id;
+  const id = m.sql(`SELECT id FROM phan_cong_dv WHERE vai='vang'`)[0].id;
   bang((await m.goi('ns_ket_thuc', { id }, m.tk.admin)).error, 'CAN_LY_DO');
   dung((await m.goi('ns_ket_thuc', { id, lyDo: 'Về sớm' }, m.tk.admin)).ok);
-  dung(!m.coCN(await m.quyen('truongvh'), 'BAOTRI.XEM', 'CN01'), 'hết vắng → trưởng VH mất quyền ngay');
+  q = await m.quyen('truongvh');
+  dung(!m.coCN(q, 'BAOTRI.XACNHAN', 'CN01') && m.coCN(q, 'BAOTRI.XEM', 'CN01') && !q['DANHGIA.XEM_SDT'], 'hết vắng → quản lý vùng chỉ còn xem');
   r = await m.goi('ns_vang', { chiNhanhId: 'CN01', tu: ngay(0), den: ngay(1), maNvTruc: hoa }, m.tk.admin);
   dung(r.ok, r.error); bang(r.vai, 'truc_thay');
   q = await m.quyen('hoavt');
   dung(m.coCN(q, 'BAOTRI.XACNHAN', 'CN01') && !q['DATPHONG.DUYET'] && !q['DANHGIA.XEM_SDT'] && !Object.keys(q).some(k => k.startsWith('THANHTOAN.')), 'trực thay chỉ có quyền sự cố');
   // Hết hạn → tự mất quyền (không cần ai thu)
-  m.sql(`UPDATE phan_cong SET den_luc=? WHERE id=?`, Date.now() - 1000, r.id);
+  m.sql(`UPDATE phan_cong_dv SET den_luc=? WHERE id=?`, Date.now() - 1000, r.id);
   dung(!m.coCN(await m.quyen('hoavt'), 'BAOTRI.XEM', 'CN01'), 'hết hạn tự thu');
   // Chi nhánh đã có phân công rồi kết thúc quản lý → trống → trưởng VH lo
-  const qlId = m.sql(`SELECT id FROM phan_cong WHERE vai='quan_ly' AND ket_thuc_luc IS NULL`)[0].id;
+  const qlId = m.sql(`SELECT id FROM phan_cong_dv WHERE vai='quan_ly' AND don_vi='CN01' AND ket_thuc_luc IS NULL`)[0].id;
   dung((await m.goi('ns_ket_thuc', { id: qlId, lyDo: 'Chuyển công tác' }, m.tk.admin)).ok);
   const tq = await m.goi('ns_tong_quan', {}, m.tk.admin);
   const c1 = tq.chiNhanh.find(c => c.id === 'CN01');
@@ -183,8 +187,8 @@ kb('Nhân sự · nghỉ việc: kết thúc phân công, bỏ trưởng vùng, 
   m.xoaTin();
   const r = await m.goi('ns_nv_nghi', { ma: mp, lyDo: 'Thôi việc' }, m.tk.admin);
   dung(r.ok, r.error); dung(r.khoaTaiKhoan); bang(r.phieuDo.length, 1);
-  bang(m.sql(`SELECT COUNT(*) n FROM phan_cong WHERE ma_nv=? AND ket_thuc_luc IS NULL`, mp)[0].n, 0);
-  bang(m.sql(`SELECT truong_vh t FROM vung WHERE ma='VUNG01'`)[0].t, '');
+  bang(m.sql(`SELECT COUNT(*) n FROM phan_cong_dv WHERE ma_nv=? AND ket_thuc_luc IS NULL`, mp)[0].n, 0);
+  bang((await m.goi('ns_tong_quan', {}, m.tk.admin)).vung[0].truongVH, '', 'bỏ quản lý vùng');
   bang(m.sql(`SELECT hoat_dong h FROM tai_khoan WHERE username='maiph'`)[0].h, 0, 'khoá, không xoá');
   bang((await m.goi('quyen_cua_toi', {}, m.tk.maiph)).error, 'BAD_TOKEN', 'phiên cũ bị đá');
   dung(m.tin(m.chat.xuandt).some(x => x.text.includes(tp.ma)), 'kế toán trưởng được báo mã phiếu dở');
@@ -219,4 +223,128 @@ kb('Nhân sự · Thanh toán: người lập mất hết quyền vẫn xem + b�
   // Phiếu xong (huỷ) → hết phiếu dở → mất lối vào
   dung((await m.goi('tt_huy', { ma: t.ma, lyDo: 'thử' }, m.tk.xuandt)).ok);
   bang((await m.goi('tt_list', {}, m.tk.maiph)).error, 'FORBIDDEN', 'hết phiếu dở thì thôi');
+});
+
+kb('Nhân sự · phó quản lý: có quyền sự cố lâu dài, nhận tin, lo thay khi quản lý vắng; giao có ngày lùi, không chồng ngày người cũ; thôi phó mất quyền', async () => {
+  const m = await nsChuanBi();
+  const mp = await m.nv('Mai Phương', 'maiph'), hoa = await m.nv('Hoà', 'hoavt'), vh = await m.nv('Trưởng VH', 'truongvh');
+  const g = x => m.goi('ns_giao_ql', { chiNhanhId: 'CN01', ...x }, m.tk.admin);
+  bang((await g({ maNv: mp, tu: ngay(2) })).error, 'NGAY_SAU_HOM_NAY');
+  dung((await g({ maNv: mp, tu: ngay(-30) })).ok);
+  bang(new Date(m.sql(`SELECT tu_luc t FROM phan_cong_dv WHERE don_vi='CN01'`)[0].t + 7 * 3600e3).toISOString().slice(0, 16), ngay(-30) + 'T00:00', 'ngày nhận lùi đúng giờ VN');
+  bang((await g({ maNv: hoa, thayThe: true, tu: ngay(-40) })).error, 'NGAY_TRUOC_NGUOI_CU');
+  dung((await m.goi('ns_vung_luu', { ten: 'Vùng 1', truongVH: vh, chiNhanh: ['CN01'] }, m.tk.admin)).ok);
+  dung((await m.goi('ns_giao_pho', { chiNhanhId: 'CN01', maNv: hoa }, m.tk.admin)).ok);
+  bang((await m.goi('ns_giao_pho', { chiNhanhId: 'CN01', maNv: hoa }, m.tk.admin)).error, 'DA_LA_PHO');
+  bang((await m.goi('ns_giao_pho', { chiNhanhId: 'CN01', maNv: mp }, m.tk.admin)).error, 'DA_LA_QUAN_LY');
+  const q = await m.quyen('hoavt');
+  dung(m.coCN(q, 'BAOTRI.XACNHAN', 'CN01') && !q['DATPHONG.DUYET'] && !Object.keys(q).some(k => k.startsWith('THANHTOAN.')), 'phó chỉ có quyền sự cố');
+  m.xoaTin(); dung((await m.bao('ql01')).ok);
+  bang(m.tin(m.chat.hoavt).length, 1, 'phó nhận tin');
+  dung((await m.goi('ns_vang', { chiNhanhId: 'CN01', tu: ngay(0), den: ngay(1) }, m.tk.admin)).ok);
+  dung(!m.coCN(await m.quyen('truongvh'), 'BAOTRI.XACNHAN', 'CN01'), 'có phó thì quản lý vùng chưa phải lo');
+  const c = (await m.goi('ns_tong_quan', {}, m.tk.admin)).chiNhanh.find(x => x.id === 'CN01');
+  dung(!c.canVH && c.pho.length === 1 && c.trangThai === 'vang_co_truc');
+  dung((await m.goi('ns_ket_thuc', { id: c.pho[0].id, lyDo: 'Đổi việc' }, m.tk.admin)).ok);
+  dung(!m.coCN(await m.quyen('hoavt'), 'BAOTRI.XEM', 'CN01'), 'thôi phó mất quyền');
+  dung(m.coCN(await m.quyen('truongvh'), 'BAOTRI.XACNHAN', 'CN01'), 'hết phó → quản lý vùng lo');
+});
+
+kb('Nhân sự · vùng giữ lịch sử khi chuyển chi nhánh / đổi quản lý vùng; quản lý vùng có tài khoản xem được cả vùng, không thấy SĐT khách', async () => {
+  const m = await nsChuanBi();
+  const a = await m.nv('A', 'truongvh'), b = await m.nv('B', 'hoavt');
+  const luu = x => m.goi('ns_don_vi_luu', { loai: 'vung', ...x }, m.tk.admin);
+  dung((await luu({ ten: 'Vùng 1', truong: a, chiNhanh: ['CN01', 'CN02'] })).ok);
+  let q = await m.quyen('truongvh');
+  dung(['BAOTRI.XEM', 'DANHGIA.XEM', 'MARKETING.BAOCAO'].every(k => m.coCN(q, k, 'CN01') && m.coCN(q, k, 'CN02')) && !q['DANHGIA.XEM_SDT'] && !q['BAOTRI.XACNHAN'], 'bộ quyền xem của quản lý vùng');
+  bang((await luu({ ten: 'Vùng 2', truong: b, chiNhanh: ['CN02'] })).ma, 'VUNG02');
+  bang(m.sql(`SELECT COUNT(*) n FROM don_vi_chi_nhanh WHERE chi_nhanh_id='CN02'`)[0].n, 2, 'giữ dòng cũ');
+  bang(m.sql(`SELECT COUNT(*) n FROM don_vi_chi_nhanh WHERE chi_nhanh_id='CN02' AND ket_thuc_luc IS NULL`)[0].n, 1);
+  dung(!m.coCN(await m.quyen('truongvh'), 'BAOTRI.XEM', 'CN02') && m.coCN(await m.quyen('hoavt'), 'BAOTRI.XEM', 'CN02'), 'quyền đi theo vùng');
+  const truoc = m.sql(`SELECT COUNT(*) n FROM don_vi_chi_nhanh`)[0].n;
+  dung((await luu({ ma: 'VUNG01', ten: 'Vùng 1', truong: b, chiNhanh: ['CN01'] })).ok, 'một người giữ được 2 vùng');
+  bang(m.sql(`SELECT COUNT(*) n FROM don_vi_chi_nhanh`)[0].n, truoc, 'không đổi chi nhánh thì không sinh dòng mới');
+  dung((await m.goi('ns_don_vi_luu', { loai: 'phong_ban', ten: 'Kế toán', truong: a, thanhVien: [b] }, m.tk.admin)).ok);
+  const tq = await m.goi('ns_tong_quan', {}, m.tk.admin);
+  bang(tq.phongBan.find(p => p.ten === 'Kế toán').thanhVien.length, 1);
+  bang((await m.goi('ns_don_vi_luu', { ten: 'X' }, m.tk.maiph)).error, 'FORBIDDEN');
+});
+
+/* Danh sách GIẢ, cùng dạng file BMB gửi. */
+const F = (cn, ten, bp, cv, ql, them) => ({ cn, ten, bp, cv, ql, ...them });
+const FILE_NS = () => [
+  F('Văn phòng', 'Sếp Tổng', 'BOD', 'Tổng Giám Đốc', ''),
+  F('Văn phòng', 'Vùng Một', 'Vận Hành', 'Quản Lý Vùng', 'Sếp Tổng'),
+  F('Văn phòng', 'Trưởng Kế', 'Kế toán', 'Kế Toán Trưởng', 'Sếp Tổng'),
+  F('Văn phòng', 'Nhân Kế', 'Kế toán', 'Kế Toán Kho', 'Trưởng Kế'),
+  F('Boom Music Box - Tây Hòa', 'Mai Phương', 'Cửa hàng', 'Quản Lý Cửa Hàng', 'Vùng Một'),
+  F('Boom Music Box - Đường Lạ', 'Cũ Trắng', 'Cửa hàng', 'Quản Lý Cửa Hàng', 'Vùng Một'),
+  F('Boom Music Box - Đường Lạ', 'Mới Nâu', 'Cửa hàng', 'Quản Lý Cửa Hàng', 'Vùng Một', { mau: true })
+];
+kb('Nhân sự · nhập Excel: xem trước không ghi gì; chỗ chưa rõ phải chọn; lưu tạo người, phòng ban, vùng, quản lý; nhập lại lần 2 không đổi gì; người mới thay người cũ có lịch sử; vắng trong file chỉ báo', async () => {
+  const m = await nsChuanBi();
+  m.sql(`UPDATE tai_khoan SET ho_ten='Mai Phương (CN Tây Hòa)' WHERE username='maiph'`);
+  const nhap = (x, u = 'admin') => m.goi('ns_nhap', x, m.tk[u]);
+  bang((await nhap({ rows: FILE_NS() }, 'maiph')).error, 'FORBIDDEN');
+  bang((await nhap({ rows: [] })).error, 'FILE_TRONG');
+  let k = await nhap({ rows: FILE_NS() });
+  dung(k.ok, k.error);
+  bang(k.conThieu, 1, 'phải chọn chi nhánh lạ'); bang(k.canChon[0].loai, 'cn');
+  bang(m.sql('SELECT COUNT(*) n FROM nhan_vien')[0].n + m.sql('SELECT COUNT(*) n FROM phan_cong_dv')[0].n, 0, 'xem trước không ghi');
+  bang((await nhap({ rows: FILE_NS(), luu: true, vanTay: k.vanTay })).error, 'CAN_CHON');
+  const cn = { [k.canChon[0].khoa]: 'CN02' };
+  k = await nhap({ rows: FILE_NS(), chon: { cn } });
+  const v = k.canChon.filter(c => c.loai === 'vai');
+  bang(v.map(c => c.goiY).join(), 'bo,quan_ly', 'gợi ý theo màu'); bang(k.conThieu, 2);
+  bang((await nhap({ rows: FILE_NS(), chon: { cn, vai: { [v[0].khoa]: 'quan_ly', [v[1].khoa]: 'quan_ly' } } })).error, 'HAI_QUAN_LY');
+  const chon = { cn, vai: { [v[0].khoa]: 'bo', [v[1].khoa]: 'quan_ly' } };
+  k = await nhap({ rows: FILE_NS(), chon });
+  bang(k.conThieu, 0); bang(k.nhanVienMoi.length, 6, 'người bàn giao không tạo hồ sơ');
+  bang(k.khopQuanLy.khop + '/' + k.khopQuanLy.tong, '7/7', JSON.stringify(k.khopQuanLy.lech));
+  bang((await nhap({ rows: FILE_NS(), chon, luu: true, vanTay: 'sai' })).error, 'DA_DOI');
+  m.xoaTin();
+  const l = await nhap({ rows: FILE_NS(), chon, luu: true, vanTay: k.vanTay });
+  dung(l.ok && l.daLuu, l.error);
+  bang(m.tin(m.chat.maiph).length, 0, 'nhập hàng loạt không nhắn Telegram từng người');
+  let tq = await m.goi('ns_tong_quan', {}, m.tk.admin);
+  const ng = t => tq.nhanVien.find(n => n.hoTen === t);
+  bang(ng('Mai Phương').username, 'maiph', 'tự gắn tài khoản trùng tên');
+  bang(tq.chiNhanh.map(c => c.quanLy.hoTen).join(), 'Mai Phương,Mới Nâu');
+  bang(tq.vung.length + ':' + tq.vung[0].truongVHTen + ':' + tq.vung[0].chiNhanh.length, '1:Vùng Một:2');
+  bang(ng('Nhân Kế').baoCaoCho.join(), 'Trưởng Kế'); bang(ng('Trưởng Kế').baoCaoCho.join(), 'Sếp Tổng');
+  bang(ng('Mai Phương').baoCaoCho.join(), 'Vùng Một'); bang(ng('Vùng Một').baoCaoCho.join(), 'Sếp Tổng'); bang(ng('Sếp Tổng').baoCaoCho.length, 0);
+  // Lần 2: nhớ tên chi nhánh, không còn gì để làm (người bàn giao vẫn phải chọn vì không có cột Vai)
+  k = await nhap({ rows: FILE_NS(), chon: { vai: chon.vai } });
+  dung(k.ok && !k.coViec && !k.conThieu, 'lần 2 không đổi gì: ' + JSON.stringify(k).slice(0, 400));
+  // Tháng sau: đổi quản lý Tây Hòa, đổi quản lý vùng, thêm phó bằng cột Vai; Mai Phương không còn trong file
+  const T2 = [...FILE_NS().slice(0, 4), F('Văn phòng', 'Vùng Hai', 'Vận Hành', 'Quản Lý Vùng', 'Sếp Tổng'),
+    F('Boom Music Box - Tây Hòa', 'Người Thay', 'Cửa hàng', 'Quản Lý Cửa Hàng', 'Vùng Hai', { vai: 'Quản lý' }), F('Boom Music Box - Tây Hòa', 'Cũ Trắng', 'Cửa hàng', 'Phó', 'Vùng Hai', { vai: 'Phó quản lý' }),
+    F('Boom Music Box - Đường Lạ', 'Mới Nâu', 'Cửa hàng', 'Quản Lý Cửa Hàng', 'Vùng Hai')];
+  k = await nhap({ rows: T2 });
+  dung(k.ok && !k.conThieu, k.error); bang(k.vangMat.map(x => x.ten).join(), 'Mai Phương');
+  bang(k.vung.length + ':' + k.vung[0].ma + ':' + k.vung[0].moi, '1:VUNG01:false', 'đổi quản lý vùng, giữ mã vùng');
+  dung((await nhap({ rows: T2, luu: true, vanTay: k.vanTay })).daLuu);
+  tq = await m.goi('ns_tong_quan', {}, m.tk.admin);
+  const th = tq.chiNhanh.find(c => c.id === 'CN01');
+  bang(th.quanLy.hoTen + '|' + th.pho.map(p => p.hoTen), 'Người Thay|Cũ Trắng'); bang(tq.vung[0].truongVHTen, 'Vùng Hai');
+  dung(ng('Mai Phương').dangLam && m.sql(`SELECT hoat_dong h FROM tai_khoan WHERE username='maiph'`)[0].h === 1, 'không tự cho nghỉ, không khoá tài khoản');
+  dung((await m.goi('ns_lich_su', { chiNhanhId: 'CN01' }, m.tk.admin)).data.some(x => x.hoTen === 'Mai Phương' && x.ketThucLuc), 'lịch sử giữ người cũ');
+});
+
+kb('Chi nhánh mô hình Sleepbox: có trong app quản lý (nhân sự, sự cố) nhưng không ra trang chủ, không đặt phòng được, không vào mã đánh giá chung', async () => {
+  const m = await nsChuanBi();
+  const khach = async () => (await m.worker.fetch(new Request('https://x.test/?action=branches'), m.env, { waitUntil() {} })).text();
+  bang((await m.goi('chinhanh_luu', { name: 'X', address: 'Y', moHinh: 'la' }, m.tk.admin)).error, 'BAD_MO_HINH');
+  const r = await m.goi('chinhanh_luu', { name: 'Ngủ Thử', short: 'Ngủ Thử', address: '1 Đường A', open: '10:00', close: '06:00', moHinh: 'sleepbox' }, m.tk.admin);
+  dung(r.ok, r.error);
+  const id = m.sql(`SELECT id FROM chi_nhanh WHERE ten='Ngủ Thử'`)[0].id;
+  dung(!(await khach()).includes('Ngủ Thử'), 'trang khách không thấy');
+  dung((await khach()).includes('Tây Hòa'), 'Music Box vẫn ra trang khách');
+  dung((await m.goi('chinhanh_chon', {}, m.tk.admin)).data.some(c => c.id === id && c.moHinh === 'sleepbox'), 'app thấy');
+  dung((await m.goi('khoi_dong', {}, m.tk.admin)).branches.some(c => c.id === id));
+  dung((await m.goi('ns_tong_quan', {}, m.tk.admin)).chiNhanh.some(c => c.id === id));
+  dung((await m.bao('admin', id)).ok, 'vẫn báo sự cố được');
+  // Giao diện cũ lưu lại chi nhánh mà không gửi mô hình → không bị đổi về Music Box
+  dung((await m.goi('chinhanh_luu', { id, chinhanhDangSuaId: id, name: 'Ngủ Thử', address: '2 Đường A' }, m.tk.admin)).ok);
+  bang(m.sql('SELECT mo_hinh h FROM chi_nhanh WHERE id=?', id)[0].h, 'sleepbox');
 });

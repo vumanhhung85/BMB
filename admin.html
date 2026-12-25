@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.25-5">
+<meta name="bmb-phien-ban" content="2026.12.25-6">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -978,6 +978,10 @@ select.ln-goc{display:none!important}
             <label for="cnType">Loại hình</label>
             <input id="cnType" placeholder="vd: Music Box" maxlength="40">
           </div>
+        </div>
+        <div class="field">
+          <label for="cnMoHinh">Mô hình</label>
+          <select id="cnMoHinh"><option value="music_box">🎤 Music Box — hiện trên trang chủ, khách đặt phòng được</option><option value="sleepbox">🛏️ Sleepbox — chỉ quản lý trong app, KHÔNG hiện trên trang chủ</option></select>
         </div>
         <div class="field">
           <label for="cnAddress">Địa chỉ <span class="req" style="color:var(--bad)">*</span></label>
@@ -2849,8 +2853,8 @@ async function moTicketTuLink(){
 
 async function loadBranches(){
   try{
-    const r = await fetch(CFG.API + '?action=branches', {method:'GET'});
-    const j = await r.json();
+    // Danh sách trong app gồm cả Sleepbox; ?action=branches là danh sách trang khách, chỉ có Music Box (25/12/2026)
+    const j = await api({action:'chinhanh_chon'});
     if(j.ok) BRANCHES = j.data || [];
     apDungDanhSachChiNhanh();
   }catch(e){ console.warn('Không tải được danh sách chi nhánh:', e.message); }
@@ -3022,7 +3026,7 @@ function drawChiNhanhList(){
   $('listChiNhanh').innerHTML = list.slice(0, soHienChiNhanh).map(c => `
     <div class="lrow" data-p="${CN_TRANGTHAI_PRI[c.trangThai]||4}">
       <div class="lrow-main">
-        <div class="lrow-name">${esc(c.name)} <span class="st-pill">${esc(c.id)}</span> <span class="pri pri-${CN_TRANGTHAI_PRI[c.trangThai]||4}">${CN_TRANGTHAI_LABEL[c.trangThai]||c.trangThai}</span></div>
+        <div class="lrow-name">${esc(c.name)} <span class="st-pill">${esc(c.id)}</span>${c.moHinh==='sleepbox'?' <span class="st-pill">🛏️ Sleepbox, không hiện trang chủ</span>':''} <span class="pri pri-${CN_TRANGTHAI_PRI[c.trangThai]||4}">${CN_TRANGTHAI_LABEL[c.trangThai]||c.trangThai}</span></div>
         <div class="lrow-meta">${esc(c.address)}${c.phoneDisplay?' · '+esc(c.phoneDisplay):''}${c.lyDoNgung?' · ↳ '+esc(c.lyDoNgung):''}</div>
       </div>
       <div class="lrow-side">
@@ -3091,6 +3095,7 @@ function openThemChiNhanh(){
   ['cnId','cnName','cnShort','cnType','cnAddress','cnRegion','cnPhone','cnPhoneDisplay','cnHours',
    'cnLat','cnLng','cnMaps','cnZalo','cnAnhPhong','cnConcept','cnFacebook','cnTiktok','cnInstagram','cnPrice','cnEmail','cnNote','cnPriority']
     .forEach(id=>$(id).value='');
+  $('cnMoHinh').value='music_box';
   $('cnOpen').value='10:00'; $('cnClose').value='06:00';
   $('cnGeoExact').checked = false;
   $('cnZaloAn').checked = false;
@@ -3105,6 +3110,7 @@ function openSuaChiNhanh(id){
   $('cnTieuDe').textContent = 'Sửa chi nhánh — '+c.id;
   $('cnId').value = c.id; $('cnId').disabled = true;
   $('cnName').value=c.name; $('cnShort').value=c.short; $('cnType').value=c.type;
+  $('cnMoHinh').value=c.moHinh||'music_box';
   $('cnAddress').value=c.address; $('cnRegion').value=c.region;
   $('cnPhone').value=c.phone; $('cnPhoneDisplay').value=c.phoneDisplay; $('cnHours').value=c.hours;
   $('cnOpen').value=c.open||'10:00'; $('cnClose').value=c.close||'06:00';
@@ -3132,6 +3138,7 @@ async function submitChiNhanh(){
     instagram:$('cnInstagram').value.trim(), price:$('cnPrice').value.trim(), email:$('cnEmail').value.trim(),
     note:$('cnNote').value.trim(), priority:$('cnPriority').value.trim()
   };
+  payload.moHinh = $('cnMoHinh').value;
   payload.zaloGroup = $('cnZaloAn').checked ? 'an' : $('cnZalo').value.trim();
   payload.roomPhotosLink = $('cnAnhPhong').value.trim(); payload.concept = $('cnConcept').value.trim();
   if(cnAnhMoi === 'XOA') payload.clearPhoto = true;
@@ -3144,7 +3151,7 @@ async function submitChiNhanh(){
     await loadChiNhanhList();
     await loadBranches();
   }catch(e){
-    const map = {BAD_NAME:'Thiếu tên chi nhánh.', BAD_ADDRESS:'Thiếu địa chỉ.', BAD_LINK:'Link ảnh phòng phải bắt đầu bằng https://', BAD_ZALO:'Link Zalo không đúng — dạng https://zalo.me/g/…',
+    const map = {BAD_NAME:'Thiếu tên chi nhánh.', BAD_MO_HINH:'Mô hình chưa đúng, chọn lại.', BAD_ADDRESS:'Thiếu địa chỉ.', BAD_LINK:'Link ảnh phòng phải bắt đầu bằng https://', BAD_ZALO:'Link Zalo không đúng — dạng https://zalo.me/g/…',
       DUP_ID:'Mã chi nhánh này đã có người dùng — đổi mã khác hoặc để trống cho hệ thống tự sinh.',
       DUP_NAME:'Đã có chi nhánh khác trùng tên này — đổi tên cho dễ phân biệt (vd thêm số 1, 2…).',
       NOT_FOUND:'Chi nhánh đang sửa không còn tồn tại — có thể đã bị xoá ở nơi khác, tải lại danh sách.'};

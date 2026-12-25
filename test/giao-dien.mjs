@@ -470,6 +470,7 @@ kb('Quên mật khẩu Admin (màn đăng nhập): gửi mã → nhập mã + m�
     await trang.click('#qmDoiBtn');
     await trang.waitForFunction(() => /Đã đặt lại/.test(document.querySelector('#loginMsgTxt').textContent));
     dung(!(await trang.isVisible('#qmPanel')), 'đóng khung sau khi xong');
+    await trang.waitForFunction(() => performance.now() > 1500);   // trang tự xoá ô mật khẩu 400ms sau khi mở (chống tự điền): máy thử gõ nhanh hơn thì bị xoá mất
     await trang.fill('#uPass', 'MoiMoi123'); await trang.click('#loginBtn');
     await trang.waitForSelector('#app .main', { state: 'visible', timeout: 15000 });
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
@@ -2236,25 +2237,25 @@ kb('Nhân sự: admin giao quản lý theo người trên giao diện (1 chi nh�
     await trang.selectOption('#mnsTk', 'maiph');
     await trang.fill('#mnsMis', '00123');
     await trang.click('#mnsLuuNV');
-    await trang.waitForFunction(() => /NV0002/.test(document.querySelector('#mnsNoi').textContent), null, { timeout: 8000 });
+    await trang.waitForFunction(() => /NS0002/.test(document.querySelector('#mnsNoi').textContent), null, { timeout: 8000 });
     bang(m.sql(`SELECT ma_mis FROM nhan_vien WHERE username='maiph'`)[0].ma_mis, '00123', 'mã MIS giữ số 0 đầu (chữ)');
     // Giao CN01 cho Mai Phương
     await trang.click('#mnsTabs [data-tab="cn"]');
     await trang.click('.mns-the:has-text("Tây Hòa") [data-act="giao"]');
     await trang.fill('.mns-lop [data-loc="mnsDsGiao"]', 'mai phuong');
     dung(!(await trang.isVisible('.mns-lop #mnsDsGiao label:has-text("Hoà Văn Tâm")')), 'ô tìm không dấu lọc được');
-    await trang.check('.mns-lop input[name="mnsNv"][value="NV0002"]');
+    await trang.check('.mns-lop input[name="mnsNv"][value="NS0002"]');
     await trang.click('#mnsLuuGiao');
     await trang.waitForFunction(() => /Mai Phương/.test(document.querySelector('.mns-the').textContent), null, { timeout: 8000 });
     // Đổi sang Hoà → hỏi thay thế → đồng ý
     await trang.click('.mns-the:has-text("Tây Hòa") [data-act="giao"]');
-    await trang.check('.mns-lop input[name="mnsNv"][value="NV0001"]');
+    await trang.check('.mns-lop input[name="mnsNv"][value="NS0001"]');
     let hoi = '';
     trang.once('dialog', d => { hoi = d.message(); d.accept(); });
     await trang.click('#mnsLuuGiao');
     await trang.waitForFunction(() => /Hoà Văn Tâm/.test(document.querySelector('.mns-the').textContent), null, { timeout: 8000 });
     dung(/Thay Mai Phương bằng Hoà Văn Tâm/.test(hoi), 'hỏi thay thế: ' + hoi);
-    bang(m.sql(`SELECT COUNT(*) n FROM phan_cong WHERE chi_nhanh_id='CN01' AND vai='quan_ly' AND ket_thuc_luc IS NULL`)[0].n, 1, 'D1 đúng 1 quản lý');
+    bang(m.sql(`SELECT COUNT(*) n FROM phan_cong_dv WHERE don_vi='CN01' AND vai='quan_ly' AND ket_thuc_luc IS NULL`)[0].n, 1, 'D1 đúng 1 quản lý');
     // Đặt vắng không ai trực
     await trang.click('.mns-the:has-text("Tây Hòa") [data-act="vang"]');
     await trang.check('.mns-lop input[name="mnsKieu"][value="vh"]');
@@ -2294,6 +2295,68 @@ kb('Nhân sự: admin giao quản lý theo người trên giao diện (1 chi nh�
     dung(!(await b.trang.isVisible('.tab[data-t="nhansu"]')), 'tài khoản chi nhánh không có tab Nhân sự');
     dung(await b.trang.isVisible('.tab[data-t="baotri"]'), 'tài khoản chi nhánh vẫn có Bảo trì');
   } finally { await b.trinh.close(); }
+});
+
+kb('Nhân sự: nhập danh sách từ Excel trên giao diện (sheet ẩn và SĐT không gửi đi, xem trước, chọn chỗ chưa rõ, lưu); thêm phó; tab Vùng & phòng ban; chi nhánh Sleepbox vẫn còn trong app sau khi lưu; 360px không tràn', async () => {
+  if (!process.env.XLSX_BUNDLE) return console.log('     (bỏ qua: chưa đặt XLSX_BUNDLE)');
+  const { createRequire } = await import('node:module');
+  const XL = createRequire(import.meta.url)(process.env.XLSX_BUNDLE.replace(/xlsx\.bundle\.js$/, '../'));
+  const m = await taoMoiTruong();
+  const nau = { v: 'Mới Nâu', t: 's', s: { fill: { patternType: 'solid', fgColor: { rgb: 'E6B8AF' } } } };
+  const ws = XL.utils.aoa_to_sheet([['THÔNG TIN LIÊN HỆ'], ['STT', 'Chi nhánh', 'Nhân viên', 'Bộ phận', 'Chức vụ', 'Người quản lý', 'SĐT'],
+    [1, 'Boom - Văn Phòng', 'Sếp Tổng', 'BOD', 'CEO', '', '0911111111'], [2, 'Boom - Văn Phòng', 'Vùng Một', 'Vận hành', 'Quản lý vùng', 'Sếp Tổng', '0911111111'],
+    [3, 'Boom Music Box - Tây Hoà', 'Mai Phương', 'Cửa hàng', 'Quản lý cửa hàng', 'Vùng Một', '0911111111'],
+    [4, 'Boom Music Box - Đường Lạ', 'Cũ Trắng', 'Cửa hàng', 'Quản lý cửa hàng', 'Vùng Một', '0911111111'], [5, '', nau, 'Cửa hàng', 'Quản lý cửa hàng', 'Vùng Một', '0911111111']]);
+  ws['!merges'] = [{ s: { r: 5, c: 1 }, e: { r: 6, c: 1 } }];
+  const wb = XL.utils.book_new();
+  XL.utils.book_append_sheet(wb, XL.utils.aoa_to_sheet([['Chi nhánh', 'Nhân viên', 'Năm sinh'], ['Tây Hòa', 'SHEET ẨN', '1990']]), 'An');
+  XL.utils.book_append_sheet(wb, ws, 'Liên hệ');
+  wb.Workbook = { Sheets: [{ Hidden: 1 }, { Hidden: 0 }] };
+  const file = { name: 'nhan-su.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(XL.write(wb, { type: 'buffer', bookType: 'xlsx' })) };
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m);
+  const guiDi = []; trang.on('request', r => { const p = r.postData() || ''; if (p.includes('ns_nhap')) guiDi.push(p); });
+  try {
+    await dangNhapUI(trang, 'admin');
+    await trang.click('#sideNhanSu');
+    await trang.waitForSelector('.mns-the', { timeout: 8000 });
+    await trang.click('[data-act="nhap"]');
+    await trang.setInputFiles('#mnsFile', file);
+    await trang.waitForSelector('.mns-canchon', { timeout: 15000 });
+    dung(await trang.isDisabled('#mnsLuuNhap'), 'chưa chọn đủ thì chưa lưu được');
+    await trang.fill('.mns-canchon [data-locsel]', 'nguyen van tang');
+    bang(await trang.$$eval('.mns-canchon select option', o => o.map(x => x.value).join()), ',CN02', 'ô tìm lọc không dấu');
+    await trang.selectOption('.mns-canchon select', 'CN02');
+    await trang.click('#mnsApDung');
+    await trang.waitForSelector('.mns-canchon select[data-loai="vai"]', { timeout: 8000 });
+    bang(await trang.$$eval('.mns-canchon select[data-loai="vai"]', o => o.map(x => x.value).join()), 'bo,quan_ly', 'tô màu = quản lý mới (gợi ý sẵn)');
+    await trang.setViewportSize({ width: 360, height: 780 }); await trang.waitForTimeout(400);
+    bang(await tranNgang(trang), 0, 'màn nhập không tràn ngang 360px');
+    bang(await trang.evaluate(() => { const t = document.querySelector('.mns-tam'); return t.scrollWidth - t.clientWidth; }), 0, 'hộp nhập không cuộn ngang');
+    await trang.screenshot({ path: join(ANH_CHUP, '53-nhap-nhan-su-dien-thoai.png') });
+    await trang.setViewportSize({ width: 1280, height: 900 }); await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, '54-nhap-nhan-su.png') });
+    await trang.click('#mnsApDung');
+    await trang.waitForFunction(() => { const n = document.querySelector('#mnsLuuNhap'); return n && !n.disabled; }, null, { timeout: 8000 });
+    bang(m.sql('SELECT COUNT(*) n FROM nhan_vien')[0].n, 0, 'chưa bấm Lưu thì chưa ghi');
+    await trang.click('#mnsLuuNhap');
+    await trang.waitForFunction(() => /Mới Nâu/.test(document.querySelector('#mnsNoi').textContent), null, { timeout: 8000 });
+    bang(m.sql('SELECT COUNT(*) n FROM nhan_vien')[0].n, 4);
+    dung(guiDi.length >= 3 && !guiDi.some(p => /0911111111|SHEET ẨN|1990/.test(p)), 'SĐT và sheet ẩn không rời máy');
+    // Thêm phó
+    await trang.click('.mns-the:has-text("Tây Hòa") [data-act="pho"]');
+    await trang.check('.mns-lop label:has-text("Mới Nâu") input');
+    await trang.click('#mnsLuuPho');
+    await trang.waitForSelector('.mns-the:has-text("Tây Hòa") .mns-dong:has-text("Phó") >> text=Mới Nâu', { timeout: 8000 });
+    await trang.click('#mnsTabs [data-tab="vung"]');
+    dung(/Vùng 1/.test(await trang.textContent('#mnsNoi')) && /Phòng ban/.test(await trang.textContent('#mnsNoi')), 'có vùng + phòng ban');
+    await trang.waitForTimeout(600); await trang.screenshot({ path: join(ANH_CHUP, '55-vung-phong-ban.png') });
+    await trang.click('#mnsTabs [data-tab="nv"]'); await trang.waitForTimeout(500);
+    await trang.screenshot({ path: join(ANH_CHUP, '56-nhan-vien.png') });
+    // Sleepbox: lưu trên form Chi nhánh → danh sách chọn trong app vẫn đủ
+    await trang.evaluate(async () => { openThemChiNhanh(); $('cnName').value = 'Ngủ Thử'; $('cnAddress').value = '1 Đường A'; $('cnMoHinh').value = 'sleepbox'; await submitChiNhanh(); });
+    dung(await trang.evaluate(() => BRANCHES.some(b => b.name === 'Ngủ Thử' && b.moHinh === 'sleepbox')), 'app vẫn có Sleepbox sau khi lưu');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
 });
 
 /* ─── Marketing (23/12/2026): chỉ MÃ GIẢ ─── */

@@ -2,7 +2,9 @@
    MODULE "NHÂN SỰ & PHÂN CÔNG" — cắm vào vỏ admin.html (19/12/2026, anh Hưng chốt).
    Tài khoản đi theo NGƯỜI, quyền Bảo trì theo PHÂN CÔNG có ngày:
    - Mỗi chi nhánh đúng 1 quản lý (máy chủ + D1 chặn); 1 người quản được nhiều chi nhánh; đổi quản lý = thay thế 1 bước.
-   - Quản lý vắng: người trực thay có hạn (chỉ sự cố) hoặc không ai trực → trưởng Vận hành của vùng (chưa có vùng → admin).
+   - Phó quản lý (25/12/2026): lâu dài, xem / báo / xác nhận sự cố. Quản lý chưa có tài khoản riêng vẫn ghi được vào đây.
+   - Quản lý vắng: người trực thay có hạn (chỉ sự cố); không ai trực → phó, rồi quản lý vùng (chưa có vùng → admin).
+   - Nhập danh sách từ Excel của BMB: đọc file NGAY TRÊN MÁY, chỉ gửi lên tên / chi nhánh / bộ phận / chức vụ / người quản lý.
    - Tài khoản chi nhánh (quầy, BMBPlayer đóng/mở phòng) GIỮ NGUYÊN, không gắn người, không xoá.
    Quyền: NHANSU.PHANCONG (mặc định admin). Mọi id/lớp CSS bắt đầu bằng "mns".
    Đăng ký window.BMB_MOD.nhansu = { mo(khung, ctx, view), dongKhiBack() }.
@@ -24,14 +26,16 @@
     FORBIDDEN: 'Tài khoản này không có quyền làm việc này.', CAN_HO_TEN: 'Nhập họ tên nhân viên.', KHONG_CO_TAI_KHOAN: 'Không thấy tài khoản đăng nhập này.',
     TAI_KHOAN_CHI_NHANH: 'Tài khoản chi nhánh / quầy / quản trị dùng chung nên không gắn cho một người. Tạo tài khoản riêng (vai Nghiệp vụ) ở Cài đặt → Tài khoản.',
     TAI_KHOAN_DA_GAN: 'Tài khoản này đã gắn cho nhân viên khác.', DANG_CO_PHAN_CONG: 'Người này đang có phân công. Kết thúc phân công trước rồi mới bỏ gắn tài khoản.',
-    NOT_FOUND: 'Không tìm thấy (có thể vừa bị đổi). Tải lại thử.', DA_NGHI: 'Nhân viên này đã nghỉ việc.', CHUA_CO_TAI_KHOAN: 'Nhân viên chưa gắn tài khoản đăng nhập nên chưa giao việc được.',
+    NOT_FOUND: 'Không tìm thấy (có thể vừa bị đổi). Tải lại thử.', DA_NGHI: 'Nhân viên này đã nghỉ việc.', CHUA_CO_TAI_KHOAN: 'Người trực thay phải có tài khoản đăng nhập (để nhận tin và xác nhận sự cố).',
     KHONG_TU_GIAO: 'Không tự giao việc cho chính mình — nhờ người khác giao.', DA_LA_QUAN_LY: 'Người này đang là quản lý của chi nhánh rồi.',
     DA_CO_QUAN_LY: 'Chi nhánh đã có quản lý.', DA_KET_THUC: 'Phân công này đã kết thúc.', CAN_LY_DO: 'Nhập lý do.', BAD_NGAY: 'Ngày chưa đúng (đến ngày phải sau từ ngày, chưa qua).',
     QUA_DAI: 'Vắng tối đa 31 ngày một lần. Dài hơn thì nên giao quản lý mới.', LA_QUAN_LY: 'Người trực thay phải khác quản lý của chi nhánh.',
     CHUA_CO_QUAN_LY: 'Chi nhánh chưa có quản lý theo người — chỉ đặt được người trực thay.', TRUNG_LICH: 'Trùng với lịch vắng / trực thay đã có của chi nhánh này.',
-    CAN_TEN: 'Nhập tên vùng.', BAD_BRANCH: 'Chi nhánh không hợp lệ.', THU_LAI: 'Máy chủ bận, bấm lại giúp mình.', CHUA_HO_TRO: 'Máy chủ chưa có chức năng này (Worker chưa cập nhật).'
+    CAN_TEN: 'Nhập tên.', BAD_BRANCH: 'Chi nhánh không hợp lệ.', THU_LAI: 'Máy chủ bận, bấm lại giúp mình.', NGAY_SAU_HOM_NAY: 'Ngày bắt đầu không được sau hôm nay.', NGAY_TRUOC_NGUOI_CU: 'Ngày nhận bị trùng vào thời gian người trước còn quản lý. Chọn ngày muộn hơn.',
+    DA_LA_PHO: 'Người này đang là phó của chi nhánh rồi.', FILE_TRONG: 'File không có dòng nhân sự nào.', CAN_CHON: 'Còn chỗ chưa chọn.', DA_DOI: 'Dữ liệu vừa đổi trong lúc anh/chị đang xem. Xem lại kế hoạch mới rồi lưu.',
+    TRUNG_CHI_NHANH: 'Hai tên trong file đang trỏ vào cùng một chi nhánh.', HAI_QUAN_LY: 'Một chi nhánh đang chọn 2 quản lý. Chọn lại đúng 1 người.', CHUA_HO_TRO: 'Máy chủ chưa có chức năng này (Worker chưa cập nhật).'
   };
-  const loiTxt = e => LOI[e && e.message] || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
+  const loiTxt = e => (LOI[e && e.message] && LOI[e.message] + (e.j && e.j.chiTiet ? ' (' + e.j.chiTiet + ')' : '')) || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
   async function goi(action, body) {
     const j = await C.api(Object.assign({ action }, body || {}));
     if (!j || !j.ok) { const e = new Error((j && j.error) || 'SERVER_ERROR'); e.j = j || {}; throw e; }
@@ -40,7 +44,7 @@
 
   const TT = {   // trạng thái chi nhánh: [màu, chữ, biểu tượng]
     nguoi: ['#15803D', 'Có quản lý', '👤'], co_truc: ['#0D9488', 'Có quản lý · có người trực', '🧭'],
-    vang_co_truc: ['#0D9488', 'Quản lý vắng · có người trực', '🧭'], vang_vh: ['#C2610C', 'Quản lý vắng · trưởng Vận hành lo', '🏖️'],
+    vang_co_truc: ['#0D9488', 'Quản lý vắng · có người trực', '🧭'], vang_vh: ['#C2610C', 'Quản lý vắng · quản lý vùng lo', '🏖️'],
     trong: ['#DC3B40', 'Chưa có quản lý', '🏚️'], trong_co_truc: ['#C2610C', 'Chưa có quản lý · có người trực', '🧭'],
     tk_chi_nhanh: ['#7C6A99', 'Dùng tài khoản chi nhánh', '🏪']
   };
@@ -93,6 +97,8 @@
 .mns-than{padding:14px 16px 18px}
 .mns-than label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}
 .mns-than input:not([type=checkbox]):not([type=radio]),.mns-than select,.mns-than textarea{width:100%}
+.mns-tabs input,.mns-than input:not([type=checkbox]):not([type=radio]),.mns-than select{box-sizing:border-box;min-height:42px;padding:8px 12px;font:inherit;font-size:14px;color:var(--txt);background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.mns-tabs input:focus,.mns-than input:focus,.mns-than select:focus{outline:2px solid var(--pri);outline-offset:1px}
 .mns-ds{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .mns-ds label{display:flex;gap:8px;align-items:center;margin:0;padding:8px 10px;border-bottom:1px solid var(--line-soft);font-weight:600;cursor:pointer}
 .mns-ds label:hover{background:var(--hover)}
@@ -106,6 +112,18 @@
 .mns-bang th{position:sticky;top:0;background:var(--surface2);text-align:left;padding:8px;font-size:12px;color:var(--txt-mute)}
 .mns-bang td{padding:8px;border-top:1px solid var(--line-soft);vertical-align:top}
 .mns-bang tr.nghi td{opacity:.55}
+.mns-kq{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.mns-kq div{border-radius:14px;padding:10px 12px;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));animation:mnsLen .35s both}
+.mns-kq b{display:block;font:800 22px/1 'Baloo 2',sans-serif}.mns-kq span{font-size:12px}
+.mns-ct{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:8px;overflow:hidden}
+.mns-ct summary{cursor:pointer;padding:10px 12px;font-weight:800;font-size:13.5px}
+.mns-ct ul{margin:0;padding:0 12px 10px 28px;max-height:240px;overflow:auto;font-size:13px}.mns-ct li{margin:3px 0;overflow-wrap:anywhere}
+.mns-canchon{border:2px solid var(--warn);border-radius:16px;padding:12px;background:var(--surface);margin-top:10px}
+.mns-canchon>div.o{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line-soft);font-size:13.5px}
+.mns-canchon .o>div{min-width:0;overflow-wrap:anywhere}
+.mns-tha{display:block;border:2px dashed var(--pri);border-radius:18px;padding:26px 14px;text-align:center;cursor:pointer;background:var(--surface);transition:background .15s}
+.mns-tha:hover,.mns-tha.keo{background:var(--sel)}.mns-tha .big{font-size:40px;animation:mnsNay 3s ease-in-out infinite}
+@media(max-width:560px){.mns-canchon>div.o{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.mns *,.mns-hero::before,.mns-hero::after{animation:none!important}}
 `;
 
@@ -137,14 +155,15 @@
       ['cn', dem(c => c.quanLy), 'Có quản lý theo người', ''],
       ['cn', dem(c => c.trangThai === 'tk_chi_nhanh'), 'Đang dùng tài khoản chi nhánh', ''],
       ['cn', dem(c => c.trucThay.some(t => t.dangHieuLuc)), 'Đang vắng / có người trực', ''],
-      ['cn', dem(c => c.canVH), 'Cần trưởng Vận hành / admin lo', dem(c => c.canVH) ? 'do' : ''],
+      ['cn', dem(c => c.canVH), 'Cần quản lý vùng / admin lo', dem(c => c.canVH) ? 'do' : ''],
       ['nv', (D.nhanVien || []).filter(n => n.dangLam).length, 'Nhân viên đang làm', '']
     ];
     $('mnsKpi').innerHTML = kpi.map(k => `<button type="button" class="${k[3]}" data-tab="${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></button>`).join('');
-    const tabs = [['cn', '🏠 Chi nhánh'], ['nv', '👤 Nhân viên'], ['vung', '🗺️ Vùng'], ['ls', '🕘 Lịch sử']];
+    const tabs = [['cn', '🏠 Chi nhánh'], ['nv', '👤 Nhân viên'], ['vung', '🗺️ Vùng &amp; phòng ban'], ['ls', '🕘 Lịch sử']];
     $('mnsTabs').innerHTML = tabs.map(t => `<button type="button" data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}</button>`).join('') +
       (D.toanChuoi && TAB === 'nv' ? '<button type="button" data-act="nvMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm nhân viên</button>' : '') +
-      (D.toanChuoi && TAB === 'vung' ? '<button type="button" data-act="vungMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm vùng</button>' : '') +
+      (D.toanChuoi && TAB === 'vung' ? '<button type="button" data-act="vungMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm vùng</button><button type="button" data-act="pbMoi">➕ Thêm phòng ban</button>' : '') +
+      (D.toanChuoi && TAB !== 'ls' ? '<button type="button" data-act="nhap">📥 Nhập từ Excel</button>' : '') +
       `<input id="mnsTim" placeholder="🔎 Tìm tên, mã, chi nhánh… (gõ không dấu được)" value="${esc($('mnsTim') ? $('mnsTim').value : '')}">`;
     veNoi();
   }
@@ -159,49 +178,59 @@
   }
 
   function veCN() {
-    const ds = D.chiNhanh.filter(c => khop(c.ten + ' ' + c.id + ' ' + (c.quanLy ? c.quanLy.hoTen + ' ' + c.quanLy.maNv : '') + ' ' + (c.vung ? c.vung.ten : '')));
+    const ds = D.chiNhanh.filter(c => khop(c.ten + ' ' + c.id + ' ' + (c.quanLy ? c.quanLy.hoTen + ' ' + c.quanLy.maNv : '') + ' ' + (c.pho || []).map(p => p.hoTen).join(' ') + ' ' + (c.vung ? c.vung.ten : '')));
     if (!ds.length) return '<div class="mns-trong"><div class="big">🔍</div>Không có chi nhánh khớp.</div>';
     const goiY = D.chiNhanh.every(c => c.trangThai === 'tk_chi_nhanh')
-      ? '<div class="mns-goiy">💡 Chưa chi nhánh nào giao quản lý theo người, nên mọi thứ đang chạy y như cũ. Làm lần lượt: (1) tạo tài khoản đăng nhập vai <b>Nghiệp vụ</b> cho từng quản lý ở Cài đặt → Tài khoản; (2) tab <b>Nhân viên</b>: thêm người và gắn tài khoản; (3) quay lại đây bấm <b>Giao quản lý</b>.</div>' : '';
+      ? '<div class="mns-goiy">💡 Chưa chi nhánh nào giao quản lý theo người, nên mọi thứ đang chạy y như cũ. Nhanh nhất: bấm <b>📥 Nhập từ Excel</b> để đưa cả danh sách nhân sự vào một lần (xem trước rồi mới lưu). Quản lý <b>chưa có tài khoản riêng vẫn ghi được</b>, tài khoản chi nhánh vẫn dùng như cũ.</div>' : '';
     return goiY + '<div class="mns-luoi">' + ds.map(c => {
       const t = TT[c.trangThai] || TT.tk_chi_nhanh, sua = coCN(c.id);
-      const ql = c.quanLy ? `<div class="mns-dong">👤 Quản lý: <b>${esc(c.quanLy.hoTen)}</b> <small>${esc(c.quanLy.maNv)} · từ ${esc(ngayGio(c.quanLy.tuLuc).slice(0, 10))}</small></div>`
+      const ql = c.quanLy ? `<div class="mns-dong">👤 Quản lý: <b>${esc(c.quanLy.hoTen)}</b> <small>${esc(c.quanLy.maNv)} · từ ${esc(ngayGio(c.quanLy.tuLuc).slice(0, 10))}</small>${c.quanLy.coTaiKhoan ? '' : ' <span class="mns-chip xam">chưa có tài khoản riêng</span>'}</div>`
         : `<div class="mns-dong">👤 Quản lý: <span class="mns-chip ${c.trangThai === 'trong' ? 'do' : 'xam'}">${c.trangThai.startsWith('trong') ? 'Chưa có — đã kết thúc người trước' : 'Chưa giao theo người'}</span></div>`;
+      const pho = (c.pho || []).length ? `<div class="mns-dong">🤝 Phó: ${c.pho.map(p => `<span class="mns-chip">${esc(p.hoTen)}${sua ? `<button type="button" data-act="ketThuc" data-id="${p.id}" title="Thôi làm phó" aria-label="Thôi làm phó">✕</button>` : ''}</span>`).join('')}</div>` : '';
       const tkcn = c.taiKhoanChiNhanh.length ? `<div class="mns-dong">🏪 Tài khoản chi nhánh: ${c.taiKhoanChiNhanh.map(x => `<span class="mns-chip xam">${esc(x.username)}</span>`).join('')}<small>giữ nguyên cho quầy / BMBPlayer</small></div>` : '';
       const truc = c.trucThay.map(x => `<span class="mns-chip ${x.vai === 'vang' ? 'cam' : 'xanh'}">${x.vai === 'vang' ? '🏖️ Vắng' : '🧭 ' + esc(x.hoTen)} ${esc(ngayNgan(x.tuLuc))}–${esc(ngayCuoi(x.denLuc))}${x.dangHieuLuc ? '' : ' (sắp tới)'}${sua ? `<button type="button" data-act="ketThuc" data-id="${x.id}" title="Kết thúc sớm" aria-label="Kết thúc sớm">✕</button>` : ''}</span>`).join('');
-      const lo = c.canVH ? `<div class="mns-dong" style="color:var(--bad)">⚠️ Đang do <b style="color:var(--bad)">${c.nguoiLo === 'truong_vh' ? 'trưởng Vận hành ' + esc(c.vung.truongVHTen) : 'admin (chưa gán vùng có trưởng Vận hành)'}</b> nhận tin và xác nhận</div>` : '';
-      const vung = `<div class="mns-dong">🗺️ ${c.vung ? `<b>${esc(c.vung.ten)}</b>${c.vung.truongVHTen ? ' · trưởng VH ' + esc(c.vung.truongVHTen) : ' · <span class="mns-chip cam">chưa có trưởng VH</span>'}` : '<span class="mns-chip xam">Chưa gán vùng</span>'}</div>`;
+      const lo = c.canVH ? `<div class="mns-dong" style="color:var(--bad)">⚠️ Đang do <b style="color:var(--bad)">${c.nguoiLo === 'truong_vh' ? 'quản lý vùng ' + esc(c.vung.truongVHTen) : 'admin (quản lý vùng chưa có tài khoản, hoặc chưa gán vùng)'}</b> nhận tin và xác nhận</div>` : '';
+      const vung = `<div class="mns-dong">🗺️ ${c.vung ? `<b>${esc(c.vung.ten)}</b>${c.vung.truongVHTen ? ' · quản lý vùng ' + esc(c.vung.truongVHTen) : ' · <span class="mns-chip cam">chưa có quản lý vùng</span>'}` : '<span class="mns-chip xam">Chưa gán vùng</span>'}</div>`;
       const nut = !sua ? '' : `<div class="mns-nut">
           <button type="button" class="btn btn-y btn-sm" data-act="giao" data-cn="${esc(c.id)}">${c.quanLy ? '🔁 Đổi quản lý' : '👤 Giao quản lý'}</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-act="pho" data-cn="${esc(c.id)}">🤝 Thêm phó</button>
           ${c.quanLy || c.trangThai.startsWith('trong') ? `<button type="button" class="btn btn-ghost btn-sm" data-act="vang" data-cn="${esc(c.id)}">🧭 Vắng / trực thay</button>` : ''}
           ${c.quanLy ? `<button type="button" class="btn btn-ghost btn-sm" data-act="ketThuc" data-id="${c.quanLy.id}" data-ql="1">⏹ Kết thúc quản lý</button>` : ''}</div>`;
-      return `<article class="mns-the" style="--m:${t[0]}"><h4>${esc(c.ten)} <span class="mns-nhan">${t[2]} ${esc(t[1])}</span></h4>${ql}${truc ? '<div class="mns-dong">' + truc + '</div>' : ''}${lo}${tkcn}${vung}${nut}</article>`;
+      return `<article class="mns-the" style="--m:${t[0]}"><h4>${esc(c.ten)} <span class="mns-nhan">${t[2]} ${esc(t[1])}</span></h4>${ql}${pho}${truc ? '<div class="mns-dong">' + truc + '</div>' : ''}${lo}${tkcn}${vung}${nut}</article>`;
     }).join('') + '</div>';
   }
 
   function veNV() {
-    const ds = (D.nhanVien || []).filter(n => (HIEN_NGHI || n.dangLam) && khop(n.hoTen + ' ' + n.ma + ' ' + n.username + ' ' + n.maMis + ' ' + n.quanLy.map(tenCN).join(' ')));
+    const ds = (D.nhanVien || []).filter(n => (HIEN_NGHI || n.dangLam) && khop(n.hoTen + ' ' + n.ma + ' ' + n.username + ' ' + n.maMis + ' ' + (n.maHrm || '') + ' ' + (n.chucDanh || '') + ' ' + (n.phongBan || []).map(p => p.ten).join(' ') + ' ' + (n.pho || []).map(tenCN).join(' ') + ' ' + n.quanLy.map(tenCN).join(' ')));
     const loc = `<label style="display:inline-flex;gap:6px;align-items:center;margin-bottom:10px;font-size:13px"><input type="checkbox" id="mnsHienNghi" ${HIEN_NGHI ? 'checked' : ''}> Hiện cả người đã nghỉ</label>`;
     if (!ds.length) return loc + `<div class="mns-trong"><div class="big">👤</div>${(D.nhanVien || []).length ? 'Không có nhân viên khớp.' : 'Chưa có nhân viên nào.' + (D.toanChuoi ? '<br><br><button type="button" class="btn btn-y btn-sm" data-act="nvMoi">➕ Thêm nhân viên đầu tiên</button>' : '')}</div>`;
-    return loc + `<div class="tblwrap"><table class="mns-bang"><thead><tr><th>Mã</th><th>Họ tên</th><th>Tài khoản</th><th>Đang phụ trách</th><th>Mã MIS</th><th></th></tr></thead><tbody>` +
-      ds.map(n => `<tr class="${n.dangLam ? '' : 'nghi'}"><td><b>${esc(n.ma)}</b></td><td>${esc(n.hoTen)}${n.dangLam ? '' : `<br><span class="mns-chip do">Đã nghỉ ${esc(ngayGio(n.nghiLuc).slice(0, 10))}</span>`}${n.ghiChu ? `<br><small style="color:var(--txt-mute)">${esc(n.ghiChu)}</small>` : ''}</td>
+    return loc + `<div class="tblwrap"><table class="mns-bang"><thead><tr><th>Mã</th><th>Họ tên</th><th>Tài khoản</th><th>Đang phụ trách</th><th>Báo cáo cho</th><th>Mã MIS / HRM</th><th></th></tr></thead><tbody>` +
+      ds.map(n => `<tr class="${n.dangLam ? '' : 'nghi'}"><td><b>${esc(n.ma)}</b></td><td><b>${esc(n.hoTen)}</b>${n.chucDanh ? `<br><small>${esc(n.chucDanh)}</small>` : ''}${n.dangLam ? '' : `<br><span class="mns-chip do">Đã nghỉ ${esc(ngayGio(n.nghiLuc).slice(0, 10))}</span>`}${n.ghiChu ? `<br><small style="color:var(--txt-mute)">${esc(n.ghiChu)}</small>` : ''}</td>
         <td>${n.username ? `<span class="mns-chip">${esc(n.username)}</span>${n.taiKhoanHoatDong ? '' : '<span class="mns-chip do">đã khoá</span>'}` : '<span class="mns-chip cam">chưa gắn</span>'}</td>
-        <td>${n.quanLy.map(id => `<span class="mns-chip xanh">👤 ${esc(tenCN(id))}</span>`).join('')}${n.trucThay.map(id => `<span class="mns-chip">🧭 ${esc(tenCN(id))}</span>`).join('')}${n.truongVung.map(v => `<span class="mns-chip cam">🗺️ trưởng ${esc(((D.vung || []).find(x => x.ma === v) || {}).ten || v)}</span>`).join('')}</td>
-        <td>${esc(n.maMis)}</td>
+        <td>${n.quanLy.map(id => `<span class="mns-chip xanh">👤 ${esc(tenCN(id))}</span>`).join('')}${(n.pho || []).map(id => `<span class="mns-chip">🤝 phó ${esc(tenCN(id))}</span>`).join('')}${n.trucThay.map(id => `<span class="mns-chip">🧭 ${esc(tenCN(id))}</span>`).join('')}${n.truongVung.map(v => `<span class="mns-chip cam">🗺️ quản lý ${esc(((D.vung || []).find(x => x.ma === v) || {}).ten || v)}</span>`).join('')}${(n.phongBan || []).map(p => `<span class="mns-chip xam">🏢 ${p.dungDau ? 'đứng đầu ' : ''}${esc(p.ten)}</span>`).join('')}</td>
+        <td>${(n.baoCaoCho || []).map(esc).join(', ')}</td><td>${[n.maMis && 'MIS ' + n.maMis, n.maHrm && 'HRM ' + n.maHrm].filter(Boolean).map(esc).join('<br>')}</td>
         <td style="white-space:nowrap">${D.toanChuoi && n.dangLam ? `<button type="button" class="btn btn-ghost btn-sm" data-act="nvSua" data-ma="${esc(n.ma)}">✏️ Sửa</button> <button type="button" class="btn btn-bad btn-sm" data-act="nvNghi" data-ma="${esc(n.ma)}">🚪 Nghỉ việc</button>` : ''}</td></tr>`).join('') +
       '</tbody></table></div>';
   }
 
   function veVung() {
+    const mau = ['#7C3AED', '#0D9488', '#DB2777', '#2563EB', '#C2610C'];
     const ds = (D.vung || []).filter(v => khop(v.ten + ' ' + v.ma + ' ' + v.truongVHTen + ' ' + v.chiNhanh.map(tenCN).join(' ')));
+    const pb = (D.phongBan || []).filter(p => khop(p.ten + ' ' + p.ma + ' ' + p.truongTen + ' ' + p.thanhVien.map(t => t.hoTen).join(' ')));
     const chua = D.chiNhanh.filter(c => !c.vung).length;
-    const goiY = `<div class="mns-goiy">🗺️ Vùng dùng để biết <b>trưởng Vận hành</b> nào lo chi nhánh khi quản lý vắng mà không ai trực, hoặc chi nhánh tạm chưa có quản lý. ${chua ? '<b>' + chua + '</b> chi nhánh chưa gán vùng → lúc đó tin về admin.' : 'Mọi chi nhánh đã có vùng.'}</div>`;
-    if (!ds.length) return goiY + `<div class="mns-trong"><div class="big">🗺️</div>${(D.vung || []).length ? 'Không có vùng khớp.' : 'Chưa có vùng nào (chờ BMB gửi danh sách vùng).'}</div>`;
-    return goiY + '<div class="mns-luoi">' + ds.map((v, i) => `<article class="mns-the" style="--m:${['#7C3AED', '#0D9488', '#DB2777', '#2563EB', '#C2610C'][i % 5]}">
-      <h4>${esc(v.ten)} <span class="mns-nhan">${esc(v.ma)}</span></h4>
-      <div class="mns-dong">🧑‍💼 Trưởng Vận hành: ${v.truongVHTen ? '<b>' + esc(v.truongVHTen) + '</b>' : '<span class="mns-chip cam">chưa có</span>'}</div>
+    const goiY = `<div class="mns-goiy">🗺️ Quản lý vùng <b>xem được</b> sự cố, đánh giá của cả vùng; khi chi nhánh vắng quản lý mà không có phó hay người trực thì quản lý vùng nhận tin và xác nhận thay. ${chua ? '<b>' + chua + '</b> chi nhánh chưa gán vùng, lúc đó tin về admin.' : 'Mọi chi nhánh đã có vùng.'}</div>`;
+    const theVung = ds.map((v, i) => `<article class="mns-the" style="--m:${mau[i % 5]}">
+      <h4>🗺️ ${esc(v.ten)} <span class="mns-nhan">${v.chiNhanh.length} chi nhánh</span></h4>
+      <div class="mns-dong">🧑‍💼 Quản lý vùng: ${v.truongVHTen ? '<b>' + esc(v.truongVHTen) + '</b>' : '<span class="mns-chip cam">chưa có</span>'}</div>
       <div class="mns-dong">🏠 ${v.chiNhanh.length ? v.chiNhanh.map(id => `<span class="mns-chip">${esc(tenCN(id))}</span>`).join('') : '<span class="mns-chip xam">chưa có chi nhánh</span>'}</div>
-      ${D.toanChuoi ? `<div class="mns-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="vungSua" data-ma="${esc(v.ma)}">✏️ Sửa vùng</button></div>` : ''}</article>`).join('') + '</div>';
+      ${D.toanChuoi ? `<div class="mns-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="vungSua" data-ma="${esc(v.ma)}">✏️ Sửa vùng</button></div>` : ''}</article>`).join('');
+    const thePB = pb.map((p, i) => `<article class="mns-the" style="--m:${mau[(i + 2) % 5]}">
+      <h4>🏢 ${esc(p.ten)} <span class="mns-nhan">${p.thanhVien.length + (p.truong ? 1 : 0)} người</span></h4>
+      <div class="mns-dong">🧑‍💼 Đứng đầu: ${p.truongTen ? '<b>' + esc(p.truongTen) + '</b>' : '<span class="mns-chip xam">chưa ghi</span>'}</div>
+      <div class="mns-dong">${p.thanhVien.map(t => `<span class="mns-chip">${esc(t.hoTen)}</span>`).join('')}</div>
+      ${D.toanChuoi ? `<div class="mns-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="pbSua" data-ma="${esc(p.ma)}">✏️ Sửa</button></div>` : ''}</article>`).join('');
+    return goiY + (theVung ? '<div class="mns-luoi">' + theVung + '</div>' : `<div class="mns-trong"><div class="big">🗺️</div>${(D.vung || []).length ? 'Không có vùng khớp.' : 'Chưa có vùng nào.'}</div>`) +
+      (thePB ? '<h3 style="margin:18px 0 10px;font:800 17px/1.2 \'Baloo 2\',sans-serif">🏢 Phòng ban</h3><div class="mns-luoi">' + thePB + '</div>' : '');
   }
 
   async function veLS() {
@@ -223,7 +252,7 @@
     d.className = 'mns-lop';
     d.innerHTML = `<div class="mns-tam" role="dialog" aria-modal="true" aria-label="${esc(tieuDe)}"><div class="mns-dau"><h4>${esc(tieuDe)}</h4><button type="button" data-dong aria-label="Đóng">✕</button></div><div class="mns-than">${than}</div></div>`;
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-dong]')) dongLop(); });
-    d.addEventListener('input', e => { const o = e.target.closest('[data-loc]'); if (o) locDS(d, o); });
+    d.addEventListener('input', e => { const o = e.target.closest('[data-loc]'); if (o) locDS(d, o); const p = e.target.closest('[data-locsel]'); if (p) locSel(d, p); });
     document.body.appendChild(d); LOP.push(d); C.moModalCoBack(); document.body.style.overflow = 'hidden';
     return d;
   }
@@ -238,11 +267,21 @@
     d.querySelectorAll('#' + o.dataset.loc + ' label').forEach(l => { l.style.display = !q || khongDau(l.textContent).includes(q) ? '' : 'none'; });
   }
   /** Danh sách chọn 1 nhân viên (radio) có ô tìm. */
-  function dsNV(id, loai, boMa) {
-    const ds = (D.nhanVien || []).filter(n => n.dangLam && n.username && n.username !== D.toi && !(boMa || []).includes(n.ma));
-    if (!ds.length) return '<div class="mns-bao">Chưa có nhân viên nào đang làm và đã gắn tài khoản. Vào tab <b>Nhân viên</b> để thêm trước.</div>';
+  function dsNV(id, loai, boMa, canTK) {
+    const ds = (D.nhanVien || []).filter(n => n.dangLam && (n.username || !canTK) && !(n.username && n.username === D.toi) && !(boMa || []).includes(n.ma));
+    if (!ds.length) return '<div class="mns-bao">Chưa có nhân viên phù hợp' + (canTK ? ' (người trực thay phải có tài khoản đăng nhập)' : '') + '. Vào tab <b>Nhân viên</b> để thêm trước.</div>';
     return `<input data-loc="${id}" placeholder="🔎 Gõ tên hoặc mã để lọc">
-      <div class="mns-ds" id="${id}" style="margin-top:6px">${ds.map(n => `<label><input type="radio" name="${loai}" value="${esc(n.ma)}"> ${esc(n.hoTen)} <small>${esc(n.ma)} · ${esc(n.username)}${n.quanLy.length ? ' · đang quản ' + n.quanLy.map(tenCN).map(esc).join(', ') : ''}</small></label>`).join('')}</div>`;
+      <div class="mns-ds" id="${id}" style="margin-top:6px">${ds.map(n => `<label><input type="radio" name="${loai}" value="${esc(n.ma)}"> ${esc(n.hoTen)} <small>${esc(n.ma)} · ${n.username ? esc(n.username) : 'chưa có tài khoản'}${n.quanLy.length ? ' · đang quản ' + n.quanLy.map(tenCN).map(esc).join(', ') : ''}</small></label>`).join('')}</div>`;
+  }
+  /** Ô chọn (select) có ô tìm: gõ không dấu để lọc, giữ mục đang chọn. ds: [[giá trị, chữ]] */
+  function oChon(id, ds, chon, thuocTinh) {
+    return `<input data-locsel="${id}" placeholder="🔎 Gõ để lọc" autocomplete="off" style="margin-bottom:4px"><select id="${id}" ${thuocTinh || ''}>${ds.map(o => `<option value="${esc(o[0])}" ${o[0] === chon ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  }
+  function locSel(d, o) {
+    const sel = d.querySelector('#' + o.dataset.locsel), q = khongDau(o.value);
+    if (!sel._ds) sel._ds = [...sel.options].map(x => [x.value, x.textContent]);
+    const cu = sel.value;
+    sel.innerHTML = sel._ds.filter(x => !q || x[0] === cu || !x[0] || khongDau(x[1]).includes(q)).map(x => `<option value="${esc(x[0])}" ${x[0] === cu ? 'selected' : ''}>${esc(x[1])}</option>`).join('');
   }
   const giaTriRadio = (d, ten) => { const x = d.querySelector('input[name="' + ten + '"]:checked'); return x ? x.value : ''; };
   async function chay(nut, fn) {
@@ -257,24 +296,42 @@
     const d = moLop((c.quanLy ? '🔁 Đổi quản lý · ' : '👤 Giao quản lý · ') + c.ten, `
       ${c.quanLy ? `<div class="mns-bao">Đang do <b>${esc(c.quanLy.hoTen)}</b> quản lý. Mỗi chi nhánh chỉ có 1 quản lý: giao người mới thì người cũ <b>kết thúc cùng lúc</b> (phiếu thanh toán dở người cũ vẫn tự bổ sung được).</div>` : ''}
       <label>Chọn người quản lý</label>${dsNV('mnsDsGiao', 'mnsNv', c.quanLy ? [c.quanLy.maNv] : [])}
+      <label for="mnsTuGiao">Nhận từ ngày</label><input type="date" id="mnsTuGiao" value="${homNay()}" max="${homNay()}">
+      <small style="color:var(--txt-mute);display:block;margin-top:4px">Đã nhận từ trước thì chọn đúng ngày nhận, để số liệu theo người quản lý tính cho đúng.</small>
       <label for="mnsLyDo">Ghi chú (không bắt buộc)</label><input id="mnsLyDo" maxlength="200" placeholder="vd: Nhận chi nhánh từ ngày 20/12">
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsLuuGiao">Giao quản lý</button></div>`);
     d.querySelector('#mnsLuuGiao').onclick = e => chay(e.currentTarget, async () => {
       const maNv = giaTriRadio(d, 'mnsNv');
       if (!maNv) return C.toast('Chọn một người trước đã nhé.', 'bad');
-      const body = { chiNhanhId: cnId, maNv, lyDo: d.querySelector('#mnsLyDo').value };
+      const body = { chiNhanhId: cnId, maNv, tu: d.querySelector('#mnsTuGiao').value, lyDo: d.querySelector('#mnsLyDo').value };
       let j;
       try { j = await goi('ns_giao_ql', body); }
       catch (err) {
         if (err.message !== 'DA_CO_QUAN_LY') throw err;
         const cu = err.j.quanLy || {}, moi = nvCua(maNv) || {};
-        if (!confirm('Chi nhánh ' + c.ten + ' đang do ' + (cu.hoTen || 'người khác') + ' quản lý.\n\nThay ' + (cu.hoTen || 'người đó') + ' bằng ' + (moi.hoTen || maNv) + '?\nNgười cũ kết thúc ngay lúc này.')) return;
+        if (!confirm('Chi nhánh ' + c.ten + ' đang do ' + (cu.hoTen || 'người khác') + ' quản lý.\n\nThay ' + (cu.hoTen || 'người đó') + ' bằng ' + (moi.hoTen || maNv) + '?\nNgười cũ kết thúc từ ngày người mới nhận.')) return;
         j = await goi('ns_giao_ql', Object.assign(body, { thayThe: true }));
       }
       dongLop();
       C.toast('Đã giao ' + c.ten + ' cho ' + ((nvCua(maNv) || {}).hoTen || maNv) + '.', 'ok');
       if (j.quyenTTCu && j.quyenTTCu.length) setTimeout(() => C.toast('Người cũ còn ' + j.quyenTTCu.length + ' quyền Thanh toán ở chi nhánh này — đã nhắn kế toán trưởng điều chỉnh.', 'ok'), 1800);
       await tai();
+    });
+  }
+
+  /* ───────── phó quản lý ───────── */
+  function moPho(cnId) {
+    const c = D.chiNhanh.find(x => x.id === cnId);
+    const d = moLop('🤝 Thêm phó quản lý · ' + c.ten, `
+      <div class="mns-goiy">Phó <b>xem, báo và xác nhận sự cố</b> của chi nhánh lâu dài (không Thanh toán, không duyệt đặt phòng). Quản lý vẫn chỉ có 1 người.</div>
+      <label>Chọn người</label>${dsNV('mnsDsPho', 'mnsPho', (c.quanLy ? [c.quanLy.maNv] : []).concat((c.pho || []).map(p => p.maNv)))}
+      <label for="mnsTuPho">Từ ngày</label><input type="date" id="mnsTuPho" value="${homNay()}" max="${homNay()}">
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsLuuPho">Thêm phó</button></div>`);
+    d.querySelector('#mnsLuuPho').onclick = e => chay(e.currentTarget, async () => {
+      const maNv = giaTriRadio(d, 'mnsPho');
+      if (!maNv) return C.toast('Chọn một người trước đã nhé.', 'bad');
+      await goi('ns_giao_pho', { chiNhanhId: cnId, maNv, tu: d.querySelector('#mnsTuPho').value });
+      dongLop(); C.toast('Đã thêm phó quản lý ' + c.ten + '.', 'ok'); await tai();
     });
   }
 
@@ -289,8 +346,8 @@
         <div><label for="mnsDen">Đến hết ngày</label><input type="date" id="mnsDen" value="${homNay(1)}"></div></div>
       <label>Ai lo chi nhánh trong thời gian này?</label>
       <div class="mns-chon"><label><input type="radio" name="mnsKieu" value="truc" checked> 🧭 Có người trực thay</label>
-        ${c.quanLy ? `<label><input type="radio" name="mnsKieu" value="vh"> 🏖️ Không ai trực — ${coVH ? 'trưởng VH ' + esc(c.vung.truongVHTen) : 'admin (chưa có trưởng VH)'} lo</label>` : ''}</div>
-      <div id="mnsKhungTruc"><label>Người trực thay</label>${dsNV('mnsDsTruc', 'mnsTruc', c.quanLy ? [c.quanLy.maNv] : [])}</div>
+        ${c.quanLy ? `<label><input type="radio" name="mnsKieu" value="vh"> 🏖️ Không ai trực — ${(c.pho || []).length ? 'phó ' + esc(c.pho[0].hoTen) : coVH ? 'quản lý vùng ' + esc(c.vung.truongVHTen) : 'admin (chưa có quản lý vùng)'} lo</label>` : ''}</div>
+      <div id="mnsKhungTruc"><label>Người trực thay</label>${dsNV('mnsDsTruc', 'mnsTruc', c.quanLy ? [c.quanLy.maNv] : [], true)}</div>
       <label for="mnsLyDoV">Lý do (không bắt buộc)</label><input id="mnsLyDoV" maxlength="200" placeholder="vd: Nghỉ phép">
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsLuuVang">Lưu</button></div>`);
     d.addEventListener('change', e => { if (e.target.name === 'mnsKieu') d.querySelector('#mnsKhungTruc').style.display = e.target.value === 'truc' ? '' : 'none'; });
@@ -305,7 +362,7 @@
   /* ───────── kết thúc phân công ───────── */
   function moKetThuc(id, laQL) {
     const d = moLop(laQL ? '⏹ Kết thúc quản lý' : '⏹ Kết thúc sớm', `
-      ${laQL ? '<div class="mns-bao">Kết thúc mà chưa giao người mới thì chi nhánh <b>tạm không có quản lý</b>: trưởng Vận hành của vùng (chưa có vùng → admin) nhận tin và xác nhận. Muốn chuyển thẳng sang người mới thì dùng <b>Đổi quản lý</b>.</div>' : ''}
+      ${laQL ? '<div class="mns-bao">Kết thúc mà chưa giao người mới thì chi nhánh <b>tạm không có quản lý</b>: phó hoặc quản lý vùng (chưa có vùng → admin) nhận tin và xác nhận. Muốn chuyển thẳng sang người mới thì dùng <b>Đổi quản lý</b>.</div>' : ''}
       <label for="mnsLyDoK">Lý do <span style="color:var(--bad)">*</span></label><input id="mnsLyDoK" maxlength="200" placeholder="vd: Chuyển công tác">
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-bad" id="mnsLuuKT">Kết thúc</button></div>`);
     d.querySelector('#mnsLuuKT').onclick = e => chay(e.currentTarget, async () => {
@@ -321,25 +378,27 @@
     const tks = (D.taiKhoanGanDuoc || []).slice();
     const vaiTen = { nghiepvu: 'Nghiệp vụ', giamsat: 'Giám sát', kythuat: 'Kỹ thuật', kythuat_mang: 'Kỹ thuật mạng' };
     const d = moLop(n ? '✏️ Sửa nhân viên ' + n.ma : '➕ Thêm nhân viên', `
-      ${n ? `<div class="mns-goiy">Mã <b>${esc(n.ma)}</b> giữ cố định, không đổi, không cấp lại cho người khác.</div>` : '<div class="mns-goiy">Mã nhân viên (NV0001…) do máy tự cấp, không gắn chi nhánh. Chỉ lưu họ tên, mã MIS, ghi chú — không nhập SĐT/CCCD ở đây.</div>'}
+      ${n ? `<div class="mns-goiy">Mã <b>${esc(n.ma)}</b> giữ cố định, không đổi, không cấp lại cho người khác.</div>` : '<div class="mns-goiy">Mã nhân viên (NS0001…) do máy tự cấp, không gắn chi nhánh. Chỉ lưu họ tên, chức danh, mã MIS / HRM, ghi chú. Không nhập SĐT, CCCD, năm sinh ở đây.</div>'}
       <label for="mnsHoTen">Họ tên <span style="color:var(--bad)">*</span></label><input id="mnsHoTen" maxlength="80" value="${esc(n ? n.hoTen : '')}">
-      <label for="mnsTk">Tài khoản đăng nhập</label>
-      <select id="mnsTk"><option value="">— Chưa gắn —</option>${n && n.username ? `<option value="${esc(n.username)}" selected>${esc(n.username)} (đang gắn)</option>` : ''}${tks.map(t => `<option value="${esc(t.username)}">${esc(t.username)} · ${esc(t.hoTen || '')} · ${esc(vaiTen[t.vaiTro] || t.vaiTro)}</option>`).join('')}</select>
+      <label for="mnsChucDanh">Chức danh</label><input id="mnsChucDanh" maxlength="80" value="${esc(n ? n.chucDanh || '' : '')}" placeholder="vd: Quản lý chi nhánh">
+      <label for="mnsTk">Tài khoản đăng nhập (có thể gắn sau)</label>
+      ${oChon('mnsTk', [['', '— Chưa gắn —']].concat(n && n.username ? [[n.username, n.username + ' (đang gắn)']] : [], tks.map(t => [t.username, t.username + ' · ' + (t.hoTen || '') + ' · ' + (vaiTen[t.vaiTro] || t.vaiTro)])), n ? n.username : '')}
       <small style="color:var(--txt-mute);display:block;margin-top:4px">Tạo tài khoản vai <b>Nghiệp vụ</b> ở Cài đặt → Tài khoản trước. Tài khoản chi nhánh / quầy / quản trị không gắn được.</small>
       <label for="mnsMis">Mã nhân viên bên MIS (nếu có)</label><input id="mnsMis" maxlength="30" value="${esc(n ? n.maMis : '')}">
+      <label for="mnsHrm">Mã nhân viên bên iPOS HRM (nếu có)</label><input id="mnsHrm" maxlength="30" value="${esc(n ? n.maHrm || '' : '')}">
       <label for="mnsGhiChu">Ghi chú</label><input id="mnsGhiChu" maxlength="200" value="${esc(n ? n.ghiChu : '')}" placeholder="vd: Quản lý vùng Thủ Đức">
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsLuuNV">${n ? 'Lưu' : 'Thêm'}</button></div>`);
     d.querySelector('#mnsLuuNV').onclick = e => chay(e.currentTarget, async () => {
       const hoTen = d.querySelector('#mnsHoTen').value.trim();
       if (!hoTen) return C.toast('Nhập họ tên.', 'bad');
-      const j = await goi('ns_nv_luu', { ma: n ? n.ma : '', hoTen, username: d.querySelector('#mnsTk').value, maMis: d.querySelector('#mnsMis').value, ghiChu: d.querySelector('#mnsGhiChu').value });
+      const j = await goi('ns_nv_luu', { ma: n ? n.ma : '', hoTen, username: d.querySelector('#mnsTk').value, maMis: d.querySelector('#mnsMis').value, maHrm: d.querySelector('#mnsHrm').value, chucDanh: d.querySelector('#mnsChucDanh').value, ghiChu: d.querySelector('#mnsGhiChu').value });
       dongLop(); C.toast((n ? 'Đã lưu ' : 'Đã thêm ') + j.ma + '.', 'ok'); await tai();
     });
   }
   function moNghi(ma) {
     const n = nvCua(ma);
     const d = moLop('🚪 Nghỉ việc · ' + n.hoTen, `
-      <div class="mns-bao">Mọi phân công của <b>${esc(n.hoTen)}</b> kết thúc ngay${n.truongVung.length ? ', bỏ vị trí trưởng vùng' : ''}. Tên vẫn giữ trong lịch sử. ${n.quanLy.length ? 'Chi nhánh đang quản (' + n.quanLy.map(tenCN).map(esc).join(', ') + ') sẽ tạm không có quản lý → nhớ giao người mới.' : ''}</div>
+      <div class="mns-bao">Mọi phân công của <b>${esc(n.hoTen)}</b> kết thúc ngay${n.truongVung.length ? ', bỏ vị trí quản lý vùng' : ''}. Tên vẫn giữ trong lịch sử. ${n.quanLy.length ? 'Chi nhánh đang quản (' + n.quanLy.map(tenCN).map(esc).join(', ') + ') sẽ tạm không có quản lý → nhớ giao người mới.' : ''}</div>
       <label for="mnsLyDoN">Lý do <span style="color:var(--bad)">*</span></label><input id="mnsLyDoN" maxlength="200" placeholder="vd: Thôi việc từ 20/12">
       ${n.username ? `<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="mnsKhoa" checked> Khoá đăng nhập tài khoản <b>${esc(n.username)}</b> + gỡ Telegram (mở lại được ở Tài khoản)</label>` : ''}
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-bad" id="mnsLuuNghi">Xác nhận nghỉ việc</button></div>`);
@@ -356,14 +415,31 @@
   }
 
   /* ───────── vùng ───────── */
+  const nguoiDungDau = () => (D.nhanVien || []).filter(n => n.dangLam && !(n.username && n.username === D.toi));
+  const mucNV = ds => [['', '— Chưa có —']].concat(ds.map(n => [n.ma, n.hoTen + ' · ' + n.ma + (n.chucDanh ? ' · ' + n.chucDanh : '')]));
+  function moPB(ma) {
+    const p = ma ? (D.phongBan || []).find(x => x.ma === ma) : null, tv = p ? p.thanhVien.map(t => t.ma) : [];
+    const d = moLop(p ? '✏️ Sửa ' + p.ten : '➕ Thêm phòng ban', `
+      <label for="mnsTenPB">Tên phòng ban <span style="color:var(--bad)">*</span></label><input id="mnsTenPB" maxlength="60" value="${esc(p ? p.ten : '')}" placeholder="vd: Phòng Kế toán">
+      <label for="mnsTruongPB">Người đứng đầu</label>${oChon('mnsTruongPB', mucNV(nguoiDungDau()), p ? p.truong : '')}
+      <label>Thành viên</label><input data-loc="mnsDsTV" placeholder="🔎 Lọc người">
+      <div class="mns-ds" id="mnsDsTV" style="margin-top:6px">${(D.nhanVien || []).filter(n => n.dangLam).map(n => `<label><input type="checkbox" value="${esc(n.ma)}" ${tv.includes(n.ma) ? 'checked' : ''}> ${esc(n.hoTen)} <small>${esc(n.ma)}${n.chucDanh ? ' · ' + esc(n.chucDanh) : ''}</small></label>`).join('')}</div>
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsLuuPB">Lưu</button></div>`);
+    d.querySelector('#mnsLuuPB').onclick = e => chay(e.currentTarget, async () => {
+      const ten = d.querySelector('#mnsTenPB').value.trim();
+      if (!ten) return C.toast('Nhập tên phòng ban.', 'bad');
+      await goi('ns_don_vi_luu', { ma: p ? p.ma : '', loai: 'phong_ban', ten, truong: d.querySelector('#mnsTruongPB').value, thanhVien: [...d.querySelectorAll('#mnsDsTV input:checked')].map(x => x.value) });
+      dongLop(); C.toast('Đã lưu ' + ten + '.', 'ok'); await tai();
+    });
+  }
   function moVung(ma) {
     const v = ma ? (D.vung || []).find(x => x.ma === ma) : null;
     const vungCua = id => { const x = (D.vung || []).find(y => y.chiNhanh.includes(id)); return x && (!v || x.ma !== v.ma) ? x.ten : ''; };
-    const nvs = (D.nhanVien || []).filter(n => n.dangLam && n.username && n.username !== D.toi);
+    const nvs = nguoiDungDau();
     const d = moLop(v ? '✏️ Sửa ' + v.ten : '➕ Thêm vùng', `
       <label for="mnsTenV">Tên vùng <span style="color:var(--bad)">*</span></label><input id="mnsTenV" maxlength="60" value="${esc(v ? v.ten : '')}" placeholder="vd: Vùng TP.HCM 1">
-      <label for="mnsTVH">Trưởng Vận hành</label>
-      <select id="mnsTVH"><option value="">— Chưa có —</option>${nvs.map(n => `<option value="${esc(n.ma)}" ${v && v.truongVH === n.ma ? 'selected' : ''}>${esc(n.hoTen)} · ${esc(n.ma)}</option>`).join('')}</select>
+      <label for="mnsTVH">Quản lý vùng</label>
+      ${oChon('mnsTVH', mucNV(nvs), v ? v.truongVH : '')}
       <label>Chi nhánh thuộc vùng <small style="color:var(--txt-mute);font-weight:500">(chọn chi nhánh đang ở vùng khác thì chuyển sang vùng này)</small></label>
       <input data-loc="mnsDsCN" placeholder="🔎 Lọc chi nhánh">
       <div class="mns-ds" id="mnsDsCN" style="margin-top:6px">${D.chiNhanh.map(c => `<label><input type="checkbox" value="${esc(c.id)}" ${v && v.chiNhanh.includes(c.id) ? 'checked' : ''}> ${esc(c.ten)}${vungCua(c.id) ? ` <small>· đang ở ${esc(vungCua(c.id))}</small>` : ''}</label>`).join('')}</div>
@@ -375,6 +451,112 @@
       const j = await goi('ns_vung_luu', { ma: v ? v.ma : '', ten, truongVH: d.querySelector('#mnsTVH').value, chiNhanh });
       dongLop(); C.toast('Đã lưu ' + ten + ' (' + j.ma + ').', 'ok'); await tai();
     });
+  }
+
+  /* ───────── nhập danh sách từ Excel ───────── */
+  /** Đọc sheet ĐANG HIỆN đầu tiên có cột Chi nhánh + Nhân viên. Sheet ẩn, SĐT, năm sinh, mail… không đọc tới, không gửi đi. */
+  function docFileNS(buf) {
+    const X = window.XLSX, wb = X.read(buf, { type: 'array', cellStyles: true });
+    const an = i => { const m = wb.Workbook && wb.Workbook.Sheets && wb.Workbook.Sheets[i]; return !!(m && m.Hidden); };
+    const COT = [['cn', /^(chi nhanh|diem|cua hang)$/], ['ten', /^(nhan vien|ho ten|ho va ten|ten nhan vien)$/], ['bp', /^(bo phan|phong ban|phong)$/], ['cv', /^(chuc vu|chuc danh)$/],
+      ['ql', /^(nguoi quan ly|quan ly truc tiep|nguoi quan ly truc tiep)$/], ['vai', /^(vai|vai tro)( tai chi nhanh)?$/], ['maHrm', /^ma (nhan vien )?hrm$/]];
+    for (let i = 0; i < wb.SheetNames.length; i++) {
+      if (an(i)) continue;
+      const ws = wb.Sheets[wb.SheetNames[i]];
+      if (!ws || !ws['!ref']) continue;
+      const v = X.utils.decode_range(ws['!ref']), o = (r, c) => ws[X.utils.encode_cell({ r, c })];
+      const chu = x => x == null ? '' : String(x.w != null && x.t !== 's' ? x.w : x.v == null ? '' : x.v).trim();
+      let dau = -1, cot = {};
+      for (let r = v.s.r; r <= Math.min(v.e.r, v.s.r + 14) && dau < 0; r++) {
+        const k = {};
+        for (let c = v.s.c; c <= Math.min(v.e.c, 60); c++) { const t = khongDau(chu(o(r, c))).replace(/[^a-z0-9]+/g, ' ').trim(), m = COT.find(x => x[1].test(t)); if (m && k[m[0]] == null) k[m[0]] = c; }
+        if (k.cn != null && k.ten != null) { dau = r; cot = k; }
+      }
+      if (dau < 0) continue;
+      const gop = (ws['!merges'] || []).filter(m => m.e.r > m.s.r);
+      const lay = (r, k) => {   // ô gộp dọc: lấy chữ của ô trên cùng (riêng tên người thì không)
+        if (cot[k] == null) return '';
+        const c = cot[k], t = chu(o(r, c));
+        if (t || k === 'ten') return t;
+        const m = gop.find(g => g.s.c <= c && g.e.c >= c && g.s.r < r && g.e.r >= r);
+        return m ? chu(o(m.s.r, m.s.c)) : '';
+      };
+      const rows = [];
+      for (let r = dau + 1; r <= Math.min(v.e.r, dau + 1000); r++) {
+        const x = { cn: lay(r, 'cn'), ten: lay(r, 'ten'), bp: lay(r, 'bp'), cv: lay(r, 'cv'), ql: lay(r, 'ql'), vai: lay(r, 'vai'), maHrm: lay(r, 'maHrm') };
+        if (!x.ten && !x.cn) continue;
+        const oTen = o(r, cot.ten), st = oTen && oTen.s, mau = st && (st.fgColor || (st.fill && st.fill.fgColor)), rgb = mau && String(mau.rgb || '').slice(-6).toUpperCase();
+        x.mau = !!(rgb && rgb !== 'FFFFFF' && rgb !== '000000');
+        rows.push(x);
+      }
+      return { sheet: wb.SheetNames[i], rows };
+    }
+    return null;
+  }
+  function moNhap() {
+    const N = { rows: null, chon: { cn: {}, vai: {}, nguoi: {} }, kh: null, ten: '' };
+    const d = moLop('📥 Nhập danh sách nhân sự từ Excel', `
+      <div class="mns-goiy">Bước 1 chọn file, bước 2 xem trước và chọn chỗ chưa rõ, bước 3 bấm Lưu. <b>Chưa bấm Lưu thì chưa ghi gì.</b> Chỉ lấy cột Chi nhánh, Nhân viên, Bộ phận, Chức vụ, Người quản lý (thêm Vai, Mã HRM nếu có). Số điện thoại, năm sinh, mail không gửi lên máy chủ.</div>
+      <label class="mns-tha" id="mnsTha"><div class="big">📄</div><b id="mnsTenFile">Bấm để chọn file Excel</b><br><small>hoặc kéo thả file vào đây (.xlsx)</small><input type="file" id="mnsFile" accept=".xlsx,.xls" style="display:none"></label>
+      <div id="mnsKeHoach"></div>`);
+    const noi = d.querySelector('#mnsKeHoach');
+    const doc = async f => {
+      if (!f) return;
+      noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang đọc file…</div>';
+      try {
+        await C.napXLSX();
+        const kq = docFileNS(new Uint8Array(await f.arrayBuffer()));
+        if (!kq || !kq.rows.length) { noi.innerHTML = '<div class="mns-bao">Không thấy bảng có cột <b>Chi nhánh</b> và <b>Nhân viên</b> trong các sheet đang hiện.</div>'; return; }
+        N.rows = kq.rows; N.chon = { cn: {}, vai: {}, nguoi: {} };
+        d.querySelector('#mnsTenFile').textContent = f.name + ' · sheet ' + kq.sheet + ' · ' + kq.rows.length + ' dòng';
+        await xem();
+      } catch (e) { noi.innerHTML = '<div class="mns-bao">' + esc(e.j ? loiTxt(e) : 'Không đọc được file này. Lưu lại dạng .xlsx rồi thử lại.') + '</div>'; }
+    };
+    const tha = d.querySelector('#mnsTha');
+    d.querySelector('#mnsFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; doc(f); };
+    tha.addEventListener('dragover', e => { e.preventDefault(); tha.classList.add('keo'); });
+    tha.addEventListener('dragleave', () => tha.classList.remove('keo'));
+    tha.addEventListener('drop', e => { e.preventDefault(); tha.classList.remove('keo'); doc(e.dataTransfer.files[0]); });
+    const tuNgay = () => { const o = d.querySelector('#mnsTuNhap'); return o ? o.value : homNay(); };
+    async function xem() { N.kh = await goi('ns_nhap', { rows: N.rows, chon: N.chon, tu: N.tu || homNay() }); veKH(); }
+
+    function veKH() {
+      const k = N.kh, muc = (ten, ds, mo) => ds.length ? `<details class="mns-ct" ${mo ? 'open' : ''}><summary>${ten} (${ds.length})</summary><ul>${ds.map(x => '<li>' + x + '</li>').join('')}</ul></details>` : '';
+      const vai = { quan_ly: 'quản lý', pho: 'phó', thanh_vien: 'thành viên' };
+      const dsCN = [['', '— Chọn chi nhánh trong app —'], ['bo', '✕ Không nhập điểm này']].concat(D.chiNhanh.map(c => [c.id, c.ten]));
+      const o = k.canChon.map((c, i) => {
+        const id = 'mnsC' + i, ts = `data-loai="${c.loai}" data-khoa="${esc(c.khoa)}"`;
+        if (c.loai === 'cn') return `<div class="o"><div>🏠 File ghi <b>${esc(c.ten)}</b>, trong app là chi nhánh nào?${!c.chon && c.goiY ? ' <span class="mns-chip cam">máy gợi ý theo địa chỉ</span>' : ''}</div><div>${oChon(id, dsCN, c.chon || c.goiY, ts)}</div></div>`;
+        if (c.loai === 'vai') return `<div class="o"><div>👥 <b>${esc(c.chiNhanh)}</b>: ${esc(c.ten)} là</div><div><select id="${id}" ${ts}>${[['', '— Chọn vai —'], ['quan_ly', '👤 Quản lý'], ['pho', '🤝 Phó quản lý'], ['bo', '✕ Đang bàn giao, không nhập']].map(x => `<option value="${x[0]}" ${x[0] === (c.chon || c.goiY) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></div></div>`;
+        return `<div class="o"><div>👤 Có nhiều người tên <b>${esc(c.ten)}</b>, đây là ai?</div><div>${oChon(id, [['', '— Chọn —']].concat(c.ds.map(x => [x.gt, x.ten])), c.chon, ts)}</div></div>`;
+      }).join('');
+      const kl = k.khopQuanLy;
+      noi.innerHTML = `
+        <div class="mns-kq">${[[k.nhanVienMoi.length, 'người mới', '#15803D,#0D9488'], [k.nhanVienSua.length, 'người cập nhật', '#2563EB,#7C3AED'], [k.them.length, 'phân công mới', '#7C3AED,#DB2777'], [k.ketThuc.length, 'phân công kết thúc', '#C2610C,#DC3B40'], [k.vung.length, 'vùng', '#0D9488,#2563EB']]
+          .map(x => `<div style="--a:${x[2].split(',')[0]};--b:${x[2].split(',')[1]}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
+        ${o ? `<div class="mns-canchon"><b>${k.conThieu ? '✋ Còn ' + k.conThieu + ' chỗ cần chọn' : '✅ Đã chọn đủ'}</b><div style="font-size:12.5px;color:var(--txt-mute);margin:2px 0 6px">Ô có sẵn là máy gợi ý, xem lại cho đúng rồi bấm Áp dụng.</div>${o}<div class="mns-cuoi"><button type="button" class="btn btn-y btn-sm" id="mnsApDung">Áp dụng lựa chọn</button></div></div>` : ''}
+        <div class="mns-goiy" style="margin-top:10px">Cột “Người quản lý” trong file khớp sơ đồ <b>${kl.khop}/${kl.tong}</b> dòng.</div>
+        ${muc('⚠️ Cần để ý', k.canhBao.map(esc).concat(k.trongQL.map(t => '<b>' + esc(t) + '</b>: file không ghi quản lý')), true)}
+        ${muc('🔀 Người quản lý trong file khác sơ đồ', kl.lech.map(x => `<b>${esc(x.ten)}</b>: file ghi ${esc(x.file)}, sơ đồ ra ${esc(x.soDo)}`))}
+        ${muc('🗺️ Vùng', k.vung.map(v => `<b>${esc(v.ten)}</b>${v.moi ? ' (mới)' : ''} · quản lý vùng ${esc(v.truong)} · ${v.chiNhanh.length} chi nhánh: ${v.chiNhanh.map(c => esc(c.ten)).join(', ')}`))}
+        ${muc('➕ Người mới', k.nhanVienMoi.map(n => `<b>${esc(n.ten)}</b> · ${esc(n.ma)}${n.chucDanh ? ' · ' + esc(n.chucDanh) : ''}${n.username ? ' · tự gắn tài khoản <b>' + esc(n.username) + '</b>' : ''}${n.maMis ? ' · MIS ' + esc(n.maMis) : ''}`))}
+        ${muc('✏️ Người cập nhật', k.nhanVienSua.map(n => `<b>${esc(n.ten)}</b>: ${esc(n.doi.join('; '))}`))}
+        ${muc('👤 Phân công mới', k.them.map(t => `<b>${esc(t.ten)}</b> · ${esc(vai[t.vai])} ${esc(t.tenDonVi)}`))}
+        ${muc('⏹ Phân công kết thúc', k.ketThuc.map(t => `<b>${esc(t.ten)}</b> · ${esc(vai[t.vai])} ${esc(t.tenDonVi)} · ${esc(t.lyDo)}`), true)}
+        ${muc('🔁 Chi nhánh đổi vùng', k.doiVung.map(t => `<b>${esc(t.ten)}</b> sang ${esc(t.vung)}`), true)}
+        ${muc('🙈 Có trong app nhưng không có trong file (không tự cho nghỉ)', k.vangMat.map(n => `${esc(n.ten)} · ${esc(n.ma)}`))}
+        ${muc('🏠 Chi nhánh trong app không có trong file', k.cnVangMat.map(esc))}
+        <label for="mnsTuNhap">Áp dụng từ ngày</label><input type="date" id="mnsTuNhap" value="${esc(N.tu || homNay())}" max="${homNay()}">
+        <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Để sau</button><button type="button" class="btn btn-y" id="mnsLuuNhap" ${k.conThieu || !k.coViec ? 'disabled' : ''}>${k.conThieu ? 'Chọn đủ rồi mới lưu được' : k.coViec ? 'Lưu vào hệ thống' : 'Không có gì thay đổi'}</button></div>`;
+      const ap = noi.querySelector('#mnsApDung');
+      if (ap) ap.onclick = e => chay(e.currentTarget, async () => { noi.querySelectorAll('select[data-loai]').forEach(x => { N.chon[x.dataset.loai][x.dataset.khoa] = x.value; }); await xem(); });
+      noi.querySelector('#mnsTuNhap').onchange = async e => { N.tu = e.target.value; try { await xem(); } catch (x) { C.toast(loiTxt(x), 'bad'); } };
+      noi.querySelector('#mnsLuuNhap').onclick = e => chay(e.currentTarget, async () => {
+        try { await goi('ns_nhap', { rows: N.rows, chon: N.chon, tu: tuNgay(), vanTay: k.vanTay, luu: true }); }
+        catch (x) { if (x.message === 'DA_DOI') { C.toast(loiTxt(x), 'bad'); return xem(); } throw x; }
+        dongLop(); C.toast('Đã nhập danh sách nhân sự.', 'ok'); await tai();
+      });
+    }
   }
 
   /* ───────── bấm ───────── */
@@ -389,6 +571,10 @@
     else if (a === 'nvMoi') moNV('');
     else if (a === 'nvSua') moNV(t.dataset.ma);
     else if (a === 'nvNghi') moNghi(t.dataset.ma);
+    else if (a === 'nhap') moNhap();
+    else if (a === 'pho') moPho(t.dataset.cn);
+    else if (a === 'pbMoi') moPB('');
+    else if (a === 'pbSua') moPB(t.dataset.ma);
     else if (a === 'vungMoi') moVung('');
     else if (a === 'vungSua') moVung(t.dataset.ma);
   }
