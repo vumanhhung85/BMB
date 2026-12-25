@@ -226,44 +226,83 @@ kb('Thanh toán · KT thu chi kiêm KT thanh toán: được vừa kiểm dịch
 
 kb('Thanh toán · phân quyền theo bộ (tt_uq_dat): tick thêm = cấp, bỏ tick = thu hồi, giữ nguyên cái còn tick; lịch sử đầy đủ; không đụng PHAN_QUYEN', async () => {
   const m = await ttChuanBi(), tk = m.tk;
+  m.sql(`DELETE FROM quyen_cap WHERE username='vh2'`);   // vh2 thành nhân viên thường: người giữ quyền trưởng bộ phận thì chỉ admin đổi được
   const dat = (quyen, o = {}) => m.goi('tt_uq_dat', Object.assign({ taikhoan: 'vh2', quyen, phamVi: 'TATCA', lyDo: 'đợt thử' }, o), tk.tpkt);
-  const r1 = await dat(['THANHTOAN.DUYET', 'THANHTOAN.XEM_STK']);
+  const r1 = await dat(['THANHTOAN.DANHMUC', 'THANHTOAN.XEM_STK']);
   dung(r1.ok, r1.error); bang(r1.them, 2); bang(r1.bo, 0);
-  bang((await dat(['THANHTOAN.DUYET', 'THANHTOAN.XEM_STK'])).error, 'KHONG_THAY_DOI');
-  const idDuyet = m.sql(`SELECT id FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0].id;
-  const r2 = await dat(['THANHTOAN.DUYET', 'THANHTOAN.CHI']);   // bỏ XEM_STK, thêm CHI, giữ DUYET
+  bang((await dat(['THANHTOAN.DANHMUC', 'THANHTOAN.XEM_STK'])).error, 'KHONG_THAY_DOI');
+  const idDm = m.sql(`SELECT id FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.DANHMUC' AND thu_hoi_luc IS NULL`)[0].id;
+  const r2 = await dat(['THANHTOAN.DANHMUC', 'THANHTOAN.CHI']);   // bỏ XEM_STK, thêm CHI, giữ DANHMUC
   dung(r2.ok, r2.error); bang(r2.them, 1); bang(r2.bo, 1);
-  bang(m.sql(`SELECT id FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0].id, idDuyet, 'quyền còn tick giữ nguyên dòng cũ (không cấp lại)');
+  bang(m.sql(`SELECT id FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.DANHMUC' AND thu_hoi_luc IS NULL`)[0].id, idDm, 'quyền còn tick giữ nguyên dòng cũ (không cấp lại)');
   const q = (await m.goi('quyen_cua_toi', {}, tk.vh2)).quyen;
-  dung(!q['THANHTOAN.XEM_STK'] && q['THANHTOAN.CHI'] && q['THANHTOAN.DUYET'], 'thu / cấp có hiệu lực ngay');
+  dung(!q['THANHTOAN.XEM_STK'] && q['THANHTOAN.CHI'] && q['THANHTOAN.DANHMUC'], 'thu / cấp có hiệu lực ngay');
   const xs = m.sql(`SELECT thu_hoi_boi b, ly_do l FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.XEM_STK'`)[0];
   bang(xs.b, 'tpkt'); dung(xs.l.includes('Thu hồi: đợt thử'), 'lý do thu hồi được ghi');
   const ls = await m.goi('tt_uq_lichsu', { taikhoan: 'vh2' }, tk.tpkt);
   dung(ls.ok, ls.error);
   const kieu = ls.ds.map(x => x.kieu + ':' + x.quyen.replace('THANHTOAN.', '')).sort().join();
-  bang(kieu, 'cap:CHI,cap:DUYET,cap:NHU_CAU,cap:XEM_STK,thu:XEM_STK', 'lịch sử đủ cấp + thu, không mất dòng đã thu');
+  bang(kieu, 'cap:CHI,cap:DANHMUC,cap:XEM_STK,thu:XEM_STK', 'lịch sử đủ cấp + thu, không mất dòng đã thu');
   dung(ls.ds.every(x => x.hoTen && x.phamViTen), 'có tên người + phạm vi');
   bang((await m.goi('tt_uq_lichsu', {}, tk.ktt)).error, 'FORBIDDEN', 'người không có quyền phân quyền không xem lịch sử');
   // bỏ hết tick = thu hết trong phạm vi; không đụng phạm vi khác
-  dung((await dat(['THANHTOAN.TAO'], { phamVi: 'CN01' })).ok);
+  dung((await dat(['THANHTOAN.XEM'], { phamVi: 'CN01' })).ok);
   const r3 = await dat([]);
   dung(r3.ok, r3.error); bang(r3.bo, 2);
-  dung(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.TAO' AND thu_hoi_luc IS NULL`)[0].n === 1, 'quyền ở phạm vi khác còn nguyên');
+  dung(m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.XEM' AND thu_hoi_luc IS NULL`)[0].n === 1, 'quyền ở phạm vi khác còn nguyên');
   // không đụng quyền phân quyền / không tự cấp / đúng phạm vi
   bang((await dat(['THANHTOAN.PHAN_QUYEN'])).error, 'QUYEN_KHONG_HOP_LE');
-  bang((await dat(['THANHTOAN.DUYET'], { taikhoan: 'tpkt' })).error, 'KHONG_TU_CAP');
-  bang((await m.goi('tt_uq_dat', { taikhoan: 'vh2', quyen: ['THANHTOAN.TAO'], phamVi: 'TATCA' }, tk.pqcn)).error, 'FORBIDDEN');
+  bang((await dat(['THANHTOAN.DANHMUC'], { taikhoan: 'tpkt' })).error, 'KHONG_TU_CAP');
+  bang((await m.goi('tt_uq_dat', { taikhoan: 'vh2', quyen: ['THANHTOAN.XEM'], phamVi: 'TATCA' }, tk.pqcn)).error, 'FORBIDDEN');
   const idPq = m.sql(`SELECT COUNT(*) n FROM quyen_cap WHERE username='pqcn' AND quyen='THANHTOAN.PHAN_QUYEN' AND thu_hoi_luc IS NULL`)[0].n;
   bang(idPq, 1, 'quyền phân quyền của người khác không bị đụng');
 });
 
+kb('Thanh toán · kế toán trưởng chỉ phân quyền nghiệp vụ kế toán: không cấp, thu, đặt lại, khôi phục được quyền trưởng bộ phận / cấp duyệt / lập phiếu', async () => {
+  const m = await ttChuanBi(), tk = m.tk, now = Date.now(), H = 3600e3;
+  const ADMIN = ['TAO', 'NHU_CAU', 'NHU_CAU_QC', 'DUYET', 'DUYET_CAO', 'PHAN_QUYEN'].map(x => 'THANHTOAN.' + x);
+  const KE_TOAN = ['KT_KHO', 'KT_THUCHI', 'CHI', 'LAP_LENH', 'TAO_MUA', 'XEM', 'XEM_STK', 'DANHMUC', 'BAOCAO'].map(x => 'THANHTOAN.' + x);
+  const con = u => m.sql(`SELECT quyen FROM quyen_cap WHERE username='${u}' AND thu_hoi_luc IS NULL ORDER BY quyen`).map(r => r.quyen).join();
+  const l = await m.goi('tt_uq_list', {}, tk.tpkt);
+  bang(Object.keys(l.quyenDuocCap).sort().join(), [...KE_TOAN].sort().join(), 'danh sách được cấp = đúng 9 quyền kế toán');
+  for (const q of ADMIN) {
+    bang((await m.goi('tt_uq_cap', { taikhoan: 'ktkho', quyen: [q], phamVi: 'TATCA' }, tk.tpkt)).error, 'QUYEN_KHONG_HOP_LE', 'không cấp ' + q);
+    bang((await m.goi('tt_uq_dat', { taikhoan: 'ktkho', quyen: ['THANHTOAN.KT_KHO', q], phamVi: 'TATCA' }, tk.tpkt)).error, 'QUYEN_KHONG_HOP_LE', 'không đặt ' + q);
+  }
+  // mọi người đang giữ quyền do admin quản: vẫn thấy, có cờ, nhưng không thu / đặt lại / cấp thêm được, kể cả quyền kế toán của họ
+  const giu = [...new Set(m.sql(`SELECT username u FROM quyen_cap WHERE quyen IN (${ADMIN.map(q => "'" + q + "'").join()}) AND thu_hoi_luc IS NULL AND username<>'tpkt'`).map(r => r.u))];
+  dung(['vh1', 'qc1', 'ktt', 'tgd'].every(u => giu.includes(u)), 'dữ liệu thử có đủ các trưởng: ' + giu.join());
+  m.sql(`INSERT INTO quyen_cap (username, quyen, pham_vi, tu_luc, den_luc, nguoi_cap, ly_do, tao_luc) VALUES ('tgd','THANHTOAN.BAOCAO','TATCA',${now - H},NULL,'admin','',${now - H})`);
+  const l2 = await m.goi('tt_uq_list', {}, tk.tpkt);
+  for (const u of giu) {
+    const truoc = con(u);
+    dung(l2.taiKhoan.filter(t => t.username === u).every(t => t.adminQuan) && l2.dangCo.filter(r => r.taiKhoan === u).every(r => r.adminQuan), u + ' có cờ admin quản');
+    for (const r of m.sql(`SELECT id FROM quyen_cap WHERE username='${u}' AND quyen LIKE 'THANHTOAN.%' AND thu_hoi_luc IS NULL`)) bang((await m.goi('tt_uq_thu', { id: r.id }, tk.tpkt)).error, 'ADMIN_QUAN', 'không thu quyền của ' + u);
+    bang((await m.goi('tt_uq_dat', { taikhoan: u, quyen: [], phamVi: 'TATCA' }, tk.tpkt)).error, 'ADMIN_QUAN', 'không "thu hồi hết" ' + u);
+    bang((await m.goi('tt_uq_cap', { taikhoan: u, quyen: ['THANHTOAN.CHI'], phamVi: 'TATCA' }, tk.tpkt)).error, 'ADMIN_QUAN', 'không cấp thêm cho ' + u);
+    bang(con(u), truoc, 'quyền của ' + u + ' còn nguyên');
+  }
+  dung(l2.dangCo.some(r => r.taiKhoan === 'vh1' && r.quyen === 'THANHTOAN.NHU_CAU'), 'vẫn thấy trưởng Vận hành là ai');
+  dung(l2.dangCo.filter(r => r.taiKhoan === 'ktkho').every(r => !r.adminQuan), 'nhân viên kế toán thì sửa được');
+  // khôi phục về trước khi admin cấp: không thu quyền trưởng bộ phận, không thu báo cáo của TGĐ, không cấp lại quyền duyệt admin đã thu
+  m.sql(`UPDATE quyen_cap SET tu_luc=${now - 5 * H}, tao_luc=${now - 5 * H}`);
+  m.sql(`UPDATE quyen_cap SET tu_luc=${now - H}, tao_luc=${now - H} WHERE username IN ('vh1','tgd')`);
+  m.sql(`INSERT INTO quyen_cap (username, quyen, pham_vi, tu_luc, den_luc, nguoi_cap, ly_do, tao_luc, thu_hoi_luc, thu_hoi_boi) VALUES ('ktkho','THANHTOAN.DUYET','TATCA',${now - 5 * H},NULL,'admin','',${now - 5 * H},${now - H},'admin')`);
+  const xem = await m.goi('tt_uq_khoiphuc_xem', { luc: now - 2 * H }, tk.tpkt);
+  dung(xem.ok, xem.error); bang(xem.cap.length + xem.thu.length + xem.boQua.length, 0, 'khôi phục không chạm việc của admin');
+  // admin vẫn đổi được ở màn phân quyền chung
+  const idVh = m.sql(`SELECT id FROM quyen_cap WHERE username='vh1' AND quyen='THANHTOAN.NHU_CAU' AND thu_hoi_luc IS NULL`)[0].id;
+  dung((await m.goi('quyen_thu', { id: idVh }, tk.admin)).ok, 'admin thu được');
+});
+
 kb('Thanh toán · khôi phục quyền về một mốc: xem trước, khớp mới áp dụng, dựng lại từ lịch sử, ghi lịch sử, không đụng PHAN_QUYEN', async () => {
   const m = await ttChuanBi(), tk = m.tk, H = 3600e3, now = Date.now();
+  m.sql(`DELETE FROM quyen_cap WHERE username='vh2'`);
   m.sql(`UPDATE quyen_cap SET tu_luc = tu_luc - ${3 * H}, tao_luc = tao_luc - ${3 * H}`);       // mọi quyền có sẵn "đã có từ 3 giờ trước"
   const dat = (quyen, o = {}) => m.goi('tt_uq_dat', Object.assign({ taikhoan: 'vh2', quyen, phamVi: 'TATCA', lyDo: 'đợt thử' }, o), tk.tpkt);
-  dung((await dat(['THANHTOAN.DUYET', 'THANHTOAN.CHI'])).ok);
-  m.sql(`UPDATE quyen_cap SET tu_luc = ${now - 2.5 * H}, tao_luc = ${now - 2.5 * H} WHERE username='vh2' AND quyen IN ('THANHTOAN.DUYET','THANHTOAN.CHI')`);
-  // mốc T = 2 giờ trước: lúc đó vh2 có DUYET + CHI (+ NHU_CAU có sẵn). Sau đó: thu CHI, thêm XEM_STK, và một quyền có hạn đã hết hạn
+  dung((await dat(['THANHTOAN.DANHMUC', 'THANHTOAN.CHI'])).ok);
+  m.sql(`UPDATE quyen_cap SET tu_luc = ${now - 2.5 * H}, tao_luc = ${now - 2.5 * H} WHERE username='vh2' AND quyen IN ('THANHTOAN.DANHMUC','THANHTOAN.CHI')`);
+  // mốc T = 2 giờ trước: lúc đó vh2 có DANHMUC + CHI. Sau đó: thu CHI, thêm XEM_STK, và một quyền có hạn đã hết hạn
   const T = now - 2 * H;
   m.sql(`UPDATE quyen_cap SET thu_hoi_luc = ${now - H}, thu_hoi_boi = 'tpkt' WHERE username='vh2' AND quyen='THANHTOAN.CHI'`);
   m.sql(`INSERT INTO quyen_cap (username, quyen, pham_vi, tu_luc, den_luc, nguoi_cap, ly_do, tao_luc) VALUES ('vh2','THANHTOAN.XEM_STK','TATCA',${now - H},NULL,'tpkt','thêm sau mốc',${now - H})`);
@@ -285,7 +324,7 @@ kb('Thanh toán · khôi phục quyền về một mốc: xem trước, khớp m
   const kp = await m.goi('tt_uq_khoiphuc', { luc: T, soCap: xem.cap.length, soThu: xem.thu.length }, tk.tpkt);
   dung(kp.ok, kp.error); bang(kp.cap, 1); bang(kp.thu, 1);
   const q = (await m.goi('quyen_cua_toi', {}, tk.vh2)).quyen;
-  dung(q['THANHTOAN.CHI'] && q['THANHTOAN.DUYET'] && !q['THANHTOAN.XEM_STK'], 'quyền về đúng như mốc, hiệu lực ngay');
+  dung(q['THANHTOAN.CHI'] && q['THANHTOAN.DANHMUC'] && !q['THANHTOAN.XEM_STK'], 'quyền về đúng như mốc, hiệu lực ngay');
   dung(m.sql(`SELECT ly_do l FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.XEM_STK'`)[0].l.includes('Khôi phục về'), 'dòng bị thu ghi lý do khôi phục');
   dung(m.sql(`SELECT ly_do l, nguoi_cap n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.CHI' AND thu_hoi_luc IS NULL`).every(r => r.l.startsWith('Khôi phục về') && r.n === 'tpkt'), 'dòng cấp lại ghi người + lý do');
   dung(m.sql(`SELECT COUNT(*) n FROM nhat_ky WHERE loai='QUYEN_KHOIPHUC'`)[0].n === 1, 'có nhật ký khôi phục');
@@ -856,17 +895,18 @@ kb('Thanh toán · kế toán tổng hợp lập lệnh ACB song song KT thanh t
 kb('Thanh toán · phân quyền: kế toán trưởng cấp/thu quyền THANHTOAN.* cố định hoặc có hạn, không cần admin; không tự cấp, không cấp quyền phân quyền, đúng phạm vi', async () => {
   const m = await ttChuanBi();
   const tk = m.tk;
+  m.sql(`DELETE FROM quyen_cap WHERE username='vh2'`);
   const ngay = n => new Date(Date.now() + 7 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
   bang((await m.goi('tt_uq_list', {}, tk.ktt)).error, 'FORBIDDEN', 'KTT không có quyền phân quyền');
   const l = await m.goi('tt_uq_list', {}, tk.tpkt);
   dung(l.ok, l.error);
-  dung(l.quyenDuocCap['THANHTOAN.DUYET'] && !l.quyenDuocCap['THANHTOAN.PHAN_QUYEN'] && !Object.keys(l.quyenDuocCap).some(k => !k.startsWith('THANHTOAN.')), 'chỉ quyền Thanh toán, trừ phân quyền');
+  dung(l.quyenDuocCap['THANHTOAN.DANHMUC'] && !l.quyenDuocCap['THANHTOAN.PHAN_QUYEN'] && !Object.keys(l.quyenDuocCap).some(k => !k.startsWith('THANHTOAN.')), 'chỉ quyền nghiệp vụ kế toán');
   dung(l.dangCo.some(r => r.taiKhoan === 'ktt' && r.quyen === 'THANHTOAN.DUYET'), 'thấy ai đang có quyền gì');
   dung(l.taiKhoan.some(t => t.username === 'ktthuchi'));
-  const cap = o => m.goi('tt_uq_cap', Object.assign({ taikhoan: 'ktthuchi', quyen: ['THANHTOAN.DUYET', 'THANHTOAN.XEM_STK'], phamVi: 'TATCA', den: ngay(3), lyDo: 'Chị Xuân nghỉ phép' }, o), tk.tpkt);
+  const cap = o => m.goi('tt_uq_cap', Object.assign({ taikhoan: 'ktthuchi', quyen: ['THANHTOAN.DANHMUC', 'THANHTOAN.XEM_STK'], phamVi: 'TATCA', den: ngay(3), lyDo: 'Chị Xuân nghỉ phép' }, o), tk.tpkt);
   bang((await cap({ den: 'abc' })).error, 'NGAY_HET_HAN_KHONG_HOP_LE');
   bang((await cap({ den: ngay(200) })).error, 'NGAY_HET_HAN_KHONG_HOP_LE');
-  dung((await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.XEM'], den: ngay(180) })).ok, '6 tháng (nghỉ thai sản) được');
+  dung((await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.BAOCAO'], den: ngay(180) })).ok, '6 tháng (nghỉ thai sản) được');
   bang((await cap({ quyen: ['THANHTOAN.PHAN_QUYEN'] })).error, 'QUYEN_KHONG_HOP_LE');
   bang((await cap({ quyen: ['BAOTRI.XEM'] })).error, 'QUYEN_KHONG_HOP_LE');
   bang((await cap({ taikhoan: 'tpkt' })).error, 'KHONG_TU_CAP');
@@ -875,32 +915,32 @@ kb('Thanh toán · phân quyền: kế toán trưởng cấp/thu quyền THANHTO
   dung(r.ok, r.error); bang(r.n, 2);
   dung(m.tin(m.chat('ktthuchi')).some(x => x.text.includes('cấp quyền') && x.text.includes('Chị Xuân nghỉ phép')), 'người được uỷ quyền nhận Telegram');
   const q = await m.goi('quyen_cua_toi', {}, tk.ktthuchi);
-  dung(q.quyen['THANHTOAN.DUYET'] && q.quyen['THANHTOAN.DUYET'].tatCa, 'có quyền ngay');
+  dung(q.quyen['THANHTOAN.DANHMUC'] && q.quyen['THANHTOAN.DANHMUC'].tatCa, 'có quyền ngay');
   bang((await cap({})).error, 'DA_CO_QUYEN_NAY');
   dung(m.sql(`SELECT COUNT(*) n FROM nhat_ky WHERE loai='QUYEN_UQ'`)[0].n >= 1, 'nhật ký');
   // Hết hạn thì tự mất
   const sau = await voiGio(Date.now() + 5 * 86400e3, () => m.goi('quyen_cua_toi', {}, tk.ktthuchi));
-  dung(!sau.quyen['THANHTOAN.DUYET'], 'quá hạn → mất quyền');
+  dung(!sau.quyen['THANHTOAN.DANHMUC'], 'quá hạn → mất quyền');
   // Cố định (bỏ trống ngày): kế toán trưởng phân quyền lâu dài, không cần admin (anh 16/12)
-  const cd = await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.DUYET'], den: '' });
+  const cd = await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.DANHMUC'], den: '' });
   dung(cd.ok, cd.error);
-  bang(m.sql(`SELECT den_luc d, nguoi_cap n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0].d, null, 'cố định');
-  dung((await m.goi('quyen_cua_toi', {}, tk.vh2)).quyen['THANHTOAN.DUYET'], 'có quyền ngay');
+  bang(m.sql(`SELECT den_luc d, nguoi_cap n FROM quyen_cap WHERE username='vh2' AND quyen='THANHTOAN.DANHMUC' AND thu_hoi_luc IS NULL`)[0].d, null, 'cố định');
+  dung((await m.goi('quyen_cua_toi', {}, tk.vh2)).quyen['THANHTOAN.DANHMUC'], 'có quyền ngay');
   dung(m.tin(m.chat('vh2')).some(x => x.text.includes('(cố định)')), 'tin báo ghi cố định');
-  bang((await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.DUYET'], den: ngay(3) })).error, 'DA_CO_QUYEN_NAY', 'đã cố định thì cấp có hạn là thừa');
+  bang((await cap({ taikhoan: 'vh2', quyen: ['THANHTOAN.DANHMUC'], den: ngay(3) })).error, 'DA_CO_QUYEN_NAY', 'đã cố định thì cấp có hạn là thừa');
   // Phạm vi 1 chi nhánh
-  bang((await m.goi('tt_uq_cap', { taikhoan: 'vh2', quyen: ['THANHTOAN.TAO'], phamVi: 'TATCA', den: ngay(3) }, tk.pqcn)).error, 'FORBIDDEN');
-  bang((await m.goi('tt_uq_cap', { taikhoan: 'vh2', quyen: ['THANHTOAN.TAO'], phamVi: 'CN02', den: ngay(3) }, tk.pqcn)).error, 'FORBIDDEN');
-  dung((await m.goi('tt_uq_cap', { taikhoan: 'vh2', quyen: ['THANHTOAN.TAO'], phamVi: 'CN01', den: ngay(3) }, tk.pqcn)).ok);
+  bang((await m.goi('tt_uq_cap', { taikhoan: 'vh2', quyen: ['THANHTOAN.XEM'], phamVi: 'TATCA', den: ngay(3) }, tk.pqcn)).error, 'FORBIDDEN');
+  bang((await m.goi('tt_uq_cap', { taikhoan: 'vh2', quyen: ['THANHTOAN.XEM'], phamVi: 'CN02', den: ngay(3) }, tk.pqcn)).error, 'FORBIDDEN');
+  dung((await m.goi('tt_uq_cap', { taikhoan: 'vh2', quyen: ['THANHTOAN.XEM'], phamVi: 'CN01', den: ngay(3) }, tk.pqcn)).ok);
   const lcn = await m.goi('tt_uq_list', {}, tk.pqcn);
   dung(lcn.dangCo.every(x => x.phamViTen === 'Tây Hòa'), 'người phạm vi chi nhánh chỉ thấy quyền của chi nhánh mình');
   // Thu hồi
-  const idDuyet = m.sql(`SELECT id FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DUYET' AND thu_hoi_luc IS NULL`)[0].id;
-  bang((await m.goi('tt_uq_thu', { id: idDuyet }, tk.pqcn)).error, 'FORBIDDEN', 'phạm vi chi nhánh không thu quyền toàn chuỗi');
-  dung((await m.goi('tt_uq_thu', { id: idDuyet }, tk.tpkt)).ok);
-  dung(!(await m.goi('quyen_cua_toi', {}, tk.ktthuchi)).quyen['THANHTOAN.DUYET'], 'thu hồi có hiệu lực ngay');
+  const idDm = m.sql(`SELECT id FROM quyen_cap WHERE username='ktthuchi' AND quyen='THANHTOAN.DANHMUC' AND thu_hoi_luc IS NULL`)[0].id;
+  bang((await m.goi('tt_uq_thu', { id: idDm }, tk.pqcn)).error, 'FORBIDDEN', 'phạm vi chi nhánh không thu quyền toàn chuỗi');
+  dung((await m.goi('tt_uq_thu', { id: idDm }, tk.tpkt)).ok);
+  dung(!(await m.goi('quyen_cua_toi', {}, tk.ktthuchi)).quyen['THANHTOAN.DANHMUC'], 'thu hồi có hiệu lực ngay');
   const idPq = m.sql(`SELECT id FROM quyen_cap WHERE username='pqcn' AND quyen='THANHTOAN.PHAN_QUYEN'`)[0].id;
-  bang((await m.goi('tt_uq_thu', { id: idPq }, tk.tpkt)).error, 'FORBIDDEN', 'không thu quyền phân quyền (việc của admin)');
+  bang((await m.goi('tt_uq_thu', { id: idPq }, tk.tpkt)).error, 'ADMIN_QUAN', 'không thu quyền phân quyền (việc của admin)');
   const idBt = m.sql(`SELECT id FROM quyen_cap WHERE quyen NOT LIKE 'THANHTOAN.%' LIMIT 1`);
   if (idBt.length) bang((await m.goi('tt_uq_thu', { id: idBt[0].id }, tk.tpkt)).error, 'FORBIDDEN');
 });
