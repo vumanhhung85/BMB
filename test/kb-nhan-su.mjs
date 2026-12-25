@@ -331,6 +331,15 @@ kb('Nhân sự · nhập Excel: xem trước không ghi gì; chỗ chưa rõ ph�
   dung((await m.goi('ns_lich_su', { chiNhanhId: 'CN01' }, m.tk.admin)).data.some(x => x.hoTen === 'Mai Phương' && x.ketThucLuc), 'lịch sử giữ người cũ');
 });
 
+kb('Nhân sự · nhập Excel có cột Tài khoản: gắn tài khoản tên chung đúng người; tài khoản chi nhánh / đã gắn người khác chỉ cảnh báo', async () => {
+  const m = await nsChuanBi();
+  const rows = [F('Văn phòng', 'Kỹ Một', 'QA/QC', 'Nhân viên bảo trì', '', { tk: 'KT1' }), F('Văn phòng', 'Kỹ Hai', 'QA/QC', 'Nhân viên bảo trì', '', { tk: 'kt1' }), F('Văn phòng', 'Kỹ Ba', 'QA/QC', 'Nhân viên bảo trì', '', { tk: 'ql01' })];
+  const k = await m.goi('ns_nhap', { rows }, m.tk.admin);
+  dung(k.ok, k.error);
+  bang(k.nhanVienMoi.map(n => n.username).join('|'), 'kt1||');
+  bang(k.canhBao.filter(t => /không gắn được tài khoản/.test(t)).length, 2);
+});
+
 kb('Chi nhánh mô hình Sleepbox: có trong app quản lý (nhân sự, sự cố) nhưng không ra trang chủ, không đặt phòng được, không vào mã đánh giá chung', async () => {
   const m = await nsChuanBi();
   const khach = async () => (await m.worker.fetch(new Request('https://x.test/?action=branches'), m.env, { waitUntil() {} })).text();

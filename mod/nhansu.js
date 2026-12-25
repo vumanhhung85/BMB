@@ -459,7 +459,7 @@
     const X = window.XLSX, wb = X.read(buf, { type: 'array', cellStyles: true });
     const an = i => { const m = wb.Workbook && wb.Workbook.Sheets && wb.Workbook.Sheets[i]; return !!(m && m.Hidden); };
     const COT = [['cn', /^(chi nhanh|diem|cua hang)$/], ['ten', /^(nhan vien|ho ten|ho va ten|ten nhan vien)$/], ['bp', /^(bo phan|phong ban|phong)$/], ['cv', /^(chuc vu|chuc danh)$/],
-      ['ql', /^(nguoi quan ly|quan ly truc tiep|nguoi quan ly truc tiep)$/], ['vai', /^(vai|vai tro)( tai chi nhanh)?$/], ['maHrm', /^ma (nhan vien )?hrm$/]];
+      ['ql', /^(nguoi quan ly|quan ly truc tiep|nguoi quan ly truc tiep)$/], ['vai', /^(vai|vai tro)( tai chi nhanh)?$/], ['maHrm', /^ma (nhan vien )?hrm$/], ['tk', /^tai khoan( dang nhap)?$/]];
     for (let i = 0; i < wb.SheetNames.length; i++) {
       if (an(i)) continue;
       const ws = wb.Sheets[wb.SheetNames[i]];
@@ -483,7 +483,7 @@
       };
       const rows = [];
       for (let r = dau + 1; r <= Math.min(v.e.r, dau + 1000); r++) {
-        const x = { cn: lay(r, 'cn'), ten: lay(r, 'ten'), bp: lay(r, 'bp'), cv: lay(r, 'cv'), ql: lay(r, 'ql'), vai: lay(r, 'vai'), maHrm: lay(r, 'maHrm') };
+        const x = { cn: lay(r, 'cn'), ten: lay(r, 'ten'), bp: lay(r, 'bp'), cv: lay(r, 'cv'), ql: lay(r, 'ql'), vai: lay(r, 'vai'), maHrm: lay(r, 'maHrm'), tk: cot.tk == null ? '' : chu(o(r, cot.tk)) };
         if (!x.ten && !x.cn) continue;
         const oTen = o(r, cot.ten), st = oTen && oTen.s, mau = st && (st.fgColor || (st.fill && st.fill.fgColor)), rgb = mau && String(mau.rgb || '').slice(-6).toUpperCase();
         x.mau = !!(rgb && rgb !== 'FFFFFF' && rgb !== '000000');
@@ -496,7 +496,7 @@
   function moNhap() {
     const N = { rows: null, chon: { cn: {}, vai: {}, nguoi: {} }, kh: null, ten: '' };
     const d = moLop('📥 Nhập danh sách nhân sự từ Excel', `
-      <div class="mns-goiy">Bước 1 chọn file, bước 2 xem trước và chọn chỗ chưa rõ, bước 3 bấm Lưu. <b>Chưa bấm Lưu thì chưa ghi gì.</b> Chỉ lấy cột Chi nhánh, Nhân viên, Bộ phận, Chức vụ, Người quản lý (thêm Vai, Mã HRM nếu có). Số điện thoại, năm sinh, mail không gửi lên máy chủ.</div>
+      <div class="mns-goiy">Bước 1 chọn file, bước 2 xem trước và chọn chỗ chưa rõ, bước 3 bấm Lưu. <b>Chưa bấm Lưu thì chưa ghi gì.</b> Chỉ lấy cột Chi nhánh, Nhân viên, Bộ phận, Chức vụ, Người quản lý (thêm Vai, Mã HRM, Tài khoản nếu có). Số điện thoại, năm sinh, mail không gửi lên máy chủ.</div>
       <label class="mns-tha" id="mnsTha"><div class="big">📄</div><b id="mnsTenFile">Bấm để chọn file Excel</b><br><small>hoặc kéo thả file vào đây (.xlsx)</small><input type="file" id="mnsFile" accept=".xlsx,.xls" style="display:none"></label>
       <div id="mnsKeHoach"></div>`);
     const noi = d.querySelector('#mnsKeHoach');
