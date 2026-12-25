@@ -1627,13 +1627,17 @@ kb('Thanh toán · kẹp chứng từ theo dòng (' + ten + '): PDF tổng tự 
     const ma = m.sql('SELECT ma FROM tt_yeu_cau')[0].ma;
     bang(m.buocTT(ma), 'NC_VH'); bang(m.sql('SELECT COUNT(*) n FROM tt_chung_tu WHERE goc_id IS NOT NULL')[0].n, soTrang, 'đủ trang trên máy chủ');
     bang(m.sql('SELECT d.stt || ":" || c.trang k FROM tt_ct_dong t JOIN tt_dong d ON d.id=t.dong_id JOIN tt_chung_tu c ON c.id=t.ct_id ORDER BY 1'.replaceAll('"', "'")).map(x => x.k).join(' '), '1:1 1:2 2:3');
-    // Kế toán kho: đổi luồng dòng bia, chọn trang làm phiếu nhập, đạt
-    await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')); await dangNhapUI(trang, 'ktkho');
-    await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]'); await trang.waitForSelector('[data-mo="' + ma + '"]'); await trang.click('[data-mo="' + ma + '"]');
+    // Phiếu toàn dịch vụ thì kế toán kho không thấy → kế toán thu chi phát hiện dòng bia chọn nhầm, đổi luồng, phiếu mới tới kế toán kho
+    const vao = async u => { await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')); await dangNhapUI(trang, u); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]'); };
+    dung(!(await m.goi('tt_list', { loc: 'tat_ca' }, await m.dangNhap('ktkho'))).data.length, 'kế toán kho chưa thấy phiếu');
+    await vao('ktthuchi'); await trang.waitForSelector('[data-mo="' + ma + '"]'); await trang.click('[data-mo="' + ma + '"]');
     const ct = '.mtt-lop[data-ten="ct"] .mtt-dong:nth-of-type(1) ';
     await trang.waitForFunction(() => document.querySelectorAll('.mtt-lop[data-ten="ct"] .mtt-dong .mtt-tr img[src^="data:"]').length === 3, null, { timeout: 8000 });
     await trang.click(ct + '[data-act="doiLuong"]'); await trang.waitForSelector('#mttHoi'); await trang.fill('#mttHoi', 'Bia đã nhập kho'); await trang.click('#mttHoiOk');
-    await trang.waitForSelector(ct + '[data-act="kepPN"]'); bang(m.buocTT(ma), 'KIEM_KHO');
+    await trang.waitForSelector('#mttHoi', { state: 'detached' }); await trang.waitForFunction(() => /Hàng nhập kho/.test(document.querySelector('.mtt-lop[data-ten="ct"] .mtt-dong').textContent)); bang(m.buocTT(ma), 'KIEM_KHO');
+    // Kế toán kho: chọn trang làm phiếu nhập, đạt
+    await vao('ktkho'); await trang.waitForSelector('[data-mo="' + ma + '"]'); await trang.click('[data-mo="' + ma + '"]');
+    await trang.waitForSelector(ct + '[data-act="kepPN"]');
     await trang.click(ct + '[data-act="kepPN"]'); await trang.waitForSelector('.mtt-lop[data-ten="kep"] .mtt-o'); await trang.click(o(2)); await trang.click('[data-act="kepXong"]');
     await trang.waitForSelector(ct + '.mtt-tr-d.pn');
     await trang.fill(ct + '[data-spn]', 'NH2612/417');

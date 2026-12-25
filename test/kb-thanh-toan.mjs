@@ -970,7 +970,7 @@ kb('Thanh toán · mẫu MIS: phiếu nhập kho (đúng kho theo mã phí), phi
 
   const dv = await m.lapPhieu({ dong: [{ noiDung: 'Công thợ', luong: 'dichvu', soTien: 100000, loaiChungTu: 'bien_nhan_tay' }] });
   await m.gui(dv);
-  bang((await m.goi('tt_xuat_nk', { ma: dv }, tk.ktkho)).error, 'KHONG_CO_DONG_KHO');
+  bang((await m.goi('tt_xuat_nk', { ma: dv }, tk.ktt)).error, 'KHONG_CO_DONG_KHO');
 });
 
 /* ═══ Kẹp chứng từ theo dòng (23/12/2026) ═══ */
@@ -1047,8 +1047,9 @@ kb('Thanh toán · kế toán đổi luồng dòng chọn nhầm: thêm bước 
   const d = m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', ma)[0].id, doi = (luong, u) => m.goi('tt_dong_luong', { ma, dongId: d, luong }, m.tk[u]);
   bang((await doi('kho', 'ql01')).error, 'FORBIDDEN', 'người lập không đổi khi đang duyệt');
   bang((await doi('kho', 'vh1')).error, 'FORBIDDEN');
-  bang((await doi('xyz', 'ktkho')).error, 'BAD_VALUE');
-  const r = await doi('kho', 'ktkho'); dung(r.ok && r.doiBuoc, JSON.stringify(r));
+  bang((await doi('kho', 'ktkho')).error, 'FORBIDDEN', 'phiếu toàn dịch vụ: kế toán kho không thấy, kế toán thu chi đổi');
+  bang((await doi('xyz', 'ktthuchi')).error, 'BAD_VALUE');
+  m.xoaTin(); const r = await doi('kho', 'ktthuchi'); dung(m.tin(m.chat('ktkho')).length > 0, 'kế toán kho nhận tin khi phiếu tới mình'); dung(r.ok && r.doiBuoc, JSON.stringify(r));
   bang(m.buoc(ma), 'KIEM_KHO'); bangJ(JSON.parse(m.phieu(ma).lo_trinh), ['KIEM_KHO', 'NC_VH', 'KIEM', 'KTT', 'CHI']);
   await m.pn(ma);
   dung((await m.goi('tt_kiem', { ma, dong: [{ id: d, dat: true, soPhieuNhap: 'NH1' }] }, m.tk.ktkho)).quaBuoc);
@@ -1071,7 +1072,7 @@ kb('Thanh toán · đổi luồng ở phiếu có dòng thu chi đã đạt: kho
   const [a, b] = m.sql('SELECT id FROM tt_dong WHERE ma_yc=? ORDER BY stt', ma).map(x => x.id);
   dung((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true }, { id: b, dat: true }] }, m.tk.ktthuchi)).ok);
   bang(m.buoc(ma), 'KTT');
-  dung((await m.goi('tt_dong_luong', { ma, dongId: a, luong: 'kho' }, m.tk.ktkho)).ok); bang(m.buoc(ma), 'KIEM_KHO');
+  dung((await m.goi('tt_dong_luong', { ma, dongId: a, luong: 'kho' }, m.tk.ktthuchi)).ok); bang(m.buoc(ma), 'KIEM_KHO');
   await m.pn(ma);
   dung((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true, soPhieuNhap: 'NH2' }] }, m.tk.ktkho)).ok); bang(m.buoc(ma), 'KIEM', 'nhu cầu đã duyệt thì không duyệt lại');
   dung((await m.goi('tt_kiem', { ma, dong: [{ id: a, dat: true }] }, m.tk.ktthuchi)).quaBuoc); bang(m.buoc(ma), 'KTT', 'dòng dịch vụ đã đạt không phải kiểm lại');
@@ -1385,4 +1386,48 @@ kb('Thanh toán · Mua hàng chỉ thấy phiếu mua từ nhà cung cấp (đã
     const x = await lap('muahang', { loai, boPhan: 'mua_hang', muaNcc: false, ncc }); dung(x.r.ok, x.r.error);
     bang(JSON.parse(m.phieu(x.ma).lo_trinh).join(), 'KIEM_KHO,KIEM,KTT,CHI'); dung((await mua(x.ma)).muaNcc);
   }
+});
+
+/* ═══ Việc của ai người đó thấy (anh Hưng 25/12/2026) ═══ */
+kb('Thanh toán · mỗi vai chỉ thấy phiếu liên quan tới việc của mình, không liên quan thì danh sách, chi tiết, chứng từ đều không mở được', async () => {
+  const m = await ttChuanBi(), tk = m.tk, ncc = await m.nccMoi();
+  const kho = [{ noiDung: 'Bia', luong: 'kho', soTien: 90000, loaiChungTu: 'ban_le' }], dv = so => [{ noiDung: 'Sửa', luong: 'dichvu', soTien: so || 70000, loaiChungTu: 'ban_le' }];
+  const lap = async o => { const ma = await m.lapPhieu(o); await m.gui(ma, o.nguoi || 'ql01'); return ma; };
+  const P = {
+    vhKho: await lap({ dong: kho }), vhDv: await lap({ dong: dv() }), vhLon: await lap({ dong: dv(6000000) }),
+    qcKho: await lap({ boPhan: 'qc', dong: kho }), qcDv: await lap({ boPhan: 'qc', dong: dv() }), qcLon: await lap({ boPhan: 'qc', dong: dv(21000000) }),
+    ncc: await lap({ loai: 'tra_ncc', dong: [{ ...dv()[0], nccMa: ncc }] })
+  };
+  const nhapHuy = await m.lapPhieu({ dong: dv() }); m.sql("UPDATE tt_yeu_cau SET trang_thai='da_huy' WHERE ma=?", nhapHuy);
+  const nhap = await m.lapPhieu({ dong: dv() });
+  const thay = async u => {
+    const ds = new Set(((await m.goi('tt_list', { loc: 'tat_ca' }, tk[u])).data || []).map(p => p.ma)), kq = [];
+    for (const [k, ma] of [...Object.entries(P), ['nhapHuy', nhapHuy], ['nhap', nhap]]) {
+      const c = !!(await m.goi('tt_chi_tiet', { ma }, tk[u])).ok, f = !!(await m.goi('tt_ct_tai', { id: m.sql('SELECT id FROM tt_chung_tu WHERE ma_yc=?', ma)[0].id }, tk[u])).ok;
+      bangJ([c, f], [ds.has(ma), ds.has(ma)], u + ' ' + k + ': chi tiết, chứng từ khớp danh sách'); if (ds.has(ma)) kq.push(k);
+    }
+    return kq.join();
+  };
+  const moi = 'vhKho,vhDv,vhLon,qcKho,qcDv,qcLon,ncc';
+  // Không thấy thì cũng không thao tác được qua đường khác
+  const dvId = m.dongId(P.vhDv)[0].id;
+  for (const [act, o] of [['tt_dong_luong', { dongId: dvId, luong: 'kho' }], ['tt_ct_them', { loai: 'phieu_nhap', data: PDF, dongId: dvId }], ['tt_ct_them', { loai: 'khac', data: PDF }], ['tt_pn_sua', { dongId: dvId, soPhieuNhap: 'X' }], ['tt_kiem', { dong: [{ id: dvId, dat: true }] }], ['tt_tra_ve', { lyDo: 'x' }], ['tt_xuat_nk', {}]])
+    dung((await m.goi(act, { ma: P.vhDv, ...o }, tk.ktkho)).ok !== true, 'kế toán kho không ' + act + ' được phiếu toàn dịch vụ');
+  for (const act of ['tt_duyet', 'tt_tra_ve']) bang((await m.goi(act, { ma: P.vhKho, lyDo: 'x' }, tk.qc1)).error, 'FORBIDDEN', 'QC ' + act);
+  bang(await thay('vh1'), 'vhKho,vhDv,vhLon,ncc', 'trưởng Vận hành: phiếu Vận hành chi nhánh mình, không thấy QC');
+  bang(await thay('vh2'), '', 'trưởng Vận hành chi nhánh khác');
+  bang(await thay('qc1'), 'qcKho,qcDv,qcLon', 'trưởng QC: chỉ phiếu QC');
+  bang(await thay('ktkho'), 'vhKho,qcKho', 'kế toán kho: phiếu có hàng nhập kho');
+  for (const u of ['ktthuchi', 'ktchi']) bang(await thay(u), moi, u + ': phiếu nào cũng qua tay');
+  bang(await thay('ktt'), moi + ',nhapHuy', 'kế toán trưởng: tất cả, trừ nháp');
+  bang(await thay('muahang'), 'ncc'); bang(await thay('ql02'), '');
+  // Tổng GĐ chỉ có quyền duyệt (không có báo cáo): phiếu có bước của mình
+  m.sql("DELETE FROM quyen_cap WHERE username='tgd' AND quyen<>'THANHTOAN.DUYET_CAO'"); bang(await thay('tgd'), 'vhLon,qcLon');
+  dung((await m.goi('quyen_cap', { taikhoan: 'tgd', quyen: 'THANHTOAN.BAOCAO', phamVi: 'TATCA' }, tk.admin)).ok); bang(await thay('tgd'), moi + ',nhapHuy');
+  // Kế toán kho chuyển dòng sang dịch vụ: phiếu hết bước kho nhưng người vừa làm vẫn mở lại được
+  const d = m.dongId(P.vhKho)[0].id;
+  dung((await m.goi('tt_dong_luong', { ma: P.vhKho, dongId: d, luong: 'dichvu' }, tk.ktkho)).ok);
+  dung(!JSON.parse(m.phieu(P.vhKho).lo_trinh).includes('KIEM_KHO')); bang(await thay('ktkho'), 'vhKho,qcKho');
+  // Thu quyền thì hết thấy, dù đã từng làm
+  m.sql("DELETE FROM quyen_cap WHERE username='ktkho'"); dung(!(await m.goi('tt_chi_tiet', { ma: P.vhKho }, tk.ktkho)).ok);
 });
