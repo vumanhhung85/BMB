@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.26-3">
+<meta name="bmb-phien-ban" content="2026.12.27-1">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -611,6 +611,15 @@ tbody tr:hover td{background:var(--hover)}
 /* ── Ô lọc nhiều lựa chọn (10/12/2026): thả xuống + dấu tick, dùng chung cho Sự cố / Đặt phòng / Báo cáo ── */
 select.ln-goc{display:none!important}
 .ln{position:relative;display:inline-flex;min-width:0;max-width:100%}
+.ld-dai{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px 8px 14px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--info) 12%,var(--surface)),var(--surface));border:1px solid color-mix(in srgb,var(--info) 30%,var(--line));font-size:13px;font-weight:700;color:var(--txt-dim)}
+.ld-dai[hidden]{display:none}
+.ld-dai button{border:1.5px solid var(--pri);background:var(--surface);color:var(--pri);border-radius:99px;padding:6px 14px;font:700 13px/1 inherit;cursor:pointer}
+.ld-dai button:hover{background:var(--pri);color:var(--on-pri)}
+/* Xem như (chủ hệ thống, 27/12/2026): dải đỏ cố định trên cùng — luôn thấy mình đang xem bằng tài khoản người khác */
+.xn-dai{position:sticky;top:0;z-index:9999;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 12px;background:repeating-linear-gradient(135deg,#B91C1C 0 18px,#991B1B 18px 36px);color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 4px 14px -6px rgba(0,0,0,.5)}
+.xn-dai[hidden]{display:none}
+.xn-dai b{font-weight:800}
+.xn-dai button{border:1.5px solid #fff;background:#fff;color:#991B1B;border-radius:99px;padding:5px 14px;font:800 13px/1 inherit;cursor:pointer}
 .ln-nut{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--input-bg,var(--surface));color:inherit;font:inherit;font-size:14px;cursor:pointer;max-width:100%;text-align:left;transition:border-color .15s,box-shadow .15s}
 .ln-nut:hover,.ln.mo .ln-nut{border-color:var(--pri)}
 .ln.co .ln-nut{border-color:var(--pri);box-shadow:0 0 0 3px var(--sel)}
@@ -638,6 +647,7 @@ select.ln-goc{display:none!important}
 </style>
 </head>
 <body>
+<div class="xn-dai" id="xnDai" hidden role="status"><span>👁 Đang xem như <b id="xnTen"></b> · chỉ xem, không thao tác được · còn <b id="xnCon"></b></span><button type="button" onclick="thoatXemNhu()">Thoát xem như</button></div>
 
 <!-- ══════════ ĐĂNG NHẬP ══════════ -->
 <div id="login">
@@ -708,6 +718,7 @@ select.ln-goc{display:none!important}
   <div class="side-brand"><img src="Logo_BoomBox.png" alt=""><div><b>Boom Music Box</b><span>Bảng quản trị</span></div>
     <button type="button" class="ico-btn" onclick="dongMenu()" aria-label="Đóng menu">✕</button></div>
   <nav class="nav-g" aria-label="Vận hành"><small>Vận hành</small>
+      <button class="nav-i" id="sideDieuHanh" data-go="dieuhanh" onclick="diToi('dieuhanh')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>Điều hành</span></button>
       <button class="nav-i" data-go="tongquan" onclick="diToi('tongquan')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Tổng quan</span></button>
       <button class="nav-i" id="sideDatPhong" data-go="dat-phong" onclick="diToi('dat-phong')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Đặt phòng</span><span class="cnt" id="sideNPending"></span></button>
       <button class="nav-i" id="sideDanhGia" data-go="danhgia" onclick="diToi('danhgia','tq')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Đánh giá khách hàng</span></button>
@@ -761,6 +772,7 @@ select.ln-goc{display:none!important}
     <!-- Tab: máy tính = hàng tab dưới tiêu đề; điện thoại = thanh dưới cùng màn hình (ngón cái bấm tới).
          Admin máy tính dùng thanh bên nên hàng này ẩn. Nhãn đổi theo vai trò — xem datNhanTheoVaiTro(). -->
     <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="false" data-t="dieuhanh" id="tabDieuHanh" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg></span><span class="tl">Điều hành</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="tongquan" id="tabTongQuan" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="tl">Tổng quan</span></button>
       <button class="tab" role="tab" aria-selected="true"  data-t="baotri"   onclick="switchTab(this)"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span><span class="tl" id="tlBaoTri">Bảo trì</span><span class="n zero" id="nSuCo"></span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="bando" id="tabBanDo" onclick="moTabBanDo(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="tl">Bản đồ</span></button>
@@ -814,6 +826,9 @@ select.ln-goc{display:none!important}
   </div>
 
   <!-- ══════════ KHUNG MODULE (21/11/2026): mỗi module (mod/<tên>.js) vẽ vào đúng 1 khung này, nạp khi mở tab lần đầu ══════════ -->
+  <!-- Trang Điều hành mở module khác: dải nhắc chỉ xem + nút quay về (27/12/2026) -->
+  <div id="ldDai" class="ld-dai" hidden><span id="ldDaiChu">👁 Chế độ chỉ xem</span><button type="button" onclick="diToi('dieuhanh')">← Về Điều hành</button></div>
+  <div id="mod_dieuhanh" class="mod-khung" style="display:none"></div>   <!-- Điều hành: tổng quan cho lãnh đạo (mod/dieuhanh.js, 27/12/2026) -->
   <div id="mod_danhgia" class="mod-khung" style="display:none"></div>
   <div id="mod_baocao" class="mod-khung" style="display:none"></div>   <!-- Báo cáo sự cố (mod/baocao.js, 08/12/2026) -->
   <div id="mod_baotriql" class="mod-khung" style="display:none"></div>   <!-- Quản lý Bảo trì (mod/baotriql.js, 25/12/2026) -->
@@ -1928,7 +1943,7 @@ function thuocQLBaoTri(){   // Loại sự cố, Thời hạn: không có tab ri
 function veQuanLyBaoTri(){ diToi('baotriql'); }
 const TEN_MUC_CD = {chinhanh:'Chi nhánh', taikhoan:'Tài khoản', loaisuco:'Loại sự cố', quytac:'Quy tắc vận hành', sla:'Thời hạn & điều phối',
   ketnoi:'Telegram & app', baomat:'Đăng nhập & phiên', luuluong:'Lưu lượng truy cập', canhan:'Tài khoản của tôi'};
-const TEN_TRANG = {tongquan:'Tổng quan', baotri:'Sự cố', 'dat-phong':'Đặt phòng', caidat:'Cài đặt', danhgia:'Đánh giá khách hàng', baocao:'Báo cáo sự cố', baotriql:'Quản lý Bảo trì', thanhtoan:'Thanh toán nội bộ', nhansu:'Nhân sự & phân công', marketing:'Marketing'};
+const TEN_TRANG = {dieuhanh:'Điều hành', tongquan:'Tổng quan', baotri:'Sự cố', 'dat-phong':'Đặt phòng', caidat:'Cài đặt', danhgia:'Đánh giá khách hàng', baocao:'Báo cáo sự cố', baotriql:'Quản lý Bảo trì', thanhtoan:'Thanh toán nội bộ', nhansu:'Nhân sự & phân công', marketing:'Marketing'};
 function moMenu(){ $('sideNav').classList.add('open'); }
 function dongMenu(){ $('sideNav').classList.remove('open'); }
 /** Đi tới 1 trang: 'tongquan' | 'baotri' | 'dat-phong' | 'cd:<mục cài đặt>'; view = view con của Bảo trì. */
@@ -1965,7 +1980,9 @@ function bamTabCaiDat(el){
 const PHIEN_BAN_GD = (document.querySelector('meta[name="bmb-phien-ban"]') || {}).content || '';
 const MOD_VER = PHIEN_BAN_GD || '20261124c';
 let PHIEN_BAN_MC = '';   // số phiên bản Worker (khoi_dong trả về)
+let CO_XEM_NHU = false;   // khoi_dong báo: tài khoản này là chủ hệ thống → có nút "Xem như" ở danh sách tài khoản
 const MODULES = {
+  dieuhanh: { src:'mod/dieuhanh.js', ten:'Điều hành' },   // 27/12/2026: tổng quan cho lãnh đạo — quyền LANHDAO.XEM (chỉ chủ hệ thống cấp)
   danhgia: { src:'mod/danhgia.js', ten:'Đánh giá khách hàng' },
   baocao: { src:'mod/baocao.js', ten:'Báo cáo sự cố' },   // 08/12/2026: báo cáo tổng hợp + xuất Excel dashboard
   'dat-phong': { src:'mod/datphong.js', ten:'Đặt phòng' },
@@ -2043,6 +2060,7 @@ const MOD_CTX = {
   // Đặt phòng: dữ liệu đơn do VỎ giữ (cần cả khi chưa mở tab: số đếm, chuông đơn mới, Tổng quan)
   // Quản lý Bảo trì (25/12/2026)
   moMuc: d => { diToi(d); TU_QLBT = true; capNhatDieuHuong(); },
+  diToi: (d, v) => diToi(d, v),
   moPhieuDaXoa: async () => { if(await napBaoTri()) xemSuCoDaXoa(); },
   napLaiQuyen: async () => { try{ const j = await api({ action:'quyen_cua_toi' }, { nen:true }); if(j && j.ok && j.quyen) datQuyen(j.quyen, j.danhMuc || {}); }catch(e){} },
   donPhong: () => DATA,
@@ -2122,6 +2140,7 @@ function apDungQuyenGiaoDien(){
   capNhatTabThanhToan();
   capNhatTabNhanSu();
   capNhatTabMarketing();
+  capNhatTabDieuHanh();
   // Tài khoản theo người (không gắn chi nhánh) mà được phân công chi nhánh → tiêu đề ghi đúng chi nhánh thay vì "Toàn hệ thống"
   if(!SESSION.branchId && SESSION.role !== 'admin'){ const e = QUYEN['BAOTRI.BAO'] || QUYEN['BAOTRI.XEM'];
     if(e && !e.tatCa && (e.chiNhanh||[]).length) $('hBranch').textContent = e.chiNhanh.length === 1 ? (e.chiNhanh[0].ten || e.chiNhanh[0].id) : e.chiNhanh.length + ' chi nhánh: ' + e.chiNhanh.map(c => c.ten || c.id).join(', '); }
@@ -2152,7 +2171,7 @@ function capNhatTabThanhToan(){
 }
 /* ─── NHÂN SỰ & PHÂN CÔNG (19/12/2026): tab chỉ hiện khi có quyền NHANSU.PHANCONG (mặc định admin) ─── */
 function capNhatTabNhanSu(){
-  const co = !!SESSION && coQ('NHANSU.PHANCONG');
+  const co = !!SESSION && (coQ('NHANSU.PHANCONG') || coQ('NHANSU.XEM'));   // NHANSU.XEM: chỉ xem (lãnh đạo, 27/12/2026)
   $('tabNhanSu').style.display = co ? '' : 'none'; $('sideNhanSu').style.display = co ? '' : 'none';
   if(!co && TAB==='nhansu') switchTab(document.querySelector('.tab[data-t="caidat"]'));
 }
@@ -2163,6 +2182,37 @@ function capNhatTabMarketing(){
   $('tabMarketing').style.display = co ? '' : 'none'; $('sideMarketing').style.display = co ? '' : 'none';
   if(!co && TAB==='marketing') switchTab(document.querySelector('.tab[data-t="caidat"]'));
 }
+/* ─── ĐIỀU HÀNH (27/12/2026): trang tổng quan cho lãnh đạo, quyền LANHDAO.XEM (chỉ chủ hệ thống cấp) ───
+   Người có quyền này còn được máy chủ cho xem (chỉ xem) các module khác; khi mở module đó thì hiện dải "Chế độ chỉ xem · ← Về Điều hành". */
+const coDieuHanh = () => !!SESSION && coQ('LANHDAO.XEM');
+function capNhatTabDieuHanh(){
+  const co = coDieuHanh();
+  $('tabDieuHanh').style.display = co ? '' : 'none'; $('sideDieuHanh').style.display = co ? '' : 'none';
+  if(!co && TAB==='dieuhanh') switchTab(document.querySelector('.tab[data-t="caidat"]'));
+  capNhatDaiLanhDao();
+}
+/** Module nào lãnh đạo còn có quyền làm việc thật (không chỉ xem) → dải chỉ hiện nút quay về, không ghi "chỉ xem". */
+function ldLamDuoc(tab){
+  if(tab === 'thanhtoan') return coMotTrong('THANHTOAN', ['DUYET','DUYET_CAO','NHU_CAU','NHU_CAU_QC','KT_KHO','KT_THUCHI','KTT','CHI','LAP_LENH','TAO','TAO_MUA']);
+  if(tab === 'nhansu') return coQ('NHANSU.PHANCONG');
+  if(tab === 'baotri' || tab === 'baocao') return coMotTrong('BAOTRI', ['BAO','XACNHAN','TIEPNHAN','DIEUPHOI','DONG']);
+  if(tab === 'dat-phong') return coQ('DATPHONG.DUYET');
+  if(tab === 'danhgia') return coQ('DANHGIA.XULY');
+  if(tab === 'marketing') return coMotTrong('MARKETING', ['SOAN','BAT_TAT','KHO_MA','DOISOAT','MENU','PHAN_QUYEN']);
+  return false;
+}
+function capNhatDaiLanhDao(){
+  const d = $('ldDai'); if(!d) return;
+  const hien = coDieuHanh() && !SESSION.xemNhu && TAB !== 'dieuhanh' && TAB !== 'caidat' && TAB !== 'tongquan';
+  d.hidden = !hien;
+  if(hien) $('ldDaiChu').textContent = ldLamDuoc(TAB) ? '📊 Mở từ trang Điều hành' : '👁 Chế độ chỉ xem · số liệu toàn chuỗi';
+}
+/** #dieuhanh (nút "Mở Điều hành" trong bản tin Telegram 8 giờ sáng) → mở thẳng trang Điều hành. */
+function moDieuHanhTuLink(){
+  if(!/^#dieuhanh/.test(location.hash || '')) return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  if(coDieuHanh()) diToi('dieuhanh');
+}
 /* ─── TAB MỞ ĐẦU = VIỆC CHÍNH (anh Hưng chốt 25/12/2026, quy tắc chung) ───
    Ai mở app cũng vào thẳng nơi họ phải xử lý hằng ngày: Bảo trì / QC → Sự cố, Kế toán → Thanh toán, Marketing → Marketing…
    Tính theo QUYỀN, không theo tên vai trò. Thêm module mới thì thêm đúng 1 dòng ở đây. */
@@ -2170,6 +2220,7 @@ const coMotTrong = (mod, ds) => ds.some(k => coQ(mod + '.' + k));
 function tabChinh(){
   if(!SESSION) return 'caidat';
   if(SESSION.role === 'admin') return 'tongquan';
+  if(coQ('LANHDAO.XEM')) return 'dieuhanh';                                                                  // lãnh đạo (TGĐ…): tổng quan trước
   if(isKyThuat() || SESSION.role === 'manager') return 'baotri';
   if(SESSION.role === 'giamsat' && coQ('DANHGIA.XEM')) return 'danhgia';
   if(coMotTrong('BAOTRI', ['TIEPNHAN','DIEUPHOI','DONG'])) return 'baotri';                                   // điều phối Bảo trì
@@ -2218,6 +2269,7 @@ async function napQuyenDanhGia(){
   if((xem || qr) && m) diToi('danhgia', m[1] || '');
   moThanhToanTuLink();
   moMarketingTuLink();
+  moDieuHanhTuLink();
   capNhatTheChuaQuyen();
   moTabChinh();
 }
@@ -2516,6 +2568,10 @@ async function api(payload, tuyChon){
         if(SESSION && SESSION.token === tokenUsed) logout('Phiên đã hết hạn. Đăng nhập lại nhé.');
         throw new Error('BAD_TOKEN');
       }
+      if(j.error === 'XEM_NHU_CHI_DOC'){   // đang Xem như: máy chủ chặn mọi thao tác ghi
+        if(!nen && Date.now() - (api._xnBao || 0) > 8000){ api._xnBao = Date.now(); toast('Đang xem như: chỉ xem, không thao tác được.','bad'); }
+        return j;
+      }
       // Chức năng chưa chuyển sang hệ thống mới (giai đoạn chuyển đổi) — báo rõ, không coi là lỗi mạng.
       if(j.error === 'CHUA_HO_TRO'){
         // Từ 05/11/2026: hệ thống đã chạy hẳn trên Cloudflare — gặp mã này gần như chắc chắn là admin.html
@@ -2735,6 +2791,8 @@ async function enterApp(){
   $('hRole').textContent = SESSION.fullName || SESSION.user;
   $('hBadge').textContent = ROLE_LABEL[SESSION.role] || SESSION.role;
   $('hBadge').className = 'badge' + (SESSION.role==='admin' ? ' admin' : '');
+  hienDaiXemNhu();
+  try{ const m = sessionStorage.getItem(CFG.PREFIX+'xnMsg'); if(m){ sessionStorage.removeItem(CFG.PREFIX+'xnMsg'); setTimeout(()=>toast(m,'ok'), 600); } }catch(e){}
   // Đặt lại RÕ RÀNG cả 2 chiều hiện/ẩn theo vai trò của phiên ĐANG đăng nhập — app không tải lại
   // trang giữa các lượt đăng xuất/đăng nhập, nên DOM vẫn giữ nguyên trạng thái của tài khoản TRƯỚC
   // đó nếu chỉ set display khi ĐÚNG điều kiện mà quên set lại khi KHÔNG đúng. Lỗi cũ (tới 19/09/2026):
@@ -2829,6 +2887,7 @@ async function khoiDongDuLieu(){
 
     if(j.settings) PUBLIC_SETTINGS = j.settings;
     if(j.phienBanMayChu) PHIEN_BAN_MC = j.phienBanMayChu;
+    CO_XEM_NHU = !!j.coXemNhu && !SESSION.xemNhu;
     const quyenCu = JSON.stringify(QUYEN);
     if(j.quyen) QUYEN = j.quyen;   // quyền thật (24/11/2026) — trước mọi chỗ dựng giao diện theo quyền bên dưới
     BRANCHES = j.branches || [];
@@ -3488,7 +3547,42 @@ setInterval(()=>{
  *  lại trang xoá sạch TOÀN BỘ biến JS trong bộ nhớ, chặn đứt cả lớp lỗi này, không phải vá từng biến
  *  một mỗi lần phát hiện thêm. Thông điệp (reason) gửi qua sessionStorage vì tải lại trang xoá hết
  *  biến JS, không truyền thẳng được. */
+/* ─── XEM NHƯ (27/12/2026): chỉ chủ hệ thống (sieu_admin=2) — xem app bằng tài khoản người khác để hỗ trợ, CHỈ XEM ───
+   Máy chủ chặn mọi thao tác ghi (XEM_NHU_CHI_DOC), che STK/SĐT, phiên 30 phút, ghi nhật ký riêng. Người được xem không nhận
+   thông báo gì. Phiên xem như chỉ nằm trong tab này (sessionStorage); phiên thật (localStorage) giữ nguyên. */
+async function batXemNhu(taikhoan){
+  const lyDo = (prompt('Xem như @'+taikhoan+' trong 30 phút, chỉ xem.\nLý do (ghi vào nhật ký của chủ hệ thống):') || '').trim();
+  if(!lyDo) return;
+  try{
+    const j = await api({ action:'xn_bat', taikhoan, lyDo });
+    if(!j.ok) throw new Error(j.error);
+    sessionStorage.setItem(CFG.PREFIX+'xn', JSON.stringify(j.session));
+    location.reload();
+  }catch(e){
+    toast(({CAN_LY_DO:'Ghi lý do ít nhất 3 ký tự.', KHONG_XEM_ADMIN:'Không xem như tài khoản admin.', TAI_KHOAN_DA_KHOA:'Tài khoản này đang tắt.'})[e.message] || 'Chưa mở được chế độ xem như.','bad');
+  }
+}
+async function thoatXemNhu(){
+  try{ await api({ action:'xn_tat' }); }catch(e){}
+  try{ sessionStorage.removeItem(CFG.PREFIX+'xn'); sessionStorage.setItem(CFG.PREFIX+'xnMsg', 'Đã thoát xem như.'); }catch(e){}
+  location.reload();
+}
+let _xnDem = 0;
+function hienDaiXemNhu(){
+  const d = $('xnDai'), x = SESSION && SESSION.xemNhu;
+  d.hidden = !x; clearInterval(_xnDem);
+  if(!x) return;
+  $('xnTen').textContent = (x.ten || SESSION.user) + ' (@' + SESSION.user + ')';
+  document.title = '👁 ' + document.title;
+  const ve = () => { const con = x.hetMs - Date.now(); if(con <= 0){ clearInterval(_xnDem); logout('Phiên đã hết hạn.'); return; }
+    const p = Math.floor(con/60000), g = Math.floor(con%60000/1000); $('xnCon').textContent = p + ':' + String(g).padStart(2,'0'); };
+  ve(); _xnDem = setInterval(ve, 1000);
+}
 function logout(reason){
+  if(SESSION && SESSION.xemNhu){   // đang Xem như: chỉ bỏ phiên xem như của tab này, phiên thật của chủ hệ thống vẫn nguyên
+    try{ sessionStorage.removeItem(CFG.PREFIX+'xn'); sessionStorage.setItem(CFG.PREFIX+'xnMsg', reason && /hết hạn/.test(reason) ? 'Đã hết thời gian xem như.' : 'Đã thoát xem như.'); }catch(e){}
+    location.reload(); return;
+  }
   localStorage.removeItem(CFG.PREFIX+'s');
   if(reason) sessionStorage.setItem(CFG.PREFIX+'logoutMsg', reason);
   location.reload();
@@ -3545,6 +3639,7 @@ function switchTab(el, khongTai){   // khongTai = true: chỉ đổi giao diện
     });
   } else delete $('caidat').dataset.loc;
   capNhatDieuHuong();
+  capNhatDaiLanhDao();
   if(!isBaoTri) document.body.classList.remove('kb-mode');
 
   // Vào tab Bảo trì: admin mặc định mở ra là view Bảng (theo yêu cầu, mới 08/09/2026) — luôn đặt lại
@@ -4431,6 +4526,7 @@ function drawTaiKhoanList(){
         <div class="kebab-menu">
           <button class="kebab-item" onclick="openSuaTaiKhoan('${esc(u.taikhoan)}')">Sửa</button>
           ${(SESSION && SESSION.role==='admin') ? `<button class="kebab-item" onclick="moPhanQuyen('${esc(u.taikhoan)}')">Phân quyền (tick chọn)…</button>` : ''}
+          ${(CO_XEM_NHU && u.vaitro!=='admin' && u.kichhoat) ? `<button class="kebab-item" onclick="batXemNhu('${esc(u.taikhoan)}')">👁 Xem như tài khoản này (chỉ xem, 30 phút)…</button>` : ''}
           <button class="kebab-item" onclick="chanBamKep(this,adminDoiMatKhau,'${esc(u.taikhoan)}')">Đổi mật khẩu</button>
           <button class="kebab-item ok" onclick="chanBamKep(this,adminMoKhoaDangNhap,'${esc(u.taikhoan)}')">Mở khoá đăng nhập (gõ sai quá 5 lần)</button>
           ${u.vaitro!=='admin' ? `<button class="kebab-item ${u.doiMkBat?'bad':'ok'}" onclick="chanBamKep(this,adminToggleDoiMK,'${esc(u.taikhoan)}',${!u.doiMkBat})">${u.doiMkBat?'Khoá tự đổi mật khẩu':'Mở tự đổi mật khẩu'}</button>` : ''}
@@ -4961,6 +5057,11 @@ async function doiVeTuApp(ve){
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}   // bỏ vé khỏi thanh địa chỉ
     doiVeTuApp(veM[1]); return;
   }
+  // Xem như (chủ hệ thống): phiên chỉ nằm trong tab này (sessionStorage), hết 30 phút thì bỏ, quay về phiên thật
+  try{
+    const xn = sessionStorage.getItem(CFG.PREFIX+'xn');
+    if(xn){ const x = JSON.parse(xn); if(x && x.xemNhu && x.xemNhu.hetMs > Date.now() && /^XN\./.test(x.token||'')){ SESSION = x; enterApp(); return; } sessionStorage.removeItem(CFG.PREFIX+'xn'); }
+  }catch(e){}
   const s = localStorage.getItem(CFG.PREFIX+'s');
   if(s){ try{ SESSION = JSON.parse(s); enterApp(); return; }catch(e){} }
   capNhatNutVanTayLogin();

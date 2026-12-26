@@ -6,7 +6,7 @@
      dính từ môi trường trước sang).
    Mã nguồn Worker + schema KHÔNG nằm trong repo này (repo công khai) — chúng ở kho riêng BMB-worker,
    clone cạnh repo này là test tự tìm thấy. Xem test/README.md. */
-import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, existsSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -59,6 +59,9 @@ export async function taoMoiTruong(tuyChon = {}) {
   const tam = mkdtempSync(join(tmpdir(), 'bmb-wk-'));
   const file = join(tam, 'worker.mjs');
   writeFileSync(file, readFileSync(DUONG_WORKER, 'utf-8'));
+  // Từ 27/12/2026 Worker có tệp con (src/mod/*.js, index.js import vào) → chép kèm, khai "type": "module" cho Node
+  const thuMucMod = join(dirname(DUONG_WORKER), 'mod');
+  if (existsSync(thuMucMod)) { cpSync(thuMucMod, join(tam, 'mod'), { recursive: true }); writeFileSync(join(tam, 'package.json'), '{"type":"module"}'); }
   const worker = (await import(pathToFileURL(file).href + '?v=' + (++demModule))).default;
 
   const env = { DB, ANH, SECRET, LEGACY_SECRET: LEGACY, TG_BAT: '1', ...(tuyChon.env || {}) };

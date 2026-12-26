@@ -161,9 +161,9 @@
     $('mnsKpi').innerHTML = kpi.map(k => `<button type="button" class="${k[3]}" data-tab="${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></button>`).join('');
     const tabs = [['cn', '🏠 Chi nhánh'], ['nv', '👤 Nhân viên'], ['vung', '🗺️ Vùng &amp; phòng ban'], ['ls', '🕘 Lịch sử']];
     $('mnsTabs').innerHTML = tabs.map(t => `<button type="button" data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}</button>`).join('') +
-      (D.toanChuoi && TAB === 'nv' ? '<button type="button" data-act="nvMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm nhân viên</button>' : '') +
-      (D.toanChuoi && TAB === 'vung' ? '<button type="button" data-act="vungMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm vùng</button><button type="button" data-act="pbMoi">➕ Thêm phòng ban</button>' : '') +
-      (D.toanChuoi && TAB !== 'ls' ? '<button type="button" data-act="nhap">📥 Nhập từ Excel</button>' : '') +
+      ((D.toanChuoi && !D.chiXem) && TAB === 'nv' ? '<button type="button" data-act="nvMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm nhân viên</button>' : '') +
+      ((D.toanChuoi && !D.chiXem) && TAB === 'vung' ? '<button type="button" data-act="vungMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm vùng</button><button type="button" data-act="pbMoi">➕ Thêm phòng ban</button>' : '') +
+      ((D.toanChuoi && !D.chiXem) && TAB !== 'ls' ? '<button type="button" data-act="nhap">📥 Nhập từ Excel</button>' : '') +
       `<input id="mnsTim" placeholder="🔎 Tìm tên, mã, chi nhánh… (gõ không dấu được)" value="${esc($('mnsTim') ? $('mnsTim').value : '')}">`;
     veNoi();
   }
@@ -203,13 +203,13 @@
   function veNV() {
     const ds = (D.nhanVien || []).filter(n => (HIEN_NGHI || n.dangLam) && khop(n.hoTen + ' ' + n.ma + ' ' + n.username + ' ' + n.maMis + ' ' + (n.maHrm || '') + ' ' + (n.chucDanh || '') + ' ' + (n.phongBan || []).map(p => p.ten).join(' ') + ' ' + (n.pho || []).map(tenCN).join(' ') + ' ' + n.quanLy.map(tenCN).join(' ')));
     const loc = `<label style="display:inline-flex;gap:6px;align-items:center;margin-bottom:10px;font-size:13px"><input type="checkbox" id="mnsHienNghi" ${HIEN_NGHI ? 'checked' : ''}> Hiện cả người đã nghỉ</label>`;
-    if (!ds.length) return loc + `<div class="mns-trong"><div class="big">👤</div>${(D.nhanVien || []).length ? 'Không có nhân viên khớp.' : 'Chưa có nhân viên nào.' + (D.toanChuoi ? '<br><br><button type="button" class="btn btn-y btn-sm" data-act="nvMoi">➕ Thêm nhân viên đầu tiên</button>' : '')}</div>`;
+    if (!ds.length) return loc + `<div class="mns-trong"><div class="big">👤</div>${(D.nhanVien || []).length ? 'Không có nhân viên khớp.' : 'Chưa có nhân viên nào.' + ((D.toanChuoi && !D.chiXem) ? '<br><br><button type="button" class="btn btn-y btn-sm" data-act="nvMoi">➕ Thêm nhân viên đầu tiên</button>' : '')}</div>`;
     return loc + `<div class="tblwrap"><table class="mns-bang"><thead><tr><th>Mã</th><th>Họ tên</th><th>Tài khoản</th><th>Đang phụ trách</th><th>Báo cáo cho</th><th>Mã MIS / HRM</th><th></th></tr></thead><tbody>` +
       ds.map(n => `<tr class="${n.dangLam ? '' : 'nghi'}"><td><b>${esc(n.ma)}</b></td><td><b>${esc(n.hoTen)}</b>${n.chucDanh ? `<br><small>${esc(n.chucDanh)}</small>` : ''}${n.dangLam ? '' : `<br><span class="mns-chip do">Đã nghỉ ${esc(ngayGio(n.nghiLuc).slice(0, 10))}</span>`}${n.ghiChu ? `<br><small style="color:var(--txt-mute)">${esc(n.ghiChu)}</small>` : ''}</td>
         <td>${n.username ? `<span class="mns-chip">${esc(n.username)}</span>${n.taiKhoanHoatDong ? '' : '<span class="mns-chip do">đã khoá</span>'}` : '<span class="mns-chip cam">chưa gắn</span>'}</td>
         <td>${n.quanLy.map(id => `<span class="mns-chip xanh">👤 ${esc(tenCN(id))}</span>`).join('')}${(n.pho || []).map(id => `<span class="mns-chip">🤝 phó ${esc(tenCN(id))}</span>`).join('')}${n.trucThay.map(id => `<span class="mns-chip">🧭 ${esc(tenCN(id))}</span>`).join('')}${n.truongVung.map(v => `<span class="mns-chip cam">🗺️ quản lý ${esc(((D.vung || []).find(x => x.ma === v) || {}).ten || v)}</span>`).join('')}${(n.phongBan || []).map(p => `<span class="mns-chip xam">🏢 ${p.dungDau ? 'đứng đầu ' : ''}${esc(p.ten)}</span>`).join('')}</td>
         <td>${(n.baoCaoCho || []).map(esc).join(', ')}</td><td>${[n.maMis && 'MIS ' + n.maMis, n.maHrm && 'HRM ' + n.maHrm].filter(Boolean).map(esc).join('<br>')}</td>
-        <td style="white-space:nowrap">${D.toanChuoi && n.dangLam ? `<button type="button" class="btn btn-ghost btn-sm" data-act="nvSua" data-ma="${esc(n.ma)}">✏️ Sửa</button> <button type="button" class="btn btn-bad btn-sm" data-act="nvNghi" data-ma="${esc(n.ma)}">🚪 Nghỉ việc</button>` : ''}</td></tr>`).join('') +
+        <td style="white-space:nowrap">${(D.toanChuoi && !D.chiXem) && n.dangLam ? `<button type="button" class="btn btn-ghost btn-sm" data-act="nvSua" data-ma="${esc(n.ma)}">✏️ Sửa</button> <button type="button" class="btn btn-bad btn-sm" data-act="nvNghi" data-ma="${esc(n.ma)}">🚪 Nghỉ việc</button>` : ''}</td></tr>`).join('') +
       '</tbody></table></div>';
   }
 
@@ -223,12 +223,12 @@
       <h4>🗺️ ${esc(v.ten)} <span class="mns-nhan">${v.chiNhanh.length} chi nhánh</span></h4>
       <div class="mns-dong">🧑‍💼 Quản lý vùng: ${v.truongVHTen ? '<b>' + esc(v.truongVHTen) + '</b>' : '<span class="mns-chip cam">chưa có</span>'}</div>
       <div class="mns-dong">🏠 ${v.chiNhanh.length ? v.chiNhanh.map(id => `<span class="mns-chip">${esc(tenCN(id))}</span>`).join('') : '<span class="mns-chip xam">chưa có chi nhánh</span>'}</div>
-      ${D.toanChuoi ? `<div class="mns-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="vungSua" data-ma="${esc(v.ma)}">✏️ Sửa vùng</button></div>` : ''}</article>`).join('');
+      ${(D.toanChuoi && !D.chiXem) ? `<div class="mns-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="vungSua" data-ma="${esc(v.ma)}">✏️ Sửa vùng</button></div>` : ''}</article>`).join('');
     const thePB = pb.map((p, i) => `<article class="mns-the" style="--m:${mau[(i + 2) % 5]}">
       <h4>🏢 ${esc(p.ten)} <span class="mns-nhan">${p.thanhVien.length + (p.truong ? 1 : 0)} người</span></h4>
       <div class="mns-dong">🧑‍💼 Đứng đầu: ${p.truongTen ? '<b>' + esc(p.truongTen) + '</b>' : '<span class="mns-chip xam">chưa ghi</span>'}</div>
       <div class="mns-dong">${p.thanhVien.map(t => `<span class="mns-chip">${esc(t.hoTen)}</span>`).join('')}</div>
-      ${D.toanChuoi ? `<div class="mns-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="pbSua" data-ma="${esc(p.ma)}">✏️ Sửa</button></div>` : ''}</article>`).join('');
+      ${(D.toanChuoi && !D.chiXem) ? `<div class="mns-nut"><button type="button" class="btn btn-ghost btn-sm" data-act="pbSua" data-ma="${esc(p.ma)}">✏️ Sửa</button></div>` : ''}</article>`).join('');
     return goiY + (theVung ? '<div class="mns-luoi">' + theVung + '</div>' : `<div class="mns-trong"><div class="big">🗺️</div>${(D.vung || []).length ? 'Không có vùng khớp.' : 'Chưa có vùng nào.'}</div>`) +
       (thePB ? '<h3 style="margin:18px 0 10px;font:800 17px/1.2 \'Baloo 2\',sans-serif">🏢 Phòng ban</h3><div class="mns-luoi">' + thePB + '</div>' : '');
   }
