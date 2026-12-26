@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.26-2">
+<meta name="bmb-phien-ban" content="2026.12.26-3">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -1354,7 +1354,7 @@ select.ln-goc{display:none!important}
     </div>
 
     <!-- Tài khoản chưa được cấp quyền nào: chỉ thấy Cài đặt thì giải thích để khỏi tưởng app hỏng (26/12/2026) -->
-    <div data-nhom="canhan" class="form-card" id="cardChuaQuyen" hidden style="max-width:640px;margin-top:14px;border-left:4px solid var(--y,#FFC928)">
+    <div class="form-card" id="cardChuaQuyen" hidden style="display:none;max-width:640px;margin-top:14px;border-left:4px solid var(--y,#FFC928)">
       <h3 style="font-size:17px;margin-bottom:4px">🔒 Tài khoản này chưa được cấp quyền làm việc nào</h3>
       <p style="color:var(--txt-mute);font-size:13.5px;line-height:1.55;margin:0">Bạn đăng nhập đúng rồi, chỉ là chưa có chức năng nào được mở. Nhờ quản trị viên (IT) tick quyền cho tài khoản <b id="chuaQuyenTen"></b> rồi đăng nhập lại. Trong lúc chờ, bạn vẫn đổi được giao diện và mật khẩu ở bên dưới.</p>
     </div>
@@ -2225,7 +2225,7 @@ async function napQuyenDanhGia(){
 function capNhatTheChuaQuyen(){
   const the = $('cardChuaQuyen'); if(!the) return;
   const chua = !!SESSION && SESSION.role !== 'admin' && SESSION.role !== 'manager' && !isKyThuat() && tabChinh() === 'caidat';
-  the.hidden = !chua;
+  the.hidden = !chua; the.style.display = chua ? '' : 'none';
   if(chua) $('chuaQuyenTen').textContent = SESSION.fullName || SESSION.user || '';
 }
 /** #marketing → mở thẳng thẻ Marketing. */
@@ -4432,6 +4432,7 @@ function drawTaiKhoanList(){
           <button class="kebab-item" onclick="openSuaTaiKhoan('${esc(u.taikhoan)}')">Sửa</button>
           ${(SESSION && SESSION.role==='admin') ? `<button class="kebab-item" onclick="moPhanQuyen('${esc(u.taikhoan)}')">Phân quyền (tick chọn)…</button>` : ''}
           <button class="kebab-item" onclick="chanBamKep(this,adminDoiMatKhau,'${esc(u.taikhoan)}')">Đổi mật khẩu</button>
+          <button class="kebab-item ok" onclick="chanBamKep(this,adminMoKhoaDangNhap,'${esc(u.taikhoan)}')">Mở khoá đăng nhập (gõ sai quá 5 lần)</button>
           ${u.vaitro!=='admin' ? `<button class="kebab-item ${u.doiMkBat?'bad':'ok'}" onclick="chanBamKep(this,adminToggleDoiMK,'${esc(u.taikhoan)}',${!u.doiMkBat})">${u.doiMkBat?'Khoá tự đổi mật khẩu':'Mở tự đổi mật khẩu'}</button>` : ''}
           <button class="kebab-item ${u.kichhoat?'bad':'ok'}" onclick="chanBamKep(this,adminToggleKichHoat,'${esc(u.taikhoan)}',${!u.kichhoat})">${u.kichhoat?'Vô hiệu hoá':'Bật lại'}</button>
           <button class="kebab-item bad" onclick="chanBamKep(this,xoaTaiKhoanUI,'${esc(u.taikhoan)}')">Xoá</button>
@@ -4649,6 +4650,15 @@ async function adminToggleKichHoat(taikhoan, bat){
 /** Bật/khoá quyền tự đổi mật khẩu của 1 tài khoản (không áp dụng cho admin — luôn được phép).
  *  Chỉ bật/tắt tính năng, KHÔNG đổi mật khẩu hiện tại, KHÔNG đăng xuất thiết bị nào — vân tay đã
  *  bật trên máy người đó vẫn hoạt động bình thường dù khoá/mở đổi mật khẩu. */
+/** Mở khoá ngay cho người gõ sai mật khẩu quá 5 lần (không cần đợi 15 phút). Đặt lại mật khẩu cũng tự mở khoá. */
+async function adminMoKhoaDangNhap(taikhoan){
+  try{
+    const j = await api({action:'taikhoan_mo_khoa', taikhoan});
+    if(!j.ok) throw new Error(j.error);
+    toast('Đã mở khoá đăng nhập cho '+taikhoan+'.','ok');
+  }catch(e){ toast('Không mở khoá được.','bad'); }
+}
+
 async function adminToggleDoiMK(taikhoan, bat){
   try{
     const j = await api({action:'taikhoan_doimk_quyen', taikhoan, bat});

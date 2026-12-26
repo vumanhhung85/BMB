@@ -47,6 +47,47 @@ kb('Đặt lại mật khẩu hàng loạt: máy chủ đòi chữ XACNHAN (gọ
   dung(j.ok && j.soLuong >= 4, 'có xác nhận thì chạy: ' + JSON.stringify(j));
   dung(hashCu() !== truoc, 'mật khẩu đã đổi');
 });
+kb('Khoá đăng nhập theo (tên + IP): người lạ ở IP khác không khoá được người thật; đặt lại mật khẩu / nút Mở khoá thì vào được ngay; hết 15 phút tự mở', async () => {
+  const m = await chuanBi();
+  const dn = (user, hash, ip) => m.worker.fetch(new Request('https://bmb-test.local/', {
+    method: 'POST', headers: { 'Content-Type': 'text/plain', ...(ip ? { 'CF-Connecting-IP': ip } : {}) },
+    body: JSON.stringify({ action: 'login', user, hash, thietBi: 'x' })
+  }), m.env, { waitUntil: () => {} }).then(r => r.json());
+  const { createHash } = await import('node:crypto');
+  const h = (u, p) => createHash('sha256').update(u + '::' + p + '::boom').digest('hex');
+  // người lạ gõ sai 6 lần từ IP 9.9.9.9 → bị khoá ở IP đó
+  for (let i = 0; i < 5; i++) bang((await dn('ql01', 'sai', '9.9.9.9')).error, 'BAD_LOGIN');
+  bang((await dn('ql01', 'sai', '9.9.9.9')).error, 'LOCKED', 'IP lạ bị khoá');
+  bang((await dn('ql01', h('ql01', '1234'), '9.9.9.9')).error, 'LOCKED', 'dù đúng mật khẩu, ở IP đã khoá vẫn chờ');
+  dung((await dn('ql01', h('ql01', '1234'), '1.1.1.1')).ok, 'người thật ở IP khác vẫn vào được');
+  // quên mật khẩu: gõ sai 5 lần ở IP của mình, rồi IT đặt lại mật khẩu → vào ngay
+  for (let i = 0; i < 5; i++) await dn('ql02', 'sai', '2.2.2.2');
+  bang((await dn('ql02', h('ql02', '1234'), '2.2.2.2')).error, 'LOCKED');
+  dung((await m.goi('taikhoan_doimk', { taikhoan: 'ql02', matkhauMoi: 'moi5678' }, m.tk.admin)).ok);
+  dung((await dn('ql02', h('ql02', 'moi5678'), '2.2.2.2')).ok, 'IT đặt lại mật khẩu thì vào ngay, không đợi 15 phút');
+  // nút Mở khoá: chỉ admin
+  for (let i = 0; i < 5; i++) await dn('kt1', 'sai', '3.3.3.3');
+  bang((await dn('kt1', h('kt1', '1234'), '3.3.3.3')).error, 'LOCKED');
+  bang((await m.goi('taikhoan_mo_khoa', { taikhoan: 'kt1' }, m.tk.ql01)).error, 'FORBIDDEN');
+  dung((await m.goi('taikhoan_mo_khoa', { taikhoan: 'kt1' }, m.tk.admin)).ok);
+  dung((await dn('kt1', h('kt1', '1234'), '3.3.3.3')).ok, 'mở khoá xong vào được');
+  // hết 15 phút tự mở
+  for (let i = 0; i < 5; i++) await dn('ktm1', 'sai', '4.4.4.4');
+  bang((await dn('ktm1', h('ktm1', '1234'), '4.4.4.4')).error, 'LOCKED');
+  m.sql(`SELECT 1`); m.DB._db.prepare(`UPDATE nhat_ky SET luc = luc - 16*60*1000 WHERE loai='BAD_LOGIN'`).run();
+  dung((await dn('ktm1', h('ktm1', '1234'), '4.4.4.4')).ok, 'hết 15 phút tự mở');
+});
+kb('Giám sát: mặc định KHÔNG thấy SĐT khách; được tick DANHGIA.XEM_SDT thì thấy; vẫn xem được đánh giá', async () => {
+  const m = await chuanBi();
+  dung((await m.goi('taikhoan_them', { taikhoan: 'gs9', hoten: 'Giám sát', vaitro: 'giamsat', matkhau: '1234' }, m.tk.admin)).ok);
+  const gs = await m.dangNhap('gs9');
+  let q = await m.goi('quyen_cua_toi', {}, gs);
+  dung(q.quyen['DANHGIA.XEM'], 'vẫn xem được đánh giá');
+  dung(!q.quyen['DANHGIA.XEM_SDT'], 'không còn SĐT mặc định: ' + JSON.stringify(q.quyen));
+  dung((await m.goi('quyen_cap', { taikhoan: 'gs9', quyen: 'DANHGIA.XEM_SDT', phamVi: 'TATCA' }, m.tk.admin)).ok);
+  q = await m.goi('quyen_cua_toi', {}, gs);
+  dung(q.quyen['DANHGIA.XEM_SDT'], 'tick xong thì có');
+});
 kb('Action không có trong Worker → CHUA_HO_TRO (không im lặng)', async () => {
   const m = await chuanBi();
   bang((await m.goi('khong_co_that', {}, m.tk.admin)).error, 'CHUA_HO_TRO');
