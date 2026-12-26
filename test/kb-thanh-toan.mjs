@@ -88,8 +88,10 @@ async function ttChuanBi(tuyChon) {
 kb('Thanh toán · vai trò nghiepvu: dựng lại bảng tài khoản 1 lần, không gắn chi nhánh, không quyền mặc định', async () => {
   const m = await taoMoiTruong();
   const admin = await m.dangNhap('admin');
+  // DB cũ (trước 14/12) chưa có nghiepvu trong CHECK — schema.sql nay đã có, nên giả lập lại bản cũ
+  m.DB._db.exec(`PRAGMA writable_schema=1; UPDATE sqlite_master SET sql=replace(sql, ',''nghiepvu'')', ')') WHERE type='table' AND name='tai_khoan'; PRAGMA writable_schema=0;`);
   const truoc = m.sql('SELECT COUNT(*) n FROM tai_khoan')[0].n;
-  dung(!m.sql(`SELECT sql FROM sqlite_master WHERE name='tai_khoan'`)[0].sql.includes("'nghiepvu'"), 'schema thật chưa có nghiepvu');
+  dung(!m.sql(`SELECT sql FROM sqlite_master WHERE name='tai_khoan'`)[0].sql.includes("'nghiepvu'"), 'DB cũ chưa có nghiepvu');
   const r = await m.goi('taikhoan_them', { taikhoan: 'ketoan1', hoten: 'Kế toán', vaitro: 'nghiepvu', chinhanhId: 'CN01', matkhau: '1234' }, admin);
   dung(r.ok, r.error);
   dung(m.sql(`SELECT sql FROM sqlite_master WHERE name='tai_khoan'`)[0].sql.includes("'nghiepvu'"), 'CHECK đã thêm nghiepvu');

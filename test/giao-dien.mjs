@@ -2908,6 +2908,7 @@ kb('Tab mở đầu theo việc chính: Bảo trì/QC → Sự cố dù có quy�
       await a.trang.waitForTimeout(900);
       bang(await a.trang.getAttribute('.tab[aria-selected="true"]', 'data-t'), tab, u + ' mở đầu');
       bang(a.loiJS.length, 0, u + ' lỗi JS: ' + a.loiJS.join(' | '));
+      bang(await a.trang.locator('#cardChuaQuyen').isVisible(), u === 'chuaco', u + ': thẻ "chưa được cấp quyền" chỉ hiện cho tài khoản không có quyền nào');
     } finally { await a.trinh.close(); }
   }
 });

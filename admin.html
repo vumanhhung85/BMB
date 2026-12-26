@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.26-1">
+<meta name="bmb-phien-ban" content="2026.12.26-2">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -1353,6 +1353,12 @@ select.ln-goc{display:none!important}
     </div>
     </div>
 
+    <!-- Tài khoản chưa được cấp quyền nào: chỉ thấy Cài đặt thì giải thích để khỏi tưởng app hỏng (26/12/2026) -->
+    <div data-nhom="canhan" class="form-card" id="cardChuaQuyen" hidden style="max-width:640px;margin-top:14px;border-left:4px solid var(--y,#FFC928)">
+      <h3 style="font-size:17px;margin-bottom:4px">🔒 Tài khoản này chưa được cấp quyền làm việc nào</h3>
+      <p style="color:var(--txt-mute);font-size:13.5px;line-height:1.55;margin:0">Bạn đăng nhập đúng rồi, chỉ là chưa có chức năng nào được mở. Nhờ quản trị viên (IT) tick quyền cho tài khoản <b id="chuaQuyenTen"></b> rồi đăng nhập lại. Trong lúc chờ, bạn vẫn đổi được giao diện và mật khẩu ở bên dưới.</p>
+    </div>
+
     <!-- 🎨 GIAO DIỆN (12/11/2026) — mọi vai trò. Lưu riêng từng máy (localStorage), áp dụng cả màn đăng nhập. -->
     <div data-nhom="canhan" class="form-card" id="cardGiaoDien" style="max-width:640px;margin-top:14px">
       <h3 style="font-size:18px;margin-bottom:4px">🎨 Giao diện</h3>
@@ -2212,7 +2218,15 @@ async function napQuyenDanhGia(){
   if((xem || qr) && m) diToi('danhgia', m[1] || '');
   moThanhToanTuLink();
   moMarketingTuLink();
+  capNhatTheChuaQuyen();
   moTabChinh();
+}
+/** Tài khoản không có tab làm việc nào (không phải admin / quản lý / kỹ thuật) → hiện thẻ giải thích ở Cài đặt. */
+function capNhatTheChuaQuyen(){
+  const the = $('cardChuaQuyen'); if(!the) return;
+  const chua = !!SESSION && SESSION.role !== 'admin' && SESSION.role !== 'manager' && !isKyThuat() && tabChinh() === 'caidat';
+  the.hidden = !chua;
+  if(chua) $('chuaQuyenTen').textContent = SESSION.fullName || SESSION.user || '';
 }
 /** #marketing → mở thẳng thẻ Marketing. */
 function moMarketingTuLink(){
