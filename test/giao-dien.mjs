@@ -1344,6 +1344,10 @@ kb('Thanh toán · phiếu nhập MIS chờ kẹp (' + ten + '): tải PDF tự 
     await trang.waitForSelector('.mtt-lop', { state: 'detached' });
     const so417 = m.sql("SELECT chi_nhanh_id, tong, ngay, ncc_ma_kt FROM tt_pn_cho WHERE so_phieu='NH9901/417'")[0];
     bang(JSON.stringify(so417), JSON.stringify({ chi_nhanh_id: 'CN02', tong: 2400000, ngay: '2026-12-21', ncc_ma_kt: 'NCC10-0009' }), 'đọc đúng phiếu');
+    // gom theo chi nhánh: mỗi chi nhánh một thư mục, bấm mới mở
+    bang((await trang.$$eval('#mttPnDs .mtt-kv-dau b', d => d.map(x => x.textContent))).join('|'), 'Hùng Vương|' + m.sql("SELECT ten_ngan FROM chi_nhanh WHERE id='CN01'")[0].ten_ngan, 'thư mục mang tên chi nhánh');
+    bang(await trang.$$eval('#mttPnDs .mtt-pn', d => d.length), 0, 'thư mục đang đóng');
+    for (const cn of ['CN01', 'CN02']) await trang.click('#mttPnDs [data-act="pnKv"][data-k="' + cn + '"]');
     bang(await trang.$$eval('#mttPnDs .mtt-pn', d => d.length), files.length - 1);
     await trang.waitForFunction(n => document.querySelectorAll('#mttPnDs .th img[src^="data:"]').length === n, files.length - 1);
     await khongTran('danh sách phiếu chờ'); await trang.$eval('#mttPnDs', e => e.scrollIntoView({ block: 'center' })); await chup(0);
@@ -1566,6 +1570,81 @@ kb('Thanh toán · kiểu mua khi lập phiếu (' + ten + '): chi nhánh chọn
 });
 
 /** PDF 4 trang như quản lý scan cả xấp phiếu (BMB_PDF_THAT=<file> để thử với bản scan thật). */
+for (const [ten, man, so] of [['máy tính', { width: 1360, height: 900 }, 66], ['điện thoại 360px', { width: 360, height: 780 }, 76]])
+kb('Thanh toán · tải phiếu MIS từ máy ngay trong bảng chọn (' + ten + '): đọc số phiếu rồi kẹp luôn; khác chi nhánh thì hỏi lại; thẻ ghi tên chi nhánh', async () => {
+  const m = await ttDuLieu(), ql = await m.dangNhap('ql01');
+  await m.goi('tt_list', {}, ql);
+  m.sql("UPDATE chi_nhanh SET ten_ngan='Hùng Vương' WHERE id='CN02' RETURNING id");
+  for (const [cn, ma] of [['CN01', 'KHO-TH001'], ['CN02', 'KHO-HV001'], ['VP', 'KHO-VP001']]) m.sql("INSERT INTO tt_anh_xa (loai, ma_noi_bo, ma_ke_toan, cap_nhat_luc, cap_nhat_boi) VALUES ('kho',?,?,0,'x') RETURNING loai", cn, ma);
+  const t = await m.goi('tt_tao', { loai: 'hoan_tien', chiNhanhId: 'CN01' }, ql), ma = t.ma;
+  dung((await m.goi('tt_sua', { ma, loai: 'hoan_tien', noiDung: 'Mua hàng', nhanTen: 'QL', nhanNganHang: 'ACB', nhanStk: '00012345678', dong: [{ noiDung: 'Nước suối', luong: 'kho', soTien: 60000, loaiChungTu: 'khong' }] }, ql)).ok);
+  dung((await m.goi('tt_ct_them', { ma, loai: 'chung_tu', ten: 'hd.jpg', data: 'data:image/jpeg;base64,' + Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]).toString('base64') }, ql)).ok);
+  dung((await m.goi('tt_gui', { ma }, ql)).ok);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, man);
+  const chup = async n => { await trang.waitForTimeout(500); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-pn-tu-may.png') }); };
+  const ct = '.mtt-lop[data-ten="ct"] ', kep = '.mtt-lop[data-ten="kep"] ';
+  const tai = async f => { const [fc] = await Promise.all([trang.waitForEvent('filechooser'), trang.click('[data-act="kepThemTep"]')]); await fc.setFiles(f); };
+  const spn = () => m.sql('SELECT so_phieu_nhap s FROM tt_dong WHERE ma_yc=?', ma)[0].s;
+  try {
+    const sai = await taoPhieuMisThu(trinh, 'NH9902/200', 'KHO-HV001', 60000), dungCN = await taoPhieuMisThu(trinh, 'NH9902/100', 'KHO-TH001', 60000), vp = await taoPhieuMisThu(trinh, 'NH9902/300', 'KHO-VP001', 5000);
+    await dangNhapUI(trang, 'ktkho'); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]'); await trang.click('[data-mo="' + ma + '"]');
+    await trang.click(ct + '[data-act="kepPN"]'); await trang.waitForSelector(kep + '[data-act="kepThemTep"]');
+    await tai(sai); await trang.waitForSelector('#mttChonLai', { timeout: 30000 });   // khác chi nhánh → hỏi lại
+    await trang.click('#mttChonLai'); await trang.waitForSelector('.mtt-lop[data-ten="lech"]', { state: 'detached' });
+    await trang.waitForSelector(kep + '.mtt-pn.sm.on');
+    bang(spn(), '', 'chọn lại: chưa ghi số phiếu');
+    dung((await trang.textContent(kep + '.mtt-pn.sm')).includes('Gợi ý: Hùng Vương'), 'thẻ ghi tên chi nhánh');
+    await chup(0); bang(await tranNgang(trang), 0, 'bảng chọn không tràn');
+    await trang.click(kep + '.mtt-pn.sm.on [data-act="pnTick"]');
+    await tai(dungCN);
+    await trang.waitForSelector('.mtt-lop[data-ten="kep"]', { state: 'detached', timeout: 30000 });
+    await trang.waitForSelector(ct + '.mtt-tr-d.pn');
+    bang(spn(), 'NH9902/100'); bang(await trang.inputValue(ct + '[data-spn]'), 'NH9902/100', 'số phiếu tự điền');
+    await chup(1);
+    // kho văn phòng: thẻ vẫn có tên, không bỏ trống
+    const kk = await m.dangNhap('ktkho');
+    dung((await m.goi('tt_pn_tai', { ten: 'vp.pdf', data: 'data:application/pdf;base64,' + readFileSync(vp).toString('base64'), soPhieu: 'NH9902/300', kho: 'KHO-VP001', tong: 5000 }, kk)).ok);
+    bang((await m.goi('tt_pn_list', {}, kk)).data.find(x => x.soPhieu === 'NH9902/300').chiNhanhTen, 'Văn phòng');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
+kb('Thanh toán · xoá chứng từ kẹp nhầm (điện thoại 390px): người lập xoá file / trang đã tải lên khi sửa phiếu và ở phần chứng từ chung', async () => {
+  const m = await ttDuLieu(), ql = await m.dangNhap('ql01');
+  const t = await m.goi('tt_tao', { loai: 'hoan_tien', chiNhanhId: 'CN01' }, ql), ma = t.ma;
+  dung((await m.goi('tt_sua', { ma, loai: 'hoan_tien', noiDung: 'Mua lẻ', nhanTen: 'QL', nhanNganHang: 'ACB', nhanStk: '00012345678', dong: [{ noiDung: 'Mua bia', luong: 'kho', soTien: 60000, loaiChungTu: 'khong' }] }, ql)).ok);
+  const jpg = n => 'data:image/jpeg;base64,' + Buffer.from([0xFF, 0xD8, 0xFF, 0xE0, n, 2, 3]).toString('base64'), pdfx = n => 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n% ' + n + '\n').toString('base64');
+  const them = async o => { const j = await m.goi('tt_ct_them', Object.assign({ ma, loai: 'chung_tu' }, o), ql); dung(j.ok, j.error); return j.id; };
+  const goc1 = await them({ ten: 'mot-trang.pdf', data: pdfx(1), soTrang: 1 });
+  const tr1 = await them({ ten: 'mot-trang · trang 1', data: jpg(1), gocId: goc1, trang: 1 });
+  const goc2 = await them({ ten: 'hai-trang.pdf', data: pdfx(2), soTrang: 2 });
+  const tr21 = await them({ ten: 'hai-trang · trang 1', data: jpg(2), gocId: goc2, trang: 1 });
+  await them({ ten: 'hai-trang · trang 2', data: jpg(3), gocId: goc2, trang: 2 });
+  const anh = await them({ ten: 'anh.jpg', data: jpg(4) });
+  const con = () => m.sql('SELECT id FROM tt_chung_tu WHERE ma_yc=? AND an_luc IS NULL ORDER BY id', ma).map(x => x.id);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  const ct = '.mtt-lop[data-ten="ct"] ', sua = '.mtt-lop[data-ten="sua"] ';
+  const xoa = async (sel, con1) => { await trang.click(sel); await trang.click('#mttDongY'); await trang.waitForSelector(sel, { state: 'detached' }); await trang.waitForTimeout(300); };
+  const nutTrang = id => '[data-act="xoaCt"][data-k="s' + id + '"]';
+  try {
+    await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero');
+    await trang.click('.mtt-tabs [data-tab="cua"]'); await trang.click('[data-mo="' + ma + '"]');
+    await trang.click(ct + '[data-act="sua"]'); await trang.waitForSelector(sua + nutTrang(tr1));
+    await trang.$eval(sua + nutTrang(tr1), e => e.scrollIntoView({ block: 'center' }));
+    await trang.waitForTimeout(500); await trang.screenshot({ path: join(ANH_CHUP, '79-tt-xoa-ct.png') });
+    bang(await tranNgang(trang), 0, 'màn sửa không tràn');
+    await xoa(sua + nutTrang(tr1));
+    dung(!con().includes(tr1) && !con().includes(goc1), 'trang duy nhất → bỏ cả file PDF');
+    await xoa(sua + nutTrang(anh));
+    dung(!con().includes(anh), 'ảnh đã xoá');
+    await trang.click(sua + '[data-act="dong"]'); await trang.waitForSelector('.mtt-lop[data-ten="sua"]', { state: 'detached' });
+    const nut = ct + '[data-act="xoaTrang"][data-id="' + tr21 + '"]';
+    await trang.waitForSelector(nut); await xoa(nut);
+    dung(!con().includes(tr21) && con().includes(goc2), 'xoá 1 trong 2 trang, file gốc còn');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 async function taoPdfThu(trinh) {
   if (process.env.BMB_PDF_THAT) return process.env.BMB_PDF_THAT;
   const ctx = await trinh.newContext(), p = await ctx.newPage(), f = join(tmpdir(), 'bmb-scan-tong.pdf');
