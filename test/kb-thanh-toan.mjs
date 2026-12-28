@@ -1548,3 +1548,22 @@ kb('Thanh toán · Mua hàng thêm được hạng mục mới (không sửa, kh
   bang((await m.goi('tt_hm_luu', { ten: 'Mục của quản lý' }, tk.ql01)).error, 'FORBIDDEN');
   dung((await m.goi('tt_hm_luu', { ma: r.ma, ten: 'Quà tặng khách hàng' }, tk.ktt)).ok);
 });
+
+kb('Thanh toán · Mua hàng sửa được số tài khoản nhà cung cấp đã có (28/12): phải bấm Sửa, lưu số cũ, người duyệt và người chi thấy; người lập chi nhánh thì không', async () => {
+  const m = await ttChuanBi(), tk = m.tk, mh = tk.muahang;
+  const a = (await m.goi('tt_ncc_luu', { ten: 'NCC Đổi Số', nganHang: 'ACB', soTk: '111220877', chuTk: 'CHU CU' }, tk.ktt)).ma;
+  const lap = async (boPhan, u) => (await m.goi('tt_tao', boPhan ? { loai: 'tra_ncc', boPhan } : { loai: 'tra_ncc', muaNcc: true, chiNhanhId: 'CN01' }, u)).ma;
+  const sua = (ma, u, nccTk) => m.goi('tt_sua', { ma, loai: 'tra_ncc', nccTk, dong: [{ noiDung: 'Hàng', luong: 'kho', soTien: 1000, nccMa: a, loaiChungTu: 'khong' }] }, u);
+  const ncc = () => m.sql('SELECT ngan_hang h, so_tk s, chu_tk c, tk_doi_cu cu, tk_doi_boi boi FROM tt_ncc WHERE ma=?', a)[0];
+  const moi = { ma: a, sua: true, nganHang: 'Vietcombank', soTk: '000 999 1234', chuTk: 'CHU MOI' };
+  bang((await sua(await lap('', tk.ql01), tk.ql01, [moi])).error, 'FORBIDDEN'); bang(ncc().s, '111220877');
+  const ma = await lap('mua_hang', mh);
+  dung((await sua(ma, mh, [Object.assign({}, moi, { sua: false })])).ok); bang(ncc().s, '111220877', 'không bấm Sửa thì không đổi');
+  bang((await sua(ma, mh, [Object.assign({}, moi, { soTk: '' })])).error, 'CAN_TK_NCC');
+  const r = await sua(ma, mh, [moi]); dung(r.ok, r.error);
+  bangJ([ncc().h, ncc().s, ncc().c, ncc().cu, ncc().boi], ['Vietcombank', '0009991234', 'CHU MOI', '0877', 'muahang']);
+  const ls = m.sql("SELECT ghi_chu g FROM tt_lich_su WHERE ma_yc=? AND hanh_dong='NCC_TK'", ma)[0].g;
+  dung(/đổi từ ACB · số cuối 0877 sang Vietcombank · số cuối 1234/.test(ls) && !/0009991234|111220877/.test(ls), ls);
+  const ct = (await m.goi('tt_chi_tiet', { ma }, mh)).data.ncc[0];
+  bangJ([ct.tkDoi.cu, ct.tkDoi.moi, ct.tkDoi.boi], ['0877', '1234', 'Người muahang']);
+});

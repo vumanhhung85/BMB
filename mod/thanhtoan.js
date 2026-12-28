@@ -72,7 +72,7 @@
   const HANH_DONG = { TAO: '🆕 Lập phiếu', GUI: '📤 Gửi duyệt', GUI_LAI: '🔁 Gửi lại', DUYET: '✅ Duyệt', KIEM_DAT: '☑️ Kiểm đạt', KIEM_SAI: '❌ Kiểm sai',
     KIEM_XONG: '🧾 Kiểm xong', TRA_VE: '↩️ Trả về', HUY: '⛔ Huỷ', CHI: '💸 Đã chi', THEM_FILE: '📎 Thêm file', AN_FILE: '🙈 Ẩn file',
     LAP_LENH: '🏦 Lập lệnh chuyển tiền', DOI_DOT: '📅 Đổi đợt chi', SUA_PN: '✏️ Sửa số phiếu nhập',
-    TACH_TRANG: '✂️ Tách PDF thành trang', KEP_CT: '📎 Kẹp chứng từ', DOI_LUONG: '🔀 Đổi luồng', NCC_TK: '🏦 Nhập tài khoản nhà cung cấp' };
+    TACH_TRANG: '✂️ Tách PDF thành trang', KEP_CT: '📎 Kẹp chứng từ', DOI_LUONG: '🔀 Đổi luồng', NCC_TK: '🏦 Tài khoản nhà cung cấp' };
   const LOI = {
     FORBIDDEN: 'Bạn không có quyền làm việc này.', KHONG_TU_DUYET: 'Người lập phiếu không tự duyệt phiếu của mình.',
     DA_LAM_BUOC_KHAC: 'Bạn đã làm một bước khác của phiếu này — nhờ người khác làm bước này (tách nhiệm vụ).',
@@ -647,11 +647,14 @@
     const themFile = nutNk + khoLai + ((d.coTheSua || (d.toiLam && bh && bh !== 'CHI')) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="${d.coTheSua ? 'chung_tu' : (bh === 'KIEM_KHO' && d.kepPnDuoc ? 'phieu_nhap' : 'khac')}">📎 ${bh === 'KIEM_KHO' && d.kepPnDuoc && !d.coTheSua ? 'Đính phiếu nhập kho' : 'Thêm file'}</button><button type="button" class="btn btn-ghost btn-sm" data-act="chup" data-loai="${d.coTheSua ? 'chung_tu' : 'khac'}">📷 Chụp</button>` : '');
     // Phiếu còn nợ đang ở tay người lập mà nhà cung cấp chưa có số tài khoản → mở thẳng ô nhập
     const thieuTk = d.coTheSua && d.loai === 'tra_ncc' ? [...new Set((d.dong || []).map(x => x.nccMa).filter(Boolean))].map(ma => (DM.ncc || []).find(n => n.ma === ma)).filter(n => n && !n.soTk) : [];
+    // Số tài khoản nhà cung cấp vừa được sửa trên phiếu (30 ngày) → nhắc người duyệt, người chi kiểm lại
+    const doiTk = d.loai === 'tra_ncc' && !['da_dong', 'da_huy'].includes(d.trangThai) ? (d.ncc || []).filter(n => n.tkDoi && Date.now() - n.tkDoi.luc < 30 * 86400000) : [];
     return `<div class="mtt-dau"><h4>${esc(d.ma)} · ${tien(d.tongTien)}</h4><span class="mtt-pill" style="--mau:${m[0]}">${m[2]} ${m[1]}</span><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
       <div class="mtt-than">
         ${d.gap ? `<div class="mtt-gap-bao">⚡ <div><b>CHI GẤP ngoài lịch Thứ 5</b> · Kế toán trưởng rồi Tổng Giám đốc duyệt, chi ngay sau khi duyệt.${d.lyDoGap ? '<br>Lý do: ' + esc(d.lyDoGap) : ''}</div></div>` : ''}
         ${d.trangThai === 'can_bo_sung' ? `<div class="mtt-canh">↩️ <b>Bị trả về ở bước ${esc(tenBuoc(d.traVeBuoc))}:</b> ${esc(d.lyDoTraVe)}</div>` : ''}
         ${thieuTk.length ? `<div class="mtt-canh">🏦 <b>${thieuTk.map(n => esc(n.ten)).join(', ')}</b> chưa có số tài khoản. <button type="button" class="btn btn-y btn-sm" data-act="suaTk">Nhập số tài khoản</button></div>` : ''}
+        ${doiTk.map(n => `<div class="mtt-canh">🔁 Tài khoản <b>${esc(n.ten)}</b> vừa đổi lúc ${gio(n.tkDoi.luc)} bởi ${esc(n.tkDoi.boi)}: số cuối ${esc(n.tkDoi.cu)} → ${esc(n.tkDoi.moi)}. Kiểm tra lại trước khi chuyển tiền.</div>`).join('')}
         ${d.trangThai === 'cho_duyet' && d.veTuBuoc ? `<div class="mtt-canh">↩️ <b>${esc(tenBuoc(d.veTuBuoc))} trả lại để sửa:</b> ${esc(d.lyDoTraVe)}</div>` : ''}
         ${baoDangCho(d)}
         ${d.trangThai === 'da_huy' ? `<div class="mtt-canh" style="color:var(--bad);border-color:var(--bad);background:var(--bad-bg)">⛔ Đã huỷ: ${esc(d.lyDoHuy)}</div>` : ''}
@@ -1433,10 +1436,13 @@
   /** Phiếu còn nợ: công ty chuyển thẳng cho nhà cung cấp → hiện tài khoản của từng NCC trên phiếu; NCC chưa có thì điền tại đây. */
   function tkNccHtml(s) {
     const ds = dsNccDong(s).map(ma => (DM.ncc || []).find(n => n.ma === ma)).filter(Boolean);
+    const suaDuoc = coQ('MUA') || coQ('DM');   // sửa số đã có: Mua hàng và người giữ danh mục (28/12)
     const o = n => {
-      if (n.soTk) return `<div class="mtt-ntk"><b>🏪 ${esc(n.ten)}</b><div>${esc(n.nganHang || '—')} · ${esc(n.soTk)}${n.chuTk ? ' · ' + esc(n.chuTk) : ''}</div><div class="mtt-nho">Sai số thì nhờ kế toán sửa ở Danh mục.</div></div>`;
       const v = (s.nccTk || {})[n.ma] || {};
-      return `<div class="mtt-ntk" data-ntk="${esc(n.ma)}"><b>🏪 ${esc(n.ten)}</b> <span class="mtt-nho">chưa có số tài khoản</span><div class="mtt-hai" style="margin-top:6px">
+      if (n.soTk && !v.sua) return `<div class="mtt-ntk"><b>🏪 ${esc(n.ten)}</b><div>${esc(n.nganHang || '—')} · ${esc(n.soTk)}${n.chuTk ? ' · ' + esc(n.chuTk) : ''}</div>${suaDuoc
+        ? `<button type="button" class="btn btn-ghost btn-sm" data-act="suaNtk" data-ma="${esc(n.ma)}" style="margin-top:6px">✏️ Sửa số tài khoản</button>` : '<div class="mtt-nho">Sai số thì nhờ Mua hàng hoặc kế toán sửa.</div>'}</div>`;
+      return `<div class="mtt-ntk" data-ntk="${esc(n.ma)}"><b>🏪 ${esc(n.ten)}</b> <span class="mtt-nho">${n.soTk ? 'đang sửa, số hiện tại ' + esc(n.soTk) : 'chưa có số tài khoản'}</span>${n.soTk
+        ? ` <button type="button" class="btn btn-ghost btn-sm" data-act="boNtk" data-ma="${esc(n.ma)}">Bỏ sửa</button>` : ''}<div class="mtt-hai" style="margin-top:6px">
         ${nhHtml('ntk_' + n.ma, v.nganHang, v.maNh)}
         <label class="mtt-truong">Số tài khoản<input data-o="soTk" data-n="soTk" value="${esc(v.soTk || '')}" maxlength="30" inputmode="numeric"></label>
         <label class="mtt-truong">Chủ tài khoản<input data-o="chuTk" data-n="chuTk" value="${esc(v.chuTk || '')}" maxlength="80" placeholder="Đúng tên ngân hàng"></label>${nutQRForm}</div></div>`;
@@ -2306,6 +2312,14 @@
     if (act === 'hmMoi') return moHmForm(null);
     if (act === 'nccNhanh') return themNccNhanh(+a.dataset.i);
     if (act === 'hmNhanh') return themHmNhanh(+a.dataset.i);
+    if (act === 'suaNtk' || act === 'boNtk') {
+      const n = (DM.ncc || []).find(x => x.ma === a.dataset.ma), o = $('mttTkNcc'); if (!n || !o || !SUA) return;
+      const t = SUA.nccTk || (SUA.nccTk = {});
+      if (act === 'boNtk') delete t[n.ma]; else t[n.ma] = { sua: true, nganHang: n.nganHang || '', maNh: n.maNh || '', chuTk: n.chuTk || '', soTk: '' };
+      o.innerHTML = tkNccHtml(SUA);
+      const i = act === 'suaNtk' && o.querySelector('[data-ntk="' + n.ma + '"] [data-o="soTk"]'); if (i) i.focus();
+      return;
+    }
     if (act === 'suaTk') return napNH().catch(() => {}).then(() => {   // đợi danh mục ngân hàng rồi mới mở, không thì màn vẽ lại làm mất con trỏ
       if (!CT) return;
       moSua(CT); const o = $('mttTkNcc'); if (!o) return;

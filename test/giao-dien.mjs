@@ -1663,6 +1663,17 @@ kb('Thanh toán · phiếu còn nợ (điện thoại 390px): Mua hàng điền 
     const chu = await trang.textContent('#mttTkNcc');
     dung(/Vietcombank · ••••6789/.test(chu) && !chu.includes('000123456789'), 'đã có số thì hiện che: ' + chu);
     dung(!(await trang.$(o + '[data-o="soTk"]')), 'không cho gõ đè');
+    // Mua hàng sửa số đã có (28/12): bấm Sửa → nhập số mới → người duyệt thấy dòng báo đổi số
+    await trang.click(sua + '[data-act="suaNtk"]'); await trang.waitForSelector(o + '[data-o="soTk"]');
+    await trang.click(sua + '[data-act="boNtk"]');
+    await trang.waitForSelector(sua + '[data-act="suaNtk"]');
+    await trang.click(sua + '[data-act="suaNtk"]'); await trang.fill(o + '[data-o="soTk"]', '000555554321');
+    await trang.$eval('#mttTkNcc', e => e.scrollIntoView({ block: 'center' })); await trang.waitForTimeout(500);
+    bang(await tranNgang(trang), 0, 'ô sửa số không tràn ngang'); await trang.screenshot({ path: join(ANH_CHUP, '85-tt-sua-tk-ncc.png') });
+    await trang.click(sua + '[data-act="luuNhap"]'); await trang.waitForSelector('.mtt-lop[data-ten="sua"]', { state: 'detached', timeout: 10000 });
+    bang(m.sql('SELECT so_tk s FROM tt_ncc WHERE ma=?', ncc)[0].s, '000555554321');
+    await trang.waitForFunction(() => /vừa đổi lúc/.test((document.querySelector('.mtt-lop[data-ten="ct"]') || {}).textContent || ''), null, { timeout: 8000 });
+    await trang.screenshot({ path: join(ANH_CHUP, '86-tt-bao-doi-tk.png') });
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
