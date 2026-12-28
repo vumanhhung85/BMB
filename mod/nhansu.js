@@ -11,7 +11,7 @@
    ═══════════════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  let C = null, K = null, D = null, TAB = 'cn', LOP = [], TIM = '', HIEN_NGHI = false, LS = null;
+  let C = null, K = null, D = null, TAB = 'cn', LOP = [], TIM = '', HIEN_NGHI = false, LS = null, TK = null, HLS = null;
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const khongDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -33,9 +33,13 @@
     CHUA_CO_QUAN_LY: 'Chi nhánh chưa có quản lý theo người — chỉ đặt được người trực thay.', TRUNG_LICH: 'Trùng với lịch vắng / trực thay đã có của chi nhánh này.',
     CAN_TEN: 'Nhập tên.', BAD_BRANCH: 'Chi nhánh không hợp lệ.', THU_LAI: 'Máy chủ bận, bấm lại giúp mình.', NGAY_SAU_HOM_NAY: 'Ngày bắt đầu không được sau hôm nay.', NGAY_TRUOC_NGUOI_CU: 'Ngày nhận bị trùng vào thời gian người trước còn quản lý. Chọn ngày muộn hơn.',
     DA_LA_PHO: 'Người này đang là phó của chi nhánh rồi.', FILE_TRONG: 'File không có dòng nhân sự nào.', CAN_CHON: 'Còn chỗ chưa chọn.', DA_DOI: 'Dữ liệu vừa đổi trong lúc anh/chị đang xem. Xem lại kế hoạch mới rồi lưu.',
+    ADMIN_QUAN: 'Việc này do admin làm, Phòng HRM chỉ xem được', KHONG_TU_SUA: 'Không tự sửa tài khoản, hồ sơ hay quyền của chính mình. Nhờ người khác làm.',
+    VAI_KHONG_DUOC: 'HRM chỉ tạo được Tài khoản cá nhân, Kỹ thuật, Kỹ thuật mạng.', QUYEN_KHONG_DUOC: 'Quyền này ngoài danh sách HRM được tick.',
+    QUA_SO_LAN: 'Hôm nay đã đặt lại mật khẩu đủ số lần cho phép. Mai làm tiếp hoặc nhờ admin.', DUP_USER: 'Tên đăng nhập này đã có.', BAD_USER: 'Tên đăng nhập cần ít nhất 3 ký tự (chữ không dấu, số, dấu chấm).',
+    BAD_NAME: 'Nhập họ tên.', DA_CO_QUYEN_NAY: 'Người này đã có quyền này ở phạm vi đó.', KHONG_TIM_THAY: 'Không tìm thấy (có thể vừa bị đổi). Tải lại thử.', KHONG_CO_CHI_NHANH: 'Chi nhánh không hợp lệ.',
     TRUNG_CHI_NHANH: 'Hai tên trong file đang trỏ vào cùng một chi nhánh.', HAI_QUAN_LY: 'Một chi nhánh đang chọn 2 quản lý. Chọn lại đúng 1 người.', CHUA_HO_TRO: 'Máy chủ chưa có chức năng này (Worker chưa cập nhật).'
   };
-  const loiTxt = e => (LOI[e && e.message] && LOI[e.message] + (e.j && e.j.chiTiet ? ' (' + e.j.chiTiet + ')' : '')) || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
+  const loiTxt = e => (LOI[e && e.message] && LOI[e.message] + (e.j && (e.j.lyDo || e.j.chiTiet) ? ' (' + (e.j.lyDo || e.j.chiTiet) + ')' : '')) || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
   async function goi(action, body) {
     const j = await C.api(Object.assign({ action }, body || {}));
     if (!j || !j.ok) { const e = new Error((j && j.error) || 'SERVER_ERROR'); e.j = j || {}; throw e; }
@@ -124,6 +128,12 @@
 .mns-tha{display:block;border:2px dashed var(--pri);border-radius:18px;padding:26px 14px;text-align:center;cursor:pointer;background:var(--surface);transition:background .15s}
 .mns-tha:hover,.mns-tha.keo{background:var(--sel)}.mns-tha .big{font-size:40px;animation:mnsNay 3s ease-in-out infinite}
 @media(max-width:560px){.mns-canchon>div.o{grid-template-columns:1fr}}
+.mns-tk{max-height:68vh;overflow:auto;display:grid;gap:8px;padding:2px 4px 2px 0}
+.mns-tkd{background:var(--surface);border:1px solid var(--line-soft);border-left:6px solid var(--m,#7C3AED);border-radius:14px;padding:10px 12px;display:grid;gap:4px}
+.mns-tkd.khoa{opacity:.72;--m:#9CA3AF}.mns-tkd.aq{--m:#C2610C}
+.mns-tkd h5{margin:0;font:800 15px/1.3 'Baloo 2','Be Vietnam Pro',sans-serif;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mns-tkd .nut{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.mns-mk{font:800 26px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;padding:14px;border-radius:14px;background:linear-gradient(115deg,#0F766E22,#DB277722);border:2px dashed var(--pri);margin:10px 0;user-select:all;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.mns *,.mns-hero::before,.mns-hero::after{animation:none!important}}
 `;
 
@@ -142,7 +152,7 @@
     K.addEventListener('change', e => { if (e.target.id === 'mnsHienNghi') { HIEN_NGHI = e.target.checked; veNoi(); } });
   }
   async function tai() {
-    try { D = await goi('ns_tong_quan'); LS = null; ve(); }
+    try { D = await goi('ns_tong_quan'); LS = null; TK = null; HLS = null; ve(); }
     catch (e) { $('mnsNoi').innerHTML = '<div class="mns-trong"><div class="big">🔒</div>' + esc(loiTxt(e)) + '</div>'; }
   }
   const nvCua = ma => (D.nhanVien || []).find(n => n.ma === ma);
@@ -159,11 +169,15 @@
       ['nv', (D.nhanVien || []).filter(n => n.dangLam).length, 'Nhân viên đang làm', '']
     ];
     $('mnsKpi').innerHTML = kpi.map(k => `<button type="button" class="${k[3]}" data-tab="${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></button>`).join('');
-    const tabs = [['cn', '🏠 Chi nhánh'], ['nv', '👤 Nhân viên'], ['vung', '🗺️ Vùng &amp; phòng ban'], ['ls', '🕘 Lịch sử']];
+    const h = D.hrm || {};
+    const tabs = [['cn', '🏠 Chi nhánh'], ['nv', '👤 Nhân viên'], ['vung', '🗺️ Vùng &amp; phòng ban'], ['ls', '🕘 Lịch sử']]
+      .concat(h.tk || h.cq || h.pq ? [['tk', '🔑 Tài khoản']] : []).concat(h.pq || h.admin ? [['hrm', '🧾 Lịch sử HRM']] : []);
+    if (!tabs.some(t => t[0] === TAB)) TAB = 'cn';
     $('mnsTabs').innerHTML = tabs.map(t => `<button type="button" data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}</button>`).join('') +
       ((D.toanChuoi && !D.chiXem) && TAB === 'nv' ? '<button type="button" data-act="nvMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm nhân viên</button>' : '') +
       ((D.toanChuoi && !D.chiXem) && TAB === 'vung' ? '<button type="button" data-act="vungMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm vùng</button><button type="button" data-act="pbMoi">➕ Thêm phòng ban</button>' : '') +
-      ((D.toanChuoi && !D.chiXem) && TAB !== 'ls' ? '<button type="button" data-act="nhap">📥 Nhập từ Excel</button>' : '') +
+      ((D.toanChuoi && !D.chiXem) && !['ls', 'tk', 'hrm'].includes(TAB) ? '<button type="button" data-act="nhap">📥 Nhập từ Excel</button>' : '') +
+      (h.tk && TAB === 'tk' ? '<button type="button" data-act="tkMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Tạo tài khoản</button>' : '') +
       `<input id="mnsTim" placeholder="🔎 Tìm tên, mã, chi nhánh… (gõ không dấu được)" value="${esc($('mnsTim') ? $('mnsTim').value : '')}">`;
     veNoi();
   }
@@ -174,6 +188,8 @@
     if (TAB === 'cn') noi.innerHTML = veCN();
     else if (TAB === 'nv') noi.innerHTML = veNV();
     else if (TAB === 'vung') noi.innerHTML = veVung();
+    else if (TAB === 'tk') { noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang tải tài khoản…</div>'; veTK(); }
+    else if (TAB === 'hrm') { noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang tải lịch sử…</div>'; veHLS(); }
     else { noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang tải lịch sử…</div>'; veLS(); }
   }
 
@@ -410,7 +426,7 @@
       const k = d.querySelector('#mnsKhoa');
       const j = await goi('ns_nv_nghi', { ma, lyDo, khoaTaiKhoan: k ? k.checked : false });
       dongLop();
-      C.toast('Đã ghi nhận nghỉ việc' + (j.khoaTaiKhoan ? ', đã khoá tài khoản' : '') + '.', 'ok');
+      C.toast('Đã ghi nhận nghỉ việc' + (j.khoaTaiKhoan ? ', đã khoá tài khoản' : '') + (j.choAdmin ? '. Tài khoản này do admin quản nên đã báo admin khoá' : '') + '.', 'ok');
       if (j.phieuDo && j.phieuDo.length) setTimeout(() => C.toast('Còn ' + j.phieuDo.length + ' phiếu thanh toán dở (' + j.phieuDo.map(p => p.ma).join(', ') + ') — đã nhắn kế toán trưởng.', 'ok'), 1800);
       await tai();
     });
@@ -538,6 +554,7 @@
           .map(x => `<div style="--a:${x[2].split(',')[0]};--b:${x[2].split(',')[1]}"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
         ${o ? `<div class="mns-canchon"><b>${k.conThieu ? '✋ Còn ' + k.conThieu + ' chỗ cần chọn' : '✅ Đã chọn đủ'}</b><div style="font-size:12.5px;color:var(--txt-mute);margin:2px 0 6px">Ô có sẵn là máy gợi ý, xem lại cho đúng rồi bấm Áp dụng.</div>${o}<div class="mns-cuoi"><button type="button" class="btn btn-y btn-sm" id="mnsApDung">Áp dụng lựa chọn</button></div></div>` : ''}
         <div class="mns-goiy" style="margin-top:10px">Cột “Người quản lý” trong file khớp sơ đồ <b>${kl.khop}/${kl.tong}</b> dòng.</div>
+        ${muc('🔒 Cần admin làm (không lưu được tới khi bỏ khỏi file hoặc nhờ admin nhập)', (k.choAdmin || []).map(x => '<b>' + esc(x.ten) + '</b>: ' + esc(x.lyDo)), true)}
         ${muc('⚠️ Cần để ý', k.canhBao.map(esc).concat(k.trongQL.map(t => '<b>' + esc(t) + '</b>: file không ghi quản lý')), true)}
         ${muc('🔀 Người quản lý trong file khác sơ đồ', kl.lech.map(x => `<b>${esc(x.ten)}</b>: file ghi ${esc(x.file)}, sơ đồ ra ${esc(x.soDo)}`))}
         ${muc('🗺️ Vùng', k.vung.map(v => `<b>${esc(v.ten)}</b>${v.moi ? ' (mới)' : ''} · quản lý vùng ${esc(v.truong)} · ${v.chiNhanh.length} chi nhánh: ${v.chiNhanh.map(c => esc(c.ten)).join(', ')}`))}
@@ -561,6 +578,111 @@
     }
   }
 
+  /* ───────── Tài khoản HRM (28/12/2026): chỉ tài khoản thường; "Admin quản" chỉ xem ───────── */
+  const VAI_TEN = { nghiepvu: 'Tài khoản cá nhân', kythuat: 'Kỹ thuật', kythuat_mang: 'Kỹ thuật mạng', manager: 'Tài khoản chi nhánh', admin: 'Quản trị', giamsat: 'Giám sát chất lượng' };
+  const tkCua = u => (TK.data || []).find(r => r.taiKhoan === u);
+  async function veTK() {
+    try {
+      if (!TK) TK = await goi('hrm_tk_list');
+      if (TAB !== 'tk') return;
+      const co = TK.co || {};
+      const ds = TK.data.filter(r => khop(r.hoTen + ' ' + r.taiKhoan + ' ' + (VAI_TEN[r.vaiTro] || r.vaiTro) + ' ' + r.chiNhanh + ' ' + r.maNv + ' ' + r.adminQuan));
+      const goiY = `<div class="mns-goiy">🔑 Phòng HRM tạo tài khoản cá nhân, đặt lại mật khẩu, khoá / mở${co.cq ? ', tick quyền xem' : ''}. Tài khoản có nhãn <b>🔒 Admin quản</b> (quản trị, chi nhánh, người giữ quyền duyệt / chi tiền / chia quyền, người cùng phòng HRM, chính mình) chỉ xem được, việc đó nhờ admin.</div>`;
+      $('mnsNoi').innerHTML = goiY + (ds.length ? '<div class="mns-tk">' + ds.map(r => {
+        const sua = !r.adminQuan;
+        const q = r.quyen.map(x => `<span class="mns-chip">${esc(x.ten)} · ${esc(x.phamViTen)}${x.thuDuoc ? `<button type="button" data-act="quyenThu" data-id="${x.id}" title="Thu quyền" aria-label="Thu quyền ${esc(x.ten)}">✕</button>` : x.thuPQ ? `<button type="button" data-act="pqThu" data-id="${x.id}" title="Thu quyền" aria-label="Thu quyền ${esc(x.ten)}">✕</button>` : ''}</span>`).join('');
+        const nut = [
+          sua && co.tk ? `<button type="button" class="btn btn-y btn-sm" data-act="tkMk" data-u="${esc(r.taiKhoan)}">🔑 Đặt lại mật khẩu</button>` : '',
+          sua && co.tk ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkKhoa" data-u="${esc(r.taiKhoan)}" data-bat="${r.hoatDong ? '' : '1'}">${r.hoatDong ? '⏸ Khoá' : '▶️ Mở lại'}</button>` : '',
+          sua && co.tk ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkSua" data-u="${esc(r.taiKhoan)}">✏️ Sửa</button>` : '',
+          sua && co.tk && r.hoatDong ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkMoKhoa" data-u="${esc(r.taiKhoan)}" title="Khi gõ sai mật khẩu nhiều lần bị khoá 15 phút">🔓 Mở khoá đăng nhập</button>` : '',
+          sua && co.cq && r.hoatDong ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkQuyen" data-u="${esc(r.taiKhoan)}">➕ Quyền xem</button>` : '',
+          sua && co.pq && r.hoatDong && r.vaiTro === 'nghiepvu' ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkPq" data-u="${esc(r.taiKhoan)}">👥 Quyền HRM</button>` : ''
+        ].join('');
+        return `<div class="mns-tkd ${r.hoatDong ? '' : 'khoa'} ${r.adminQuan ? 'aq' : ''}">
+          <h5>${esc(r.hoTen)} <span class="mns-chip xam">${esc(r.taiKhoan)}</span> <span class="mns-chip">${esc(VAI_TEN[r.vaiTro] || r.vaiTro)}${r.chiNhanh ? ' · ' + esc(r.chiNhanh) : ''}</span>
+            ${r.hoatDong ? '' : '<span class="mns-chip do">đã khoá</span>'}${r.phaiDoiMk ? '<span class="mns-chip cam">chờ đổi mật khẩu tạm</span>' : ''}${r.telegram ? '<span class="mns-chip xanh">Telegram</span>' : ''}
+            ${r.laToi ? '<span class="mns-chip xanh">bạn</span>' : ''}${r.adminQuan ? `<span class="mns-chip cam">🔒 Admin quản: ${esc(r.adminQuan)}</span>` : ''}</h5>
+          <small style="color:var(--txt-mute)">${r.maNv ? 'Nhân viên ' + esc(r.maNv) + ' · ' : 'Chưa gắn nhân viên · '}${r.dangNhapCuoi ? 'đăng nhập ' + esc(ngayGio(r.dangNhapCuoi)) : 'chưa đăng nhập'}</small>
+          ${q ? '<div>' + q + '</div>' : ''}${nut ? '<div class="nut">' + nut + '</div>' : ''}</div>`;
+      }).join('') + '</div>' : '<div class="mns-trong"><div class="big">🔍</div>Không có tài khoản khớp.</div>');
+    } catch (e) { $('mnsNoi').innerHTML = '<div class="mns-trong"><div class="big">🔒</div>' + esc(loiTxt(e)) + '</div>'; }
+  }
+  const taiLaiTK = async () => { TK = null; LS = null; HLS = null; veNoi(); };
+  function moMkTam(tk, mk, dau) {
+    const d = moLop('🔑 Mật khẩu tạm · ' + tk, `<div>${dau || ''}Đưa mật khẩu tạm này cho người dùng. Lần đăng nhập đầu họ phải đặt mật khẩu riêng.</div>
+      <div class="mns-mk" id="mnsMkTam">${esc(mk)}</div>
+      <div class="mns-bao">Mật khẩu chỉ hiện lần này. Đóng lại là không xem lại được, quên thì đặt lại lần nữa.</div>
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" id="mnsChepMk">📋 Chép</button><button type="button" class="btn btn-y" data-dong>Xong</button></div>`);
+    d.querySelector('#mnsChepMk').onclick = async () => { try { await navigator.clipboard.writeText(mk); C.toast('Đã chép mật khẩu tạm.', 'ok'); } catch (e) { C.toast('Không chép được, chọn chữ để chép tay.', 'bad'); } };
+  }
+  function moTkMoi() {
+    const nv = [['', '— Chưa gắn nhân viên —']].concat((TK.nhanVienChuaTK || []).map(n => [n.ma, n.hoTen + ' · ' + n.ma]));
+    const d = moLop('➕ Tạo tài khoản cá nhân', `
+      <label for="mnsTkTen">Tên đăng nhập</label><input id="mnsTkTen" maxlength="40" autocomplete="off" placeholder="vd: lananh (chữ không dấu, số, dấu chấm)">
+      <label for="mnsTkHo">Họ tên</label><input id="mnsTkHo" maxlength="60">
+      <label for="mnsTkVai">Vai</label><select id="mnsTkVai">${(TK.vai || []).map(v => `<option value="${esc(v.ma)}">${esc(v.ten)}</option>`).join('')}</select>
+      <label for="mnsTkNv">Gắn với nhân viên (chưa có tài khoản)</label>${oChon('mnsTkNv', nv, '')}
+      <div class="mns-goiy" style="margin-top:10px">Máy tạo mật khẩu tạm ngẫu nhiên. Quyền đi theo phân công (giao quản lý, phó, trực thay) hoặc tick quyền xem, không đi theo vai.</div>
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsTkLuu">Tạo tài khoản</button></div>`);
+    d.querySelector('#mnsTkNv').addEventListener('change', e => { const n = (TK.nhanVienChuaTK || []).find(x => x.ma === e.target.value); const o = d.querySelector('#mnsTkHo'); if (n && !o.value) o.value = n.hoTen; });
+    d.querySelector('#mnsTkLuu').onclick = e => chay(e.currentTarget, async () => {
+      const j = await goi('hrm_tk_them', { taikhoan: d.querySelector('#mnsTkTen').value.trim(), hoten: d.querySelector('#mnsTkHo').value.trim(), vaitro: d.querySelector('#mnsTkVai').value, maNv: d.querySelector('#mnsTkNv').value });
+      dongLop(); await taiLaiTK(); moMkTam(j.taikhoan, j.matKhauTam, 'Đã tạo tài khoản <b>' + esc(j.taikhoan) + '</b>. ');
+    });
+  }
+  function moTkMk(u) {
+    const r = tkCua(u);
+    const d = moLop('🔑 Đặt lại mật khẩu · ' + r.hoTen, `<div class="mns-bao">Mật khẩu cũ của <b>${esc(r.taiKhoan)}</b> hết tác dụng ngay, mọi máy đang đăng nhập bị đăng xuất. ${r.telegram ? 'Người này nhận tin Telegram báo việc đặt lại.' : ''}</div>
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsMkLuu">Đặt lại mật khẩu</button></div>`);
+    d.querySelector('#mnsMkLuu').onclick = e => chay(e.currentTarget, async () => { const j = await goi('hrm_tk_datlai_mk', { taikhoan: u }); dongLop(); await taiLaiTK(); moMkTam(u, j.matKhauTam); });
+  }
+  function moTkKhoa(u, bat) {
+    const r = tkCua(u);
+    const d = moLop((bat ? '▶️ Mở lại · ' : '⏸ Khoá · ') + r.hoTen, `<div class="mns-bao">${bat ? 'Người này đăng nhập lại được bằng mật khẩu đang có.' : 'Người này bị đăng xuất khỏi mọi máy và không đăng nhập được tới khi mở lại. Nghỉ việc hẳn thì dùng nút Nghỉ việc ở tab Nhân viên.'}</div>
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn ${bat ? 'btn-y' : 'btn-bad'}" id="mnsKhoaLuu">${bat ? 'Mở lại' : 'Khoá tài khoản'}</button></div>`);
+    d.querySelector('#mnsKhoaLuu').onclick = e => chay(e.currentTarget, async () => { await goi('hrm_tk_khoa', { taikhoan: u, bat }); dongLop(); C.toast(bat ? 'Đã mở lại tài khoản.' : 'Đã khoá tài khoản.', 'ok'); await taiLaiTK(); });
+  }
+  function moTkSua(u) {
+    const r = tkCua(u);
+    const d = moLop('✏️ Sửa tài khoản · ' + r.taiKhoan, `
+      <label for="mnsTsHo">Họ tên</label><input id="mnsTsHo" maxlength="60" value="${esc(r.hoTen)}">
+      <label for="mnsTsVai">Vai</label><select id="mnsTsVai">${(TK.vai || []).map(v => `<option value="${esc(v.ma)}" ${v.ma === r.vaiTro ? 'selected' : ''}>${esc(v.ten)}</option>`).join('')}</select>
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsTsLuu">Lưu</button></div>`);
+    d.querySelector('#mnsTsLuu').onclick = e => chay(e.currentTarget, async () => { await goi('hrm_tk_sua', { taikhoan: u, hoten: d.querySelector('#mnsTsHo').value.trim(), vaitro: d.querySelector('#mnsTsVai').value }); dongLop(); C.toast('Đã lưu.', 'ok'); await taiLaiTK(); });
+  }
+  function moTkQuyen(u) {
+    const r = tkCua(u);
+    const pv = [['TATCA', 'Toàn chuỗi']].concat((TK.chiNhanh || []).map(c => [c.id, c.ten]));
+    const d = moLop('➕ Quyền xem · ' + r.hoTen, `
+      <label>Quyền</label><div class="mns-ds">${(TK.quyenAnToan || []).map((q, i) => `<label><input type="radio" name="mnsQ" value="${esc(q.ma)}" ${i ? '' : 'checked'}> ${esc(q.ten)}</label>`).join('')}</div>
+      <label for="mnsQPv">Phạm vi</label>${oChon('mnsQPv', pv, 'TATCA')}
+      <div class="mns-goiy" style="margin-top:10px">Quyền nghiệp vụ khác (Thanh toán, Marketing, điều phối Bảo trì…) do trưởng phòng từng bộ phận tự chia.</div>
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsQLuu">Cấp quyền</button></div>`);
+    d.querySelector('#mnsQLuu').onclick = e => chay(e.currentTarget, async () => { await goi('hrm_quyen_cap', { taikhoan: u, quyen: giaTriRadio(d, 'mnsQ'), phamVi: d.querySelector('#mnsQPv').value }); dongLop(); C.toast('Đã cấp quyền.', 'ok'); await taiLaiTK(); });
+  }
+  function moTkPq(u) {
+    const r = tkCua(u), bo = TK.boQuyen || {};
+    const d = moLop('👥 Quyền HRM · ' + r.hoTen, `
+      <div class="mns-ds">${Object.entries(bo).map(([k, v], i) => `<label><input type="radio" name="mnsBo" value="${esc(k)}" ${i ? '' : 'checked'}> ${esc(v.ten)}</label>`).join('')}</div>
+      <div class="mns-goiy" style="margin-top:10px">Quyền chia quyền HRM (trưởng phòng) chỉ admin cấp. Thu từng quyền bằng dấu ✕ trên dòng tài khoản.</div>
+      <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsBoLuu">Cấp</button></div>`);
+    d.querySelector('#mnsBoLuu').onclick = e => chay(e.currentTarget, async () => { const j = await goi('hrm_pq_cap', { taikhoan: u, boQuyen: giaTriRadio(d, 'mnsBo') }); dongLop(); C.toast(j.them ? 'Đã cấp ' + j.them + ' quyền.' : 'Người này đã có đủ các quyền đó.', 'ok'); await taiLaiTK(); });
+  }
+  async function thuQuyen(nut, action, id) {
+    await chay(nut, async () => { await goi(action, { id }); C.toast('Đã thu quyền.', 'ok'); await taiLaiTK(); });
+  }
+  async function veHLS() {
+    try {
+      if (!HLS) HLS = (await goi('hrm_lich_su')).data;
+      if (TAB !== 'hrm') return;
+      const ds = HLS.filter(r => khop(r.noiDung + ' ' + r.loai));
+      $('mnsNoi').innerHTML = ds.length ? '<div class="mns-ls" style="max-height:68vh;overflow:auto">' + ds.map(r => `<div style="--m:${/KHOA|CHO_ADMIN/.test(r.loai) ? '#C2610C' : /DATLAI/.test(r.loai) ? '#DB2777' : '#0D9488'}">
+        <small>${esc(ngayGio(r.luc))}</small> · ${esc(r.noiDung)}</div>`).join('') + '</div>'
+        : '<div class="mns-trong"><div class="big">🧾</div>Chưa có thao tác nào trong 60 ngày.</div>';
+    } catch (e) { $('mnsNoi').innerHTML = '<div class="mns-trong"><div class="big">📡</div>' + esc(loiTxt(e)) + '</div>'; }
+  }
+
   /* ───────── bấm ───────── */
   function bam(e) {
     const t = e.target.closest('[data-tab],[data-act]');
@@ -579,6 +701,15 @@
     else if (a === 'pbSua') moPB(t.dataset.ma);
     else if (a === 'vungMoi') moVung('');
     else if (a === 'vungSua') moVung(t.dataset.ma);
+    else if (a === 'tkMoi') { if (TK) moTkMoi(); }
+    else if (a === 'tkMk') moTkMk(t.dataset.u);
+    else if (a === 'tkKhoa') moTkKhoa(t.dataset.u, !!t.dataset.bat);
+    else if (a === 'tkSua') moTkSua(t.dataset.u);
+    else if (a === 'tkMoKhoa') chay(t, async () => { await goi('hrm_tk_mo_khoa', { taikhoan: t.dataset.u }); C.toast('Đã mở khoá đăng nhập.', 'ok'); });
+    else if (a === 'tkQuyen') moTkQuyen(t.dataset.u);
+    else if (a === 'tkPq') moTkPq(t.dataset.u);
+    else if (a === 'quyenThu') thuQuyen(t, 'hrm_quyen_thu', Number(t.dataset.id));
+    else if (a === 'pqThu') thuQuyen(t, 'hrm_pq_thu', Number(t.dataset.id));
   }
 
   window.BMB_MOD = window.BMB_MOD || {};
