@@ -50,7 +50,7 @@ async function ttChuanBi(tuyChon) {
       { noiDung: 'Công sửa máy lạnh P5', luong: 'dichvu', soTien: 1500000, loaiChungTu: 'bien_nhan_tay' }
     ];
     const s = await m.goi('tt_sua', { ma: t.ma, loai: o.loai || 'hoan_tien', boPhan: o.boPhan || 'van_hanh', noiDung: o.noiDung || 'Chi phí tuần',
-      nhanTen: 'QUAN LY TAY HOA', nhanNganHang: 'ACB', nhanStk: '00012345678', dong }, tk[o.nguoi || 'ql01']);
+      nhanTen: 'QUAN LY TAY HOA', nhanNganHang: 'ACB', nhanStk: '00012345678', dong, ung: o.ung }, tk[o.nguoi || 'ql01']);
     dung(s.ok, 'sửa phiếu: ' + s.error + JSON.stringify(s));
     if (o.file !== false) dung((await m.goi('tt_ct_them', { ma: t.ma, loai: 'chung_tu', ten: 'hoadon.jpg', data: o.data || JPG(t.ma) }, tk[o.nguoi || 'ql01'])).ok);
     return t.ma;
@@ -1567,3 +1567,138 @@ kb('Thanh toán · Mua hàng sửa được số tài khoản nhà cung cấp đ
   const ct = (await m.goi('tt_chi_tiet', { ma }, mh)).data.ncc[0];
   bangJ([ct.tkDoi.cu, ct.tkDoi.moi, ct.tkDoi.boi], ['0877', '1234', 'Người muahang']);
 });
+
+/* ─────────── Tạm ứng (28/12/2026) ─────────── */
+const DV = tien => [{ noiDung: 'Công sửa máy lạnh', luong: 'dichvu', soTien: tien, loaiChungTu: 'bien_nhan_tay' }];
+/** Đưa một phiếu đã lập tới bước chi (kiểm, duyệt nhu cầu, kế toán trưởng). */
+const toiChi = async (m, ma, u = 'ql01') => {
+  await m.gui(ma, u); await m.kiemHet(ma);
+  if (m.buoc(ma) === 'KTT') dung((await m.goi('tt_duyet', { ma }, m.tk.ktt)).ok, 'KTT duyệt');
+  bang(m.buoc(ma), 'CHI');
+};
+/** Lập phiếu tạm ứng và chi xong. */
+const ungDaChi = async (m, tien, o = {}) => {
+  const ma = await m.lapPhieu(Object.assign({ loai: 'tam_ung', file: false, noiDung: 'Ứng mua vật tư', dong: [{ noiDung: 'Ứng mua vật tư', soTien: tien }] }, o));
+  await toiChi(m, ma, o.nguoi || 'ql01'); await m.uncVaChi(ma);
+  return ma;
+};
+const conUng = async (m, u = 'ql01') => Object.fromEntries((await m.goi('tt_ung_list', {}, m.tk[u])).data.map(x => [x.ma, [x.conNo, x.conChon]]));
+
+kb('Thanh toán · tạm ứng: duyệt như phiếu thường (không cần chứng từ), chi xong thì ghi nợ; thanh toán sau trừ tiền ứng, chỉ chuyển phần chênh', async () => {
+  const m = await ttChuanBi();
+  const ung = await m.lapPhieu({ loai: 'tam_ung', file: false, dong: [{ noiDung: 'Ứng mua vật tư', soTien: 3000000, luong: 'kho', loaiChungTu: 'ban_le' }] });
+  const d = m.sql('SELECT luong, loai_chung_tu c FROM tt_dong WHERE ma_yc=?', ung)[0];
+  bangJ([d.luong, d.c], ['dichvu', 'khong'], 'tạm ứng không có kho, không đòi chứng từ');
+  bang((await m.gui(ung)).loTrinh.join(), 'NC_VH,KIEM,KTT,CHI');
+  bang((await m.goi('tt_dong_luong', { ma: ung, dongId: m.dongId(ung)[0].id, luong: 'kho' }, m.tk.ktthuchi)).error, 'FORBIDDEN');
+  await m.kiemHet(ung); dung((await m.goi('tt_duyet', { ma: ung }, m.tk.ktt)).ok);
+  bangJ(await conUng(m), {}, 'chưa chi thì chưa ghi nợ');
+  const sx = await m.goi('tt_xuat_unc', { ma: [ung] }, m.tk.ktchi);
+  bangJ(sx.hang.map(h => [h[5], h[8]]), [['141', 3000000]], 'chi tạm ứng hạch toán Nợ 141');
+  const ck = await m.goi('tt_xuat_ck', { ma: [ung] }, m.tk.ktchi);
+  dung(ck.acb[0].tien === 3000000 && / TAM UNG /.test(ck.acb[0].nd), JSON.stringify(ck.acb));
+  await m.uncVaChi(ung);
+  bangJ(await conUng(m), { [ung]: [3000000, 3000000] });
+  bangJ(await conUng(m, 'ktt'), { [ung]: [3000000, 3000000] }, 'kế toán trưởng thấy nợ của mọi người');
+  bangJ(await conUng(m, 'vh1'), {}, 'người không theo dõi tiền thì không thấy');
+
+  const tt = await m.lapPhieu({ dong: DV(4000000), ung: [ung] });
+  bang(m.phieu(tt).tru_ung, 3000000);
+  bangJ(await conUng(m), { [ung]: [3000000, 0] }, 'đang giữ ở phiếu thanh toán, chưa trừ xong');
+  const tt2 = await m.lapPhieu({ dong: DV(500000) });
+  bang((await m.goi('tt_sua', { ma: tt2, dong: DV(500000), ung: [ung] }, m.tk.ql01)).error, 'UNG_KHONG_CON', 'một khoản ứng không trừ hai lần');
+  const ct0 = (await m.goi('tt_chi_tiet', { ma: tt2 }, m.tk.ql01)).data;
+  dung(!ct0.ungChuaTru, 'khoản đã giữ ở phiếu khác không nhắc lại');
+  await toiChi(m, tt);
+  const ct = (await m.goi('tt_chi_tiet', { ma: tt }, m.tk.ktchi)).data;
+  bangJ([ct.tongTien, ct.truUng, ct.thucTra, ct.ung.map(u => u.ma), ct.lapLenhDuoc], [4000000, 3000000, 1000000, [ung], true]);
+  const ck2 = await m.goi('tt_xuat_ck', { ma: [tt] }, m.tk.ktchi);
+  bang(ck2.acb[0].tien, 1000000, 'file ACB chỉ chuyển phần còn lại');
+  const unc = await m.goi('tt_xuat_unc', { ma: [tt] }, m.tk.ktchi);
+  bang(unc.hang.reduce((a, h) => a + h[8], 0), 1000000, 'file UNC chỉ gồm tiền thực chuyển');
+  dung(/đã trừ tạm ứng 3\.000\.000/.test(unc.hang[0][7]), unc.hang[0][7]);
+  bangJ(unc.canTru.hang[0].slice(4), [4000000, 3000000, 0, 1000000]);
+  await m.uncVaChi(tt);
+  bangJ(await conUng(m), {}, 'đã quyết toán hết');
+  const u = (await m.goi('tt_chi_tiet', { ma: ung }, m.tk.ql01)).data.quyetToan;
+  bangJ([u.daTru, u.conNo, u.ds.map(x => x.maYc)], [3000000, 0, [tt]]);
+});
+
+kb('Thanh toán · tạm ứng dư: không chuyển tiền, người lập nộp lại, kế toán ghi phiếu thu rồi đóng', async () => {
+  const m = await ttChuanBi();
+  const ung = await ungDaChi(m, 3000000);
+  const tt = await m.lapPhieu({ dong: DV(1000000), ung: [ung] });
+  await toiChi(m, tt);
+  dung(/nộp lại <b>2\.000\.000đ/.test(m.tin(m.chat('ktchi')).map(t => t.text || t).join('\n')), 'tin báo người chi ghi rõ phải thu lại');
+  const ct = (await m.goi('tt_chi_tiet', { ma: tt }, m.tk.ktchi)).data;
+  bangJ([ct.thucTra, ct.chiDuoc, ct.lapLenhDuoc], [-2000000, true, false]);
+  const ck = await m.goi('tt_xuat_ck', { ma: [tt] }, m.tk.ktchi);
+  dung(!ck.acb.length && !ck.khac.length && /tạm ứng/.test(ck.boQua[0].lyDo), JSON.stringify(ck));
+  const unc = await m.goi('tt_xuat_unc', { ma: [tt] }, m.tk.ktchi);
+  bangJ([unc.hang.length, unc.canTru.hang[0].slice(4)], [0, [1000000, 1000000, 2000000, 0]]);
+  bang((await m.goi('tt_chi', { ma: tt, soUnc: '', ngayChi: '2026-12-15' }, m.tk.ktchi)).error, 'CAN_PHIEU_THU');
+  const r = await m.goi('tt_chi', { ma: tt, soUnc: 'PT-01', ngayChi: '2026-12-15' }, m.tk.ktchi);
+  dung(r.ok, 'không cần file UNC: ' + r.error);
+  bang(m.phieu(tt).trang_thai, 'da_dong');
+  dung(/Thu lại 2\.000\.000đ tạm ứng dư · phiếu thu PT-01/.test(m.sql("SELECT ghi_chu g FROM tt_lich_su WHERE ma_yc=? AND hanh_dong='CHI'", tt)[0].g));
+  bangJ(await conUng(m), {});
+});
+
+kb('Thanh toán · tạm ứng vừa đủ thì chỉ xác nhận cấn trừ; huỷ phiếu thanh toán thì khoản ứng trả lại danh sách', async () => {
+  const m = await ttChuanBi();
+  const ung = await ungDaChi(m, 2000000);
+  const bo = await m.lapPhieu({ dong: DV(2000000), ung: [ung] });
+  await m.gui(bo);
+  dung((await m.goi('tt_huy', { ma: bo, lyDo: 'lập nhầm' }, m.tk.ktt)).ok);
+  bangJ(await conUng(m), { [ung]: [2000000, 2000000] });
+  const tt = await m.lapPhieu({ dong: DV(2000000), ung: [ung] });
+  await toiChi(m, tt);
+  const r = await m.goi('tt_chi', { ma: tt, soUnc: '', ngayChi: '2026-12-15' }, m.tk.ktchi);
+  dung(r.ok, r.error); bang(m.phieu(tt).so_unc, ''); bangJ(await conUng(m), {});
+});
+
+kb('Thanh toán · chỉ trừ được khoản ứng đã chi của chính mình; đổi khoản trừ sau khi bị trả về thì kiểm và duyệt lại từ đầu', async () => {
+  const m = await ttChuanBi();
+  const chua = await m.lapPhieu({ loai: 'tam_ung', file: false, dong: [{ noiDung: 'Ứng', soTien: 1000000 }] });
+  const cuaNguoiKhac = await ungDaChi(m, 1000000, { nguoi: 'qc1' });
+  for (const sai of [chua, cuaNguoiKhac]) bang((await m.goi('tt_sua', { ma: (await m.lapPhieu({ dong: DV(900000) })), dong: DV(900000), ung: [sai] }, m.tk.ql01)).error, 'UNG_KHONG_CON');
+  const ung = await ungDaChi(m, 1000000);
+  const tt = await m.lapPhieu({ dong: DV(1500000), ung: [ung] });
+  await toiChi(m, tt);
+  dung((await m.goi('tt_tra_ve', { ma: tt, lyDo: 'xem lại tiền ứng' }, m.tk.ktchi)).ok);
+  const dong = m.sql('SELECT * FROM tt_dong WHERE ma_yc=?', tt)[0];
+  const s = await m.goi('tt_sua', { ma: tt, loai: 'hoan_tien', boPhan: 'van_hanh', nhanTen: 'QUAN LY TAY HOA', nhanNganHang: 'ACB', nhanStk: '00012345678',
+    dong: [Object.assign({ id: dong.id }, DV(1500000)[0])], ung: [] }, m.tk.ql01);
+  dung(s.ok, s.error); bang(m.phieu(tt).tru_ung, 0);
+  await m.gui(tt);
+  bang(m.buoc(tt), 'KIEM', 'số tiền chi đổi → qua kiểm và kế toán trưởng lại');
+  bangJ(await conUng(m), { [ung]: [1000000, 1000000] });
+});
+
+kb('Thanh toán · thu hoàn ứng khi không dùng hết: chỉ người có quyền chi, không quá số còn lại, không tự ghi cho mình', async () => {
+  const m = await ttChuanBi();
+  const ung = await ungDaChi(m, 3000000);
+  const thu = (u, soTien, ma = ung) => m.goi('tt_thu_ung', { ma, soTien, soPhieu: 'PT-9', ngay: '2026-12-15' }, m.tk[u]);
+  bang((await thu('ql01', 1000000)).error, 'FORBIDDEN');
+  bang((await thu('ktthuchi', 1000000)).error, 'FORBIDDEN');
+  dung((await thu('ktchi', 1000000)).ok);
+  bang((await thu('ktchi', 2000001)).error, 'QUA_SO_CON_LAI');
+  bang((await m.goi('tt_thu_ung', { ma: ung, soTien: 1000 }, m.tk.ktchi)).error, 'CAN_PHIEU_THU');
+  bangJ(await conUng(m), { [ung]: [2000000, 2000000] });
+  const tt = await m.lapPhieu({ dong: DV(2500000), ung: [ung] });
+  bang(m.phieu(tt).tru_ung, 2000000);
+  bang((await thu('ktchi', 1)).error, 'QUA_SO_CON_LAI', 'phần đang giữ ở phiếu thanh toán không thu được nữa');
+  dung((await m.goi('quyen_cap', { taikhoan: 'ktchi', quyen: 'THANHTOAN.TAO', phamVi: 'CN01' }, m.tk.admin)).ok);
+  const cuaKt = await ungDaChiTuChi(m);
+  bang((await thu('ktchi', 1000, cuaKt)).error, 'KHONG_TU_DUYET');
+});
+/** Phiếu ứng của chính kế toán chi: người khác (ktth được cấp CHI) chi cho họ. */
+async function ungDaChiTuChi(m) {
+  const ma = await m.lapPhieu({ loai: 'tam_ung', file: false, nguoi: 'ktchi', dong: [{ noiDung: 'Ứng', soTien: 500000 }] });
+  await toiChi(m, ma, 'ktchi');
+  dung((await m.goi('quyen_cap', { taikhoan: 'ktth', quyen: 'THANHTOAN.CHI', phamVi: 'TATCA' }, m.tk.admin)).ok);
+  dung((await m.goi('tt_ct_them', { ma, loai: 'unc', ten: 'u.pdf', data: PDF }, m.tk.ktth)).ok);
+  const r = await m.goi('tt_chi', { ma, soUnc: 'UNC-9', ngayChi: '2026-12-15' }, m.tk.ktth);
+  dung(r.ok, r.error);
+  return ma;
+}

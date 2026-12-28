@@ -1563,8 +1563,8 @@ kb('Thanh toán · kiểu mua khi lập phiếu (' + ten + '): chi nhánh chọn
   try {
     await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero');
     await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '[data-kieumua]');
-    bang(await kieu(), 'le*,tra,no'); dung(!(await trang.$(sua + '.mtt-ai-lap'))); await chup(0);
-    await trang.click(sua + '[data-kieumua="tra"]'); bang(await kieu(), 'le,tra*,no');
+    bang(await kieu(), 'le*,tra,no,ung'); dung(!(await trang.$(sua + '.mtt-ai-lap'))); await chup(0);
+    await trang.click(sua + '[data-kieumua="tra"]'); bang(await kieu(), 'le,tra*,no,ung');
     dung(await trang.isVisible(sua + '[data-f="nhanStk"]'), 'vẫn cần tài khoản nhận tiền hoàn'); dung(/Nhà cung cấp \*/.test(await trang.textContent(sua + '.mtt-sd'))); await chup(1);
     await trang.fill(sua + '[data-f="nhanTen"]', 'QL'); await trang.fill(sua + '[data-f="nhanStk"]', '00012345678');
     await trang.fill(sua + '[data-k="noiDung"]', 'Bia tuần này'); await trang.fill(sua + '[data-k="soTien"]', '60000'); await trang.click(sua + '[data-luong="kho"]');
@@ -1574,12 +1574,12 @@ kb('Thanh toán · kiểu mua khi lập phiếu (' + ten + '): chi nhánh chọn
     await trang.click(sua + '[data-act="luuNhap"]'); await trang.waitForSelector(sua, { state: 'detached' });
     const p = m.sql('SELECT ma, loai, mua_ncc FROM tt_yeu_cau ORDER BY ma DESC LIMIT 1')[0]; bang(p.loai + p.mua_ncc, 'hoan_tien1');
     dung(/Mua từ nhà cung cấp, hoàn tiền/.test(await trang.textContent('.mtt-lop[data-ten="ct"]')));
-    await trang.click('.mtt-lop[data-ten="ct"] [data-act="sua"]'); await trang.waitForSelector(sua + '[data-kieumua]'); bang(await kieu(), 'le,tra*,no', 'mở lại giữ đúng kiểu');
+    await trang.click('.mtt-lop[data-ten="ct"] [data-act="sua"]'); await trang.waitForSelector(sua + '[data-kieumua]'); bang(await kieu(), 'le,tra*,no,ung', 'mở lại giữ đúng kiểu');
     m.sql("UPDATE tt_yeu_cau SET trang_thai='cho_duyet', lo_trinh='[\"KIEM_KHO\",\"NC_VH\",\"KIEM\",\"KTT\",\"CHI\"]' WHERE ma=?", p.ma);
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')); await trang.reload();
     await dangNhapUI(trang, 'muahang'); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]');
     await trang.waitForSelector('.mtt-kbt[data-mo="' + p.ma + '"]'); dung(!(await trang.$('[data-mo="' + le + '"]')), 'không thấy phiếu mua lẻ'); await chup(2);
-    await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '[data-kieumua]'); bang(await kieu(), 'tra,no*'); await chup(3);
+    await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '[data-kieumua]'); bang(await kieu(), 'tra,no*,ung'); await chup(3);
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
@@ -3133,6 +3133,85 @@ kb('Thanh toán · đề nghị trực tiếp (28/12): admin tick quyền + ch�
     bang(await trang.$eval(sua + d0 + '[data-k="hangMucMa"]', s => s.options[s.selectedIndex].textContent), 'Bánh kẹo, snack');
     await trang.$eval(sua + d0 + '[data-k="hangMucMa"]', e => e.scrollIntoView({ block: 'center' })); await trang.waitForTimeout(500);
     bang(await tranNgang(trang), 0, 'nút thêm hạng mục không làm tràn'); await trang.screenshot({ path: join(ANH_CHUP, '84-tt-them-hang-muc.png') });
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
+for (const [ten, man, so] of [['điện thoại 390px', { width: 390, height: 844 }, 90], ['máy tính', { width: 1360, height: 900 }, 100]])
+kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự trừ tiền ứng, chi phần còn lại hoặc thu lại tiền dư; tab Tạm ứng; xuất UNC kèm trang cấn trừ', async () => {
+  const m = await ttDuLieu();
+  const tk = {}; for (const u of ['ql01', 'vh1', 'ktthuchi', 'ktt', 'ktchi']) tk[u] = await m.dangNhap(u);
+  const PDF = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4\n% unc\n').toString('base64');
+  const api = async (a, b, u) => { const r = await m.goi(a, b, tk[u]); dung(r.ok, a + ': ' + r.error); return r; };
+  const lap = async (loai, tien, noiDung, ung) => {
+    const { ma } = await api('tt_tao', { loai, chiNhanhId: 'CN01' }, 'ql01');
+    await api('tt_sua', { ma, loai, noiDung, nhanTen: 'QL TAY HOA', nhanNganHang: 'ACB', nhanStk: '00012345678', ung,
+      dong: [{ noiDung, luong: 'dichvu', soTien: tien, loaiChungTu: 'khong' }] }, 'ql01');
+    return ma;
+  };
+  const toiChi = async ma => { await api('tt_gui', { ma }, 'ql01'); await api('tt_duyet', { ma }, 'vh1');
+    for (const d of m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', ma)) await api('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, 'ktthuchi');
+    await api('tt_duyet', { ma }, 'ktt'); bang(m.buocTT(ma), 'CHI'); };
+  const chi = async ma => { await api('tt_ct_them', { ma, loai: 'unc', ten: 'unc.pdf', data: PDF }, 'ktchi'); await api('tt_chi', { ma, soUnc: 'UNC-1', ngayChi: '2026-12-15' }, 'ktchi'); };
+  const ung = async (tien, nd) => { const ma = await lap('tam_ung', tien, nd); await toiChi(ma); await chi(ma); return ma; };
+  const u1 = await ung(3000000, 'Ứng mua đèn LED thay phòng 5, 6'), u2 = await ung(500000, 'Ứng tiền gửi xe, mua lặt vặt');
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, man);
+  const sua = '.mtt-lop[data-ten="sua"] ', ct = '.mtt-lop[data-ten="ct"] ';
+  const chup = async n => { bang(await tranNgang(trang), 0, 'tràn ngang'); bang(await trang.$$eval('.mtt-tam', d => d.length ? Math.max(...d.map(e => e.scrollWidth - e.clientWidth)) : 0), 0, 'tràn trong khung');
+    await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-tam-ung.png') }); };
+  const ra = async () => { await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')); await trang.reload(); };
+  const cuon = sel => trang.$eval(sel, e => e.scrollIntoView({ block: 'center' }));
+  try {
+    await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero');
+    await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '.mtt-ung-o');
+    bang(await trang.$$eval(sua + '.mtt-ung-o input', x => x.map(i => i.checked).join()), 'true,true', 'khoản ứng tích sẵn');
+    await trang.click(sua + '[data-kieumua="ung"]');
+    bang(await trang.$$eval(sua + '.mtt-ung-o', x => x.length), 0); bang(await trang.$$eval(sua + '[data-luong]', x => x.length), 0, 'xin ứng không hỏi kho / dịch vụ');
+    await trang.fill(sua + '[data-k="noiDung"]', 'Ứng mua loa phòng 2'); await trang.fill(sua + '[data-k="soTien"]', '2000000'); await chup(0);
+    await trang.click(sua + '[data-kieumua="le"]'); await trang.waitForSelector(sua + '.mtt-ung-o');
+    bang(await trang.inputValue(sua + '[data-f="nhanStk"]'), '00012345678', 'tài khoản nhận điền sẵn từ lần trước');
+    await trang.fill(sua + '[data-k="noiDung"]', 'Mua đèn LED + công thay'); await trang.fill(sua + '[data-k="soTien"]', '1000000');
+    bang(await trang.textContent('#mttConLai'), 'Bạn phải nộp lại kế toán2.500.000đ'); await cuon('#mttConLai'); await chup(1);
+    await trang.fill(sua + '[data-k="soTien"]', '4200000');
+    bang(await trang.textContent('#mttConLai'), 'Bạn còn được nhận700.000đ'); await cuon('#mttConLai'); await chup(2);
+    await trang.uncheck(sua + '[data-ung="' + u2 + '"]');
+    bang(await trang.textContent('#mttConLai'), 'Bạn còn được nhận1.200.000đ');
+    await trang.selectOption(sua + '[data-k="loaiChungTu"]', 'khong'); await trang.click(sua + '[data-luong="dichvu"]');
+    await trang.click(sua + '[data-act="luuGui"]'); await trang.waitForSelector(ct + '.mtt-ung-d');
+    const tt = m.sql("SELECT ma FROM tt_yeu_cau WHERE loai='hoan_tien' ORDER BY ma DESC LIMIT 1")[0].ma;
+    bang(m.phieuTT(tt).tru_ung, 3000000); dung(/còn giữ 500\.000đ tạm ứng chưa trừ/.test(await trang.textContent(ct)), 'nhắc khoản chưa trừ');
+    await cuon(ct + '.mtt-ung'); await chup(3);
+    await api('tt_duyet', { ma: tt }, 'vh1'); for (const d of m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', tt)) await api('tt_kiem', { ma: tt, dong: [{ id: d.id, dat: true }] }, 'ktthuchi'); await api('tt_duyet', { ma: tt }, 'ktt');
+    // ứng dư: khoản 500k trừ vào phiếu 200k
+    const du = await lap('hoan_tien', 200000, 'Gửi xe, nước lọc', [u2]); await toiChi(du);
+    await ra(); await dangNhapUI(trang, 'ktchi'); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.click('[data-mo="' + tt + '"]'); await trang.waitForSelector(ct + '#mttSoUnc');
+    dung(/Chi 1\.200\.000đ/.test(await trang.textContent(ct)), 'ô chi ghi đúng số còn lại'); await cuon(ct + '#mttSoUnc'); await chup(4);
+    await trang.click(ct + '[data-act="dong"]');
+    if (process.env.XLSX_BUNDLE) {
+      await trang.click('#mttView [data-v="ds"]');
+      for (const ma of [tt, du]) await trang.check('[data-chon="' + ma + '"]');
+      const [dl] = await Promise.all([trang.waitForEvent('download'), trang.click('[data-act="xuatUnc"]')]);
+      const f = join(ANH_CHUP, 'tt-unc-tam-ung.xlsx'); await dl.saveAs(f);
+      const XL = (await import('node:module')).createRequire(import.meta.url)(process.env.XLSX_BUNDLE), wb = XL.read((await import('node:fs')).readFileSync(f), { type: 'buffer' });
+      bang(wb.SheetNames.join(), 'UNC,Can tru tam ung');
+      const hang = XL.utils.sheet_to_json(wb.Sheets.UNC, { header: 1 }), tru = XL.utils.sheet_to_json(wb.Sheets['Can tru tam ung'], { header: 1 });
+      bang(hang.slice(1).map(h => h[8]).join(), '1200000'); bang(tru.length, 3); bang(tru.slice(1).map(h => h.slice(4).join('/')).sort().join(), '200000/200000/300000/0,4200000/3000000/0/1200000');
+      await trang.click('[data-act="boChon"]');
+    }
+    await trang.click('[data-mo="' + du + '"]'); await trang.waitForSelector(ct + '.mtt-kq.nop');
+    bang(await trang.$$eval(ct + '[data-act="themFile"][data-loai="unc"]', x => x.length), 0); await cuon(ct + '#mttSoUnc'); await chup(5);
+    await trang.fill(ct + '#mttSoUnc', 'PT-0012'); await trang.click(ct + '[data-act="chi"]');
+    await trang.waitForFunction(() => /Đã thu lại tiền dư/.test((document.querySelector('.mtt-lop[data-ten="ct"]') || {}).textContent || ''), null, { timeout: 8000 });
+    bang(m.phieuTT(du).so_unc, 'PT-0012'); await trang.click(ct + '[data-act="dong"]');
+    // tab Tạm ứng: còn khoản nào chưa quyết toán; thu lại tiền không dùng
+    const u3 = await ung(800000, 'Ứng đi lấy linh kiện');
+    await trang.click('#mttTabs [data-tab="ung"]'); await trang.waitForSelector('.mtt-ung-ds [data-mo="' + u3 + '"]');
+    bang(await trang.textContent('.mtt-ung-ds .mtt-tong b'), '3.800.000đ'); await chup(6);
+    await trang.click('.mtt-ung-ds [data-mo="' + u3 + '"]'); await trang.waitForSelector(ct + '#mttThuTien'); await cuon(ct + '#mttThuTien'); await chup(7);
+    await trang.fill(ct + '#mttThuSo', 'PT-0013'); await trang.click(ct + '[data-act="thuUng"]');
+    await trang.waitForFunction(() => /Đã quyết toán xong/.test((document.querySelector('.mtt-lop[data-ten="ct"]') || {}).textContent || ''), null, { timeout: 8000 });
+    await cuon(ct + '.mtt-ung'); await chup(8);
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
