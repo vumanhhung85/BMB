@@ -633,9 +633,11 @@
   }
   function moTkMk(u) {
     const r = tkCua(u);
-    const d = moLop('🔑 Đặt lại mật khẩu · ' + r.hoTen, `<div class="mns-bao">Mật khẩu cũ của <b>${esc(r.taiKhoan)}</b> hết tác dụng ngay, mọi máy đang đăng nhập bị đăng xuất. ${r.telegram ? 'Người này nhận tin Telegram báo việc đặt lại.' : ''}</div>
+    const d = moLop('🔑 Đặt lại mật khẩu · ' + r.hoTen, `<div class="mns-bao">Mật khẩu cũ của <b>${esc(r.taiKhoan)}</b> hết tác dụng ngay, mọi máy đang đăng nhập bị đăng xuất. ${r.telegram ? 'Người này đã nối Telegram: mật khẩu tạm gửi thẳng cho họ, màn hình này không hiện.' : 'Người này chưa nối Telegram: mật khẩu tạm hiện một lần ở đây để bạn đưa cho họ.'}</div>
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsMkLuu">Đặt lại mật khẩu</button></div>`);
-    d.querySelector('#mnsMkLuu').onclick = e => chay(e.currentTarget, async () => { const j = await goi('hrm_tk_datlai_mk', { taikhoan: u }); dongLop(); await taiLaiTK(); moMkTam(u, j.matKhauTam); });
+    d.querySelector('#mnsMkLuu').onclick = e => chay(e.currentTarget, async () => { const j = await goi('hrm_tk_datlai_mk', { taikhoan: u }); dongLop(); await taiLaiTK();
+      if (j.guiTelegram) moLop('🔑 Đã đặt lại · ' + u, '<div>Mật khẩu tạm đã gửi qua <b>Telegram của chính người dùng</b>. Bạn không cần biết mật khẩu; tin tự xoá sau khi họ đổi.</div><div class="mns-cuoi"><button type="button" class="btn btn-y" data-dong>Xong</button></div>');
+      else moMkTam(u, j.matKhauTam); });
   }
   function moTkKhoa(u, bat) {
     const r = tkCua(u);

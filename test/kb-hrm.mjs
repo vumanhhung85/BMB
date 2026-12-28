@@ -80,12 +80,19 @@ kb('HRM · đặt lại mật khẩu, khoá, mở khoá chỉ trên tài khoản
   const tp = await m.goi('hrm_tk_datlai_mk', { taikhoan: 'nvns2' }, m.tk.truongns);
   dung(tp.ok, 'trưởng phòng đặt lại cho nhân viên HRM: ' + tp.error);
   m.xoaTin();
-  const r = await m.goi('hrm_tk_datlai_mk', { taikhoan: 'banthuong' }, m.tk.nvns);
-  dung(r.ok && r.matKhauTam, r.error);
+  const r0 = await m.goi('hrm_tk_datlai_mk', { taikhoan: 'banthuong' }, m.tk.nvns);
+  dung(r0.ok && r0.guiTelegram === true && !r0.matKhauTam, 'đã nối Telegram thì HRM không thấy mật khẩu: ' + JSON.stringify(r0));
   bang((await m.goi('khoi_dong', {}, m.tk.banthuong)).ok, false, 'phiên cũ bị đá');
   bang((await m.dn('banthuong', '1234')).ok, false, 'mật khẩu cũ hết tác dụng');
-  dung(m.tin(9101).some(t => /vừa được đặt lại/.test(t.text) && /báo admin/.test(t.text)), 'người được đặt lại nhận tin');
-  dung((await m.dn('banthuong', r.matKhauTam)).session.phaiDoiMk, 'phải đổi');
+  const tinMk = m.tin(9101).find(t => /<code>/.test(t.text));
+  dung(tinMk && tinMk.protect_content === true && /báo admin/.test(tinMk.text), 'mật khẩu tạm gửi riêng qua Telegram, không chuyển tiếp được');
+  const r = { matKhauTam: /<code>([^<]+)<\/code>/.exec(tinMk.text)[1] };
+  const dnT = await m.dn('banthuong', r.matKhauTam);
+  dung(dnT.session.phaiDoiMk, 'phải đổi');
+  m.xoaTin();
+  dung((await m.goi('tu_doimk', { matkhauCu: r.matKhauTam, matkhauMoi: 'RiengToi88' }, dnT.session.token)).ok);
+  dung(m.goiRa.some(g => g.url.endsWith('/deleteMessage') && String(g.body.chat_id) === '9101'), 'đổi xong thì bot xoá tin mật khẩu');
+  r.matKhauTam = 'RiengToi88';
   dung((await m.goi('hrm_tk_khoa', { taikhoan: 'banthuong', bat: false }, m.tk.nvns)).ok);
   bang((await m.dn('banthuong', r.matKhauTam)).ok, false, 'khoá thì không vào được');
   dung((await m.goi('hrm_tk_khoa', { taikhoan: 'banthuong', bat: true }, m.tk.nvns)).ok);
@@ -95,6 +102,24 @@ kb('HRM · đặt lại mật khẩu, khoá, mở khoá chỉ trên tài khoản
   const ds = await m.goi('hrm_tk_list', {}, m.tk.nvns);
   const nhan = u => (ds.data.find(x => x.taiKhoan === u) || {}).adminQuan;
   dung(nhan('admin') && nhan('ql01') && nhan('ketoan') && nhan('nvns2') && !nhan('banthuong') && !nhan('kt1'), 'nhãn admin quản: ' + JSON.stringify(ds.data.map(x => [x.taiKhoan, x.adminQuan])));
+});
+
+kb('Mật khẩu tạm phía admin: tài khoản cá nhân ngẫu nhiên + bắt đổi; chỉ chủ hệ thống tự gõ; tài khoản chi nhánh giữ như cũ', async () => {
+  const m = await hrmChuanBi();
+  const t = await m.goi('taikhoan_them', { taikhoan: 'moiad', hoten: 'Mới', vaitro: 'nghiepvu', matkhau: 'tugo1', cheDo: 'tam' }, m.tk.admin);
+  dung(t.ok && t.matkhau !== 'tugo1' && /^[A-Za-z0-9]{4}-/.test(t.matkhau), 'admin BMB gõ tay bị bỏ qua, ra mật khẩu ngẫu nhiên: ' + JSON.stringify(t));
+  dung((await m.dn('moiad', t.matkhau)).session.phaiDoiMk, 'tài khoản mới phải đổi');
+  const r1 = await m.goi('taikhoan_doimk', { taikhoan: 'kt1', matkhauMoi: 'tugo2', cheDo: 'tam' }, m.tk.admin);
+  dung(r1.ok && r1.matKhauTam && r1.matKhauTam !== 'tugo2', 'admin BMB đặt lại = ngẫu nhiên: ' + JSON.stringify(r1));
+  dung((await m.dn('kt1', r1.matKhauTam)).session.phaiDoiMk, 'kỹ thuật phải đổi');
+  m.sql(`UPDATE tai_khoan SET sieu_admin=2 WHERE username='admin'`);
+  const chu = await m.dangNhap('admin');
+  const r2 = await m.goi('taikhoan_doimk', { taikhoan: 'banthuong', matkhauMoi: 'TuGo123', cheDo: 'tam' }, chu);
+  dung(r2.ok && !r2.matKhauTam && r2.phaiDoi, 'chủ hệ thống tự gõ: ' + JSON.stringify(r2));
+  dung((await m.dn('banthuong', 'TuGo123')).session.phaiDoiMk, 'người dùng vẫn phải đổi lần đầu');
+  const r3 = await m.goi('taikhoan_doimk', { taikhoan: 'ql01', matkhauMoi: 'QuayMoi1' }, m.tk.admin);
+  dung(r3.ok && !r3.phaiDoi, 'tài khoản chi nhánh không bắt đổi');
+  bang((await m.dn('ql01', 'QuayMoi1')).session.phaiDoiMk, false);
 });
 
 kb('HRM · tick quyền lẻ: chỉ 4 quyền an toàn, theo chi nhánh hoặc toàn chuỗi, chỉ tài khoản thường; thu lại được', async () => {

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.28-12">
+<meta name="bmb-phien-ban" content="2026.12.28-13">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -941,7 +941,7 @@ select.ln-goc{display:none!important}
         <div class="field" id="tkMatKhauWrap">
           <label for="tkMatKhau">Mật khẩu ban đầu</label>
           <input id="tkMatKhau" placeholder="Boom@2026" maxlength="60">
-          <div style="font-size:12px;color:var(--txt-mute);margin-top:4px">Để trống sẽ dùng mật khẩu mặc định <b>Boom@2026</b> — nên đổi lại ngay sau lần đăng nhập đầu tiên.</div>
+          <div id="tkMatKhauGoiY" style="font-size:12px;color:var(--txt-mute);margin-top:4px">Để trống sẽ dùng mật khẩu mặc định <b>Boom@2026</b> — nên đổi lại ngay sau lần đăng nhập đầu tiên.</div>
         </div>
         <div class="bk-act" style="margin-top:6px">
           <button class="btn btn-y btn-sm" onclick="chanBamKep(this,submitTaiKhoan)">Lưu</button>
@@ -1980,6 +1980,7 @@ function bamTabCaiDat(el){
 const PHIEN_BAN_GD = (document.querySelector('meta[name="bmb-phien-ban"]') || {}).content || '';
 const MOD_VER = PHIEN_BAN_GD || '20261124c';
 let PHIEN_BAN_MC = '';   // số phiên bản Worker (khoi_dong trả về)
+let LA_CHU_HT = false;   // 28/12/2026: chủ hệ thống tự gõ được mật khẩu cho tài khoản cá nhân (người khác: mật khẩu tạm ngẫu nhiên)
 let CO_XEM_NHU = false;   // khoi_dong báo: tài khoản này là chủ hệ thống → có nút "Xem như" ở danh sách tài khoản
 const MODULES = {
   dieuhanh: { src:'mod/dieuhanh.js', ten:'Điều hành' },   // 27/12/2026: tổng quan cho lãnh đạo — quyền LANHDAO.XEM (chỉ chủ hệ thống cấp)
@@ -2889,6 +2890,7 @@ async function khoiDongDuLieu(){
     if(j.settings) PUBLIC_SETTINGS = j.settings;
     if(j.phienBanMayChu) PHIEN_BAN_MC = j.phienBanMayChu;
     CO_XEM_NHU = !!j.coXemNhu && !SESSION.xemNhu;
+    LA_CHU_HT = !!j.chuHT && !SESSION.xemNhu;
     const quyenCu = JSON.stringify(QUYEN);
     if(j.quyen) QUYEN = j.quyen;   // quyền thật (24/11/2026) — trước mọi chỗ dựng giao diện theo quyền bên dưới
     BRANCHES = j.branches || [];
@@ -4766,6 +4768,20 @@ async function kiemTraBotRieng(){
 }
 
 async function adminDoiMatKhau(taikhoan){
+  const u = TAIKHOAN_LIST.find(x=>x.taikhoan===taikhoan) || {};
+  if(VAI_CA_NHAN.includes(u.vaitro)){   // 28/12/2026: tài khoản cá nhân → mật khẩu tạm ngẫu nhiên (chủ hệ thống tự gõ được), phải đổi lần đầu
+    let p = '';
+    if(LA_CHU_HT){ p = prompt('Mật khẩu tạm cho "'+taikhoan+'" (để trống = ngẫu nhiên, gửi qua Telegram nếu người đó đã nối). Người dùng phải đổi lần đăng nhập đầu:', ''); if(p===null) return; p = p.trim(); if(p && p.length < 4) return toast('Mật khẩu phải từ 4 ký tự trở lên.','bad'); }
+    else if(!confirm('Đặt lại mật khẩu tạm ngẫu nhiên cho "'+taikhoan+'"? Mật khẩu cũ hết tác dụng ngay, người dùng phải đổi lần đăng nhập đầu.')) return;
+    try{
+      const j = await api({action:'taikhoan_doimk', taikhoan, matkhauMoi:p, cheDo:'tam'});
+      if(!j.ok) throw new Error(j.error);
+      if(j.guiTelegram || j.matKhauTam) hienMkTam(taikhoan, j.matKhauTam, !!j.guiTelegram);
+      else toast('Đã đặt mật khẩu tạm cho '+taikhoan+'. Người dùng phải đổi lần đăng nhập đầu.','ok');
+      loadTaiKhoanList();
+    }catch(e){ toast('Không đặt lại được mật khẩu.','bad'); }
+    return;
+  }
   const p1 = prompt('Mật khẩu mới cho tài khoản "'+taikhoan+'" (tối thiểu 4 ký tự):');
   if(p1===null) return;
   if(p1.trim().length < 4) return toast('Mật khẩu phải từ 4 ký tự trở lên.','bad');
@@ -4852,6 +4868,36 @@ function renderTkVaiTroPick(){
   }).join('');
   $('tkChiNhanhWrap').style.display = KHONG_CN.includes(tkVaiTroChon) ? 'none' : 'block';   // giám sát / nghiệp vụ làm toàn chuỗi → không gắn chi nhánh (quyền tick theo phạm vi)
   $('tkSieuAdminWrap').style.display = tkVaiTroChon==='admin' ? 'block' : 'none';
+  capNhatTkMatKhau();
+}
+/** Ô mật khẩu ban đầu (28/12/2026): tài khoản cá nhân → mật khẩu tạm ngẫu nhiên, chỉ chủ hệ thống tự gõ được; người dùng phải đổi lần đầu. */
+const VAI_CA_NHAN = ['nghiepvu', 'kythuat', 'kythuat_mang', 'giamsat'];
+function capNhatTkMatKhau(){
+  if(tkTaikhoanCu) return;
+  const caNhan = VAI_CA_NHAN.includes(tkVaiTroChon);
+  $('tkMatKhauWrap').style.display = (!caNhan || LA_CHU_HT) ? 'block' : 'none';
+  $('tkMatKhau').placeholder = caNhan ? 'Để trống = mật khẩu tạm ngẫu nhiên' : 'Boom@2026';
+  $('tkMatKhauGoiY').innerHTML = caNhan
+    ? 'Tài khoản cá nhân: để trống thì máy tạo <b>mật khẩu tạm ngẫu nhiên</b>. Người dùng phải đặt mật khẩu riêng ngay lần đăng nhập đầu.'
+    : 'Để trống sẽ dùng mật khẩu mặc định <b>Boom@2026</b> — nên đổi lại ngay sau lần đăng nhập đầu tiên.';
+}
+/** Hiện mật khẩu tạm 1 lần (hoặc báo đã gửi qua Telegram của người đó). */
+function hienMkTam(taikhoan, mk, quaTG){
+  const d = document.createElement('div');
+  d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
+  d.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,10,40,.6)';
+  d.innerHTML = `<div style="width:min(420px,100%);background:var(--surface);color:var(--txt);border-radius:20px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--line)">
+    <h3 style="margin:0 0 8px;font:800 19px/1.25 'Baloo 2','Be Vietnam Pro',sans-serif">🔑 Mật khẩu tạm · ${esc(taikhoan)}</h3>
+    ${quaTG ? '<p style="margin:0">Đã gửi mật khẩu tạm qua <b>Telegram của chính người dùng</b>. Bạn không cần biết mật khẩu; tin tự xoá sau khi họ đổi.</p>'
+      : `<p style="margin:0">Đưa mật khẩu tạm này cho người dùng. Lần đăng nhập đầu họ phải đặt mật khẩu riêng.</p>
+        <div id="mkTamChu" style="font:800 24px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;padding:12px;border-radius:14px;border:2px dashed var(--pri);margin:12px 0;user-select:all;overflow-wrap:anywhere">${esc(mk)}</div>
+        <p style="margin:0;font-size:13px;color:var(--warn)">Mật khẩu chỉ hiện lần này.</p>`}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">
+      ${quaTG ? '' : '<button type="button" class="btn btn-ghost" data-chep>📋 Chép</button>'}<button type="button" class="btn btn-y" data-xong>Xong</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('[data-xong]').onclick = () => d.remove();
+  const c = d.querySelector('[data-chep]');
+  if(c) c.onclick = async () => { try{ await navigator.clipboard.writeText(mk); toast('Đã chép mật khẩu tạm.','ok'); }catch(e){ toast('Không chép được, chọn chữ để chép tay.','bad'); } };
 }
 
 function fillTkChiNhanhSelect(selId){
@@ -4867,7 +4913,7 @@ function openThemTaiKhoan(){
   $('tkHoten').value=''; $('tkEmail').value=''; $('tkMatKhau').value=''; $('tkSieuAdmin').checked=false;
   $('tkMatKhauWrap').style.display='block';
   fillTkChiNhanhSelect('');
-  renderTkVaiTroPick();
+  renderTkVaiTroPick();   // gọi luôn capNhatTkMatKhau()
   $('formTaiKhoan').style.display='block';
   requestAnimationFrame(()=>$('formTaiKhoan').scrollIntoView({behavior:'smooth',block:'center'}));
 }
@@ -4903,10 +4949,14 @@ async function submitTaiKhoan(){
       j = await api({action:'taikhoan_sua', ...payload});
     }else{
       payload.matkhau = $('tkMatKhau').value.trim();
+      const caNhan = VAI_CA_NHAN.includes(tkVaiTroChon);
+      if(caNhan){ payload.cheDo = 'tam'; if(!LA_CHU_HT) payload.matkhau = ''; }
       j = await api({action:'taikhoan_them', ...payload});
+      if(j.ok && caNhan) hienMkTam(j.taikhoan, j.matkhau, false);
     }
     if(!j.ok) throw new Error(j.error);
-    if(!tkTaikhoanCu) toast('Đã tạo tài khoản '+j.taikhoan+'. Mật khẩu: '+j.matkhau+' — ghi lại ngay, gửi cho người dùng.','ok');
+    if(!tkTaikhoanCu && !VAI_CA_NHAN.includes(tkVaiTroChon)) toast('Đã tạo tài khoản '+j.taikhoan+'. Mật khẩu: '+j.matkhau+' — ghi lại ngay, gửi cho người dùng.','ok');
+    else if(!tkTaikhoanCu) toast('Đã tạo tài khoản '+j.taikhoan+'.','ok');
     else toast('Đã lưu thay đổi.','ok');
     $('formTaiKhoan').style.display='none';
     await loadTaiKhoanList();
