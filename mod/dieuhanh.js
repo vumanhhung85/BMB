@@ -8,6 +8,7 @@
    ═════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  const VER = ((document.currentScript || {}).src || '').split('?v=')[1] || '';
   let C = null, K = null, DL = null, DANG_TAI = false, LOC = { vung: '', chiNhanh: '' }, HEN = 0, POP = null, TIM_CN = '';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const so = n => (n == null ? 0 : Number(n)).toLocaleString('vi-VN');
@@ -259,7 +260,7 @@
         '<button type="button" class="mdh-nut" id="mdhMoi" title="Lấy số liệu mới"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>Làm mới</button>' +
       '</div></div>' +
       '<div id="mdhThan"><div class="mdh-cho-tai"><i></i><i></i><i></i></div></div></div>';
-    K.querySelector('#mdhMoi').onclick = () => tai(true);
+    K.querySelector('#mdhMoi').onclick = () => { tai(true); moVanPhong(); };
     K.querySelector('#mdhVung>button').onclick = e => { e.stopPropagation(); if (!DL) return;
       moChon(e.currentTarget, [{ v: '', ten: 'Tất cả vùng' }, ...DL.vung.map(v => ({ v: v.ma, ten: v.ten }))],
         LOC.vung, v => { LOC.vung = v; LOC.chiNhanh = ''; tai(false); }); };
@@ -295,6 +296,8 @@
     h += '<div class="mdh-dai">' + DL.boPhan.map((bp, i) => { const c0 = bp.chiSo[0] || { k: '', v: '—' }, m = mucBp(bp);
       return '<button type="button" class="mdh-bp" data-den="' + esc(bp.ma) + '" style="--m:' + esc(bp.mau) + ';animation-delay:' + (i * 50) + 'ms"><span class="bt">' + bp.bieuTuong + '</span><i style="color:' + MUC[m][0] + ';background:' + MUC[m][0] + '" title="' + MUC[m][1] + '"></i>' +
         '<small>' + esc(bp.ngan) + '</small>' + (bp.loi ? '<b>—</b><span>Chưa tải được</span>' : soDem(c0.v) + '<span>' + esc(c0.k) + '</span>') + '</button>'; }).join('') + '</div>';
+    // văn phòng 3D / phẳng (đợt 3): khung giữ nguyên qua các lần vẽ lại để khỏi dựng lại cảnh 3D
+    h += '<div id="mdhVPcho"></div>';
     // lưới chi nhánh × bộ phận
     const cot = DL.boPhan.filter(bp => Object.keys(bp.theoCN || {}).length);
     if (cot.length && DL.chiNhanh.length > 1) {
@@ -312,7 +315,14 @@
       h += '<div class="mdh-hai"><div><div class="mdh-bd"><h5>Cần chú ý</h5>' + (bp.canChu.length ? '<div class="mdh-viec">' + bp.canChu.map((v, i) => '<button type="button" data-bp="' + esc(bp.ma) + '" data-i="' + i + '" style="--c:' + MUC[v.muc || ''][0] + '"><div><b>' + esc(v.t) + '</b><span>' + esc(v.phu || '') + '</span></div></button>').join('') + '</div>' : '<div class="mdh-trong">Không có việc gì cần chú ý.</div>') + '</div></div>' +
         '<div>' + bd.map(b => '<div class="mdh-bd"><h5>' + esc(b.ten) + '</h5>' + BD[b.loai](b) + '</div>').join('') + '</div></div></div>';
     });
+    const vpCu = K.querySelector('#mdhVP');
+    if (vpCu) vpCu.remove();
     t.innerHTML = h;
+    const choVP = t.querySelector('#mdhVPcho');
+    if (vpCu) choVP.replaceWith(vpCu);
+    else { const vp = document.createElement('div'); vp.id = 'mdhVP'; vp.className = 'mdh-box mdh-sec'; vp.style.setProperty('--m', '#7c3aed');
+      vp.innerHTML = '<h4><span class="bt">🏢</span>Văn phòng BMB <small>Ai ngồi phòng nào, ai đang nghỉ, quản lý từng chi nhánh · lấy từ tab Nhân sự</small></h4><div id="mdhVPnoi"></div>';
+      choVP.replaceWith(vp); moVanPhong(); }
     veLuoi();
     chayDem(t);
     requestAnimationFrame(() => t.querySelectorAll('.mdh-cot .thanh i').forEach(i => { i.style.width = i.dataset.w + '%'; }));
@@ -336,6 +346,18 @@
     }
     tb.innerHTML = h || '<tr><td colspan="' + (cot.length + 1) + '" class="mdh-trong">Không thấy chi nhánh nào.</td></tr>';
     tb.querySelectorAll('tr.cn').forEach(r => r.onclick = () => { LOC.chiNhanh = r.dataset.cn; tai(false); window.scrollTo({ top: 0, behavior: giam() ? 'auto' : 'smooth' }); });
+  }
+
+  /** Sơ đồ văn phòng nằm ở tệp riêng (mod/dieuhanh-vp.js, có 3D) — chỉ nạp khi trang Điều hành mở. */
+  function napVP() {
+    if (window.BMB_MDH_VP) return Promise.resolve(window.BMB_MDH_VP);
+    return new Promise((ok, loi) => { const sc = document.createElement('script'); sc.src = 'mod/dieuhanh-vp.js' + (VER ? '?v=' + VER : '');
+      sc.onload = () => window.BMB_MDH_VP ? ok(window.BMB_MDH_VP) : loi(new Error('VP')); sc.onerror = () => loi(new Error('VP')); document.head.appendChild(sc); });
+  }
+  async function moVanPhong() {
+    const noi = K && K.querySelector('#mdhVPnoi'); if (!noi) return;
+    try { (await napVP()).mo(noi, C); }
+    catch (e) { noi.innerHTML = '<div class="mdh-trong">Chưa tải được sơ đồ văn phòng. Bấm Làm mới để thử lại.</div>'; }
   }
 
   async function tai(moi) {
