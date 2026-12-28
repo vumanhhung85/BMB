@@ -11,9 +11,12 @@
   'use strict';
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
-  /** Kiểu hình người: kỹ thuật theo chức danh; còn lại theo ô Giới tính, chưa ghi thì kiểu chung. */
+  /** Kiểu hình người: kỹ thuật theo chức danh (trừ người đứng đầu: trưởng nhóm, trưởng phòng, quản lý… mặc đồ văn phòng,
+   *  anh Hưng chốt 28/12); còn lại theo ô Giới tính, chưa ghi thì kiểu chung. */
   function kieuNguoi(n) {
-    if (/ky thuat|bao tri|sua chua|ky su|dien lanh|it\b/.test(norm(n && n.chucDanh))) return 'kythuat';
+    const cd = norm(n && n.chucDanh);
+    const dungDau = (n && n.vai === 'quan_ly') || /truong|leader|quan ly|giam doc|lead\b/.test(cd);
+    if (!dungDau && /ky thuat|bao tri|sua chua|ky su|dien lanh|it\b/.test(cd)) return 'kythuat';
     return n && n.gioiTinh === 'nam' ? 'nam' : n && n.gioiTinh === 'nu' ? 'nu' : 'chung';
   }
 
