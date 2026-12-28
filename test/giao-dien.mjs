@@ -1247,13 +1247,19 @@ kb('Thanh toán · kế toán thanh toán: mở từ nút Telegram (?tt=), xuấ
   dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
   dung((await m.goi('tt_anh_xa', { luu: true, loai: 'chi_nhanh', ds: [{ maNoiBo: 'CN01', maKeToan: '0042' }] }, tk.ktt)).ok);
   bang(m.buocTT(ma), 'CHI');
+  m.sql("UPDATE tt_yeu_cau SET lenh_luc=?, lenh_boi='ktchi' WHERE ma=? RETURNING ma", Date.now(), ma);   // đã xuất file chuyển khoản
   for (const [loai, v] of [['tien_mat', '1111118'], ['kho', 'KHO-TH001']]) dung((await m.goi('tt_anh_xa', { luu: true, loai, ds: [{ maNoiBo: 'CN01', maKeToan: v }] }, tk.ktt)).ok);
   const { trinh, trang, loiJS } = await moTrinhDuyet(m);
   try {
     await trang.goto('https://bmb.test/admin.html?tt=' + ma);
     await trang.fill('#uUser', 'ktchi'); await trang.fill('#uPass', '1234'); await trang.click('#loginBtn');
     await trang.waitForSelector('.mtt-lop[data-ten="ct"] #mttSoUnc', { timeout: 10000 });
+    dung(/đính file UNC, nhập số UNC, bấm Xác nhận đã chi/.test(await trang.textContent('.mtt-lop .mtt-nhac-chi')), 'trong phiếu nhắc cách đóng');
+    await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '34-tt-nhac-chi-phieu.png') });
     await trang.click('.mtt-lop [data-act="dong"]');
+    dung(/Chuyển tiền xong thì mở phiếu/.test(await trang.textContent('.mtt-the[data-mo="' + ma + '"] .mtt-nhac-chi')), 'thẻ nhắc cách đóng');
+    await trang.$eval('.mtt-the[data-mo="' + ma + '"]', e => e.scrollIntoView({ block: 'center' }));
+    await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '34-tt-nhac-chi-the.png') });
     // Đợt chi (BMB câu 8): thẻ có chip đợt; lọc theo đợt → nút chọn mọi phiếu chờ chi của đợt để xuất UNC
     const dot = m.phieuTT(ma).dot_chi;
     dung(/^\d{4}-\d{2}-\d{2}$/.test(dot), 'phiếu có đợt chi');
@@ -1300,6 +1306,7 @@ kb('Thanh toán · kế toán thanh toán: mở từ nút Telegram (?tt=), xuấ
     await trang.click('[data-act="chi"]');
     await trang.waitForFunction(() => /Đã chi/.test((document.querySelector('.mtt-lop .mtt-dau') || {}).textContent || ''), null, { timeout: 8000 });
     bang(m.phieuTT(ma).trang_thai, 'da_dong'); bang(m.phieuTT(ma).so_unc, 'UNC-2026-15');
+    await trang.waitForFunction(() => !document.querySelector('.mtt-nhac-chi'), null, { timeout: 8000 });   // chi xong thì hết nhắc (cả thẻ phía sau)
     await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '35-tt-da-chi.png') });
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
@@ -2217,6 +2224,7 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
     await trang.click('.mtt-the[data-mo="' + ma + '"]');
     await trang.waitForSelector('.mtt-lop .mtt-lenh');
     dung(/Đã lập lệnh/.test(await trang.textContent('.mtt-lop .mtt-lenh')), 'chi tiết ghi đã lập lệnh');
+    dung(/Phiếu chỉ đóng khi kế toán có quyền chi/.test(await trang.textContent('.mtt-lop .mtt-nhac-chi')), 'người chỉ lập lệnh: nhắc ai đóng phiếu');
     await trang.click('.mtt-lop [data-act="xuatCk1"]');
     await trang.waitForSelector('.mtt-lop[data-ten="hoi"]');
     dung(/2 LẦN/.test(await trang.textContent('.mtt-lop[data-ten="hoi"]')), 'cảnh báo chuyển 2 lần');

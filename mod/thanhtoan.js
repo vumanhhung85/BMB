@@ -58,6 +58,9 @@
     return `<div class="mtt-ss">${o(kho, 'Kế toán kho', 'đã kiểm')}${o(duyet, NGAN_NC[nc], 'đã duyệt')}</div>`;
   }
   const dongSapToi = p => sapToiNgay(p) ? `<div class="mtt-sap">⏳ Đang chờ <b>${esc(aiDangCho(p))}</b>, xong sẽ tới bạn ${esc(aiLam(p.sapToi.buoc)[1])}</div>` : '';
+  /** Đã lập lệnh mà chưa xác nhận chi thì phiếu chưa đóng: nhắc ngay trên thẻ và trong phiếu (kế toán hỏi 28/12). */
+  const nhacChi = (p, duocChi, cach) => p.lenhLuc && p.trangThai === 'cho_duyet' && p.buocHienTai === 'CHI'
+    ? `<div class="mtt-nhac-chi">${duocChi ? '👉 ' + cach : '⏳ Phiếu chỉ đóng khi kế toán có quyền chi bấm <b>Xác nhận đã chi</b>.'}</div>` : '';
   function baoDangCho(d) {
     if (d.trangThai !== 'cho_duyet' || !d.buocHienTai || d.toiLam || d.loiBuoc === 'KHONG_TU_DUYET' || d.loiBuoc === 'DA_LAM_BUOC_KHAC') return '';
     const [ai, lam] = aiLam(d.buocHienTai), st = d.sapToi;
@@ -318,6 +321,7 @@
 .mtt-kep-o{position:relative;display:inline-block;animation:mttLen .25s both}
 .mtt-kep-o .mtt-tr-d{top:31px}
 .mtt-pn.sai{opacity:.75;border-style:dashed}
+.mtt-nhac-chi{flex-basis:100%;margin-top:7px;padding:7px 10px;border-radius:10px;border-left:4px solid #F59E0B;background:color-mix(in srgb,#F59E0B 18%,transparent);font-size:13px;line-height:1.45;animation:mttLen .35s both}
 .mtt-ntk{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}.mtt-ntk:first-child{border:0;margin:0;padding:0}
 .mtt-seg.can{border-color:#D97706;animation:mttCan 1.5s ease-in-out infinite}
 @keyframes mttCan{50%{box-shadow:0 0 0 5px rgba(217,119,6,.22)}}
@@ -529,7 +533,7 @@
             ${p.dotChi && p.trangThai !== 'da_huy' ? `<span class="mtt-pill mtt-dot" title="Đợt chi">📅 ${dotTxt(p.dotChi)}</span>` : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? '<span class="mtt-pill" style="--mau:#0EA5A4">🏦 Đã lập lệnh</span>' : ''}${p.toiLam ? '<span class="mtt-pill mtt-toi">👉 Tới lượt bạn</span>' : ''}${p.quaHan ? '<span class="mtt-pill mtt-qh">⏰ Quá hạn</span>' : ''}</div>
           <div class="nd">${esc(p.noiDung || (p.tenLoai || DM.loai[p.loai] || ''))}</div>
           <div class="h1">🏠 ${esc(p.chiNhanhTen)} · ${esc(p.tenLoai || DM.loai[p.loai] || '')} · ${p.soDong} dòng · 👤 ${esc(p.tenNguoiTao)}${p.buocHienTai ? ' · ➡️ ' + esc(tenBuoc(p.buocHienTai)) + ' (' + tuLuc(p.buocLuc) + ')' + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : ''}</div>
-          ${songSong(p)}${dongSapToi(p)}
+          ${songSong(p)}${nhacChi(p, p.toiLam, 'Chuyển tiền xong thì mở phiếu, đính file UNC rồi bấm <b>Xác nhận đã chi</b> để đóng phiếu.')}${dongSapToi(p)}
           ${cham ? `<div class="mtt-cham">${cham}</div>` : ''}
         </div>
         <div class="tien">${tien(p.tongTien)}</div>
@@ -622,7 +626,8 @@
     if (d.coTheHuy) nut.push(`<button type="button" class="btn btn-ghost" style="color:var(--bad)" data-act="huy">${d.trangThai === 'nhap' && !d.guiLuc ? '🗑 Xoá nháp' : '⛔ Huỷ phiếu'}</button>`);
     const lenh = (d.lenhLuc || d.lapLenhDuoc || d.doiDotDuoc) ? `<div class="mtt-lenh">${d.lenhLuc ? `🏦 <span>Đã lập lệnh chuyển tiền lúc <b>${gio(d.lenhLuc)}</b>${d.lenhBoi ? ' · ' + esc(d.lenhBoi) : ''}</span>` : d.lapLenhDuoc ? '🏦 <span>Chưa lập lệnh chuyển tiền.</span>' : ''}
       ${d.lapLenhDuoc ? `<button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="xuatCk1">🏦 ${d.lenhLuc ? 'Lập lại file chuyển khoản' : 'Lập lệnh: file chuyển khoản ACB'}</button>` : ''}
-      ${d.doiDotDuoc ? `<span>📅 Nộp sau hạn → đang ở đợt <b>${dotTxt(d.dotChi, true)}</b></span><button type="button" class="btn btn-sm" style="background:#2563EB;color:#fff" data-act="doiDot">📅 Đưa vào đợt tuần này (${dotTxt(d.dotTuanNay, true)})</button>` : ''}</div>` : '';
+      ${d.doiDotDuoc ? `<span>📅 Nộp sau hạn → đang ở đợt <b>${dotTxt(d.dotChi, true)}</b></span><button type="button" class="btn btn-sm" style="background:#2563EB;color:#fff" data-act="doiDot">📅 Đưa vào đợt tuần này (${dotTxt(d.dotTuanNay, true)})</button>` : ''}
+      ${nhacChi(d, d.chiDuoc, 'Chuyển tiền xong, kéo tới ô <b>Chi tiền</b>: đính file UNC, nhập số UNC, bấm <b>Xác nhận đã chi</b>. Lúc đó phiếu mới đóng.')}</div>` : '';
     const chi = d.chiDuoc ? `<div class="mtt-box" style="border-color:var(--ok)"><h5>💸 Chi tiền · ghi UNC</h5>
       <div class="mtt-hai"><label class="mtt-truong">Số UNC<input id="mttSoUnc" maxlength="40" placeholder="vd UNC-1234"></label>
       <label class="mtt-truong">Ngày chi<input id="mttNgayChi" type="date" value="${homNay()}"></label>
