@@ -1500,3 +1500,51 @@ kb('Thanh toán · phiếu còn nợ: người lập điền tài khoản cho nh
   const ls = m.sql("SELECT ghi_chu g FROM tt_lich_su WHERE ma_yc=? AND hanh_dong='NCC_TK'", ma);
   bang(ls.length, 1); dung(/NCC Chưa Có Số: Vietcombank · số cuối 5678/.test(ls[0].g) && !/00012345678/.test(ls[0].g), ls[0].g);
 });
+
+kb('Thanh toán · đề nghị trực tiếp (28/12): không qua duyệt nhu cầu, chỉ hạng mục được giao, chi nhánh chịu phí hoặc Văn phòng, ghi BGĐ duyệt nếu có', async () => {
+  const m = await ttChuanBi(), tk = m.tk, ql = tk.ql02, goi = (a, b, t = ql) => m.goi(a, b, t);
+  const hm = async ten => (await m.goi('tt_hm_luu', { ten }, tk.ktt)).ma;
+  const khach = await hm('Chi phí tiếp khách thử'), vt = await hm('Vật tư sửa chữa thử'), luong = await hm('Lương thử');
+  bang((await goi('tt_tao', { loai: 'hoan_tien', boPhan: 'truc_tiep', chiNhanhId: 'CN01' })).error, 'FORBIDDEN', 'chưa được cấp quyền');
+  dung((await m.goi('quyen_cap', { taikhoan: 'ql02', quyen: 'THANHTOAN.TAO_TT', phamVi: 'TATCA' }, tk.admin)).ok);
+  bang((await goi('tt_tao', { loai: 'hoan_tien', boPhan: 'truc_tiep', chiNhanhId: 'CN01' })).error, 'CHUA_GIAO_HM');
+  // chỉ admin giao hạng mục
+  bang((await m.goi('tt_hm_giao_luu', { taikhoan: 'ql02', ds: [khach] }, tk.ktt)).error, 'FORBIDDEN', 'kế toán trưởng không giao được');
+  bangJ((await m.goi('tt_hm_giao_luu', { taikhoan: 'ql02', ds: [khach, vt, 'HM-KHONG'] }, tk.admin)).giao, [khach, vt]);
+  dung((await m.goi('tt_hm_giao', { taikhoan: 'ql02' }, tk.admin)).hangMuc.length >= 3);
+  bangJ((await goi('tt_danhmuc', {})).hmGiao, [khach, vt]);
+  // không uỷ quyền được cho kế toán trưởng
+  dung(!(await m.goi('tt_uq_dat', { taikhoan: 'ktchi', quyen: ['THANHTOAN.TAO_TT'], phamVi: 'TATCA' }, tk.tpkt)).ok);
+  const t = await goi('tt_tao', { loai: 'hoan_tien', boPhan: 'truc_tiep', chiNhanhId: 'VP' }); dung(t.ok, t.error);
+  const sua = (hmMa, them = {}) => goi('tt_sua', Object.assign({ ma: t.ma, loai: 'hoan_tien', boPhan: 'van_hanh', nhanTen: 'A', nhanNganHang: 'ACB', nhanStk: '0001',
+    dong: [{ noiDung: 'Tiếp khách', luong: 'dichvu', soTien: 6000000, hangMucMa: hmMa, loaiChungTu: 'khong' }] }, them));
+  bang((await sua(luong)).error, 'HM_KHONG_DUOC_GIAO');
+  dung((await sua('')).ok, 'lưu nháp chưa chọn hạng mục vẫn được');
+  bang((await goi('tt_gui', { ma: t.ma })).error, 'CAN_HANG_MUC');
+  dung((await sua(khach, { bgdDuyet: 'Anh A duyệt qua Zalo 20/12' })).ok);
+  bang(m.phieu(t.ma).bo_phan, 'truc_tiep', 'không đổi được sang Vận hành');
+  const g = await goi('tt_gui', { ma: t.ma }); dung(g.ok, g.error);
+  bang(JSON.parse(m.phieu(t.ma).lo_trinh).join(), 'KIEM,KTT,CHI', 'hơn 5 triệu vẫn không qua duyệt nhu cầu');
+  dung(/BGĐ đã duyệt: Anh A/.test(m.sql("SELECT ghi_chu g FROM tt_lich_su WHERE ma_yc=? AND hanh_dong='GUI'", t.ma)[0].g));
+  const ct = (await m.goi('tt_chi_tiet', { ma: t.ma }, tk.ktt)).data;
+  bang(ct.chiNhanhTen, 'Văn phòng'); bang(ct.bgdDuyet, 'Anh A duyệt qua Zalo 20/12'); dung(/trực tiếp/i.test((await goi('tt_danhmuc', {})).boPhan.truc_tiep));
+  // người khác không liên quan thì không thấy: trưởng Vận hành, Mua hàng (kể cả phiếu mua NCC), người cùng quyền lập
+  for (const u of ['vh1', 'vh2', 'qc1', 'muahang']) dung(!(await m.goi('tt_chi_tiet', { ma: t.ma }, tk[u])).ok, u + ' không thấy');
+  const ncc = await m.nccMoi('NCC Trực Tiếp'), t2 = await goi('tt_tao', { loai: 'tra_ncc', muaNcc: true, boPhan: 'truc_tiep', chiNhanhId: 'CN01' }); dung(t2.ok, t2.error);
+  dung((await goi('tt_sua', { ma: t2.ma, loai: 'tra_ncc', muaNcc: true, dong: [{ noiDung: 'Vật tư', luong: 'kho', soTien: 25000000, hangMucMa: vt, nccMa: ncc, loaiChungTu: 'khong' }] })).ok);
+  dung((await goi('tt_gui', { ma: t2.ma })).ok);
+  bang(JSON.parse(m.phieu(t2.ma).lo_trinh).join(), 'KIEM_KHO,KIEM,KTT,TGD,CHI', 'hàng kho vẫn qua kho, trên 20 triệu vẫn qua Tổng GĐ');
+  dung(!(await m.goi('tt_chi_tiet', { ma: t2.ma }, tk.muahang)).ok, 'Mua hàng không thấy phiếu trực tiếp dù mua NCC');
+  // thu hạng mục: dòng đã lưu giữ được, đổi sang mục không được giao thì chặn
+  dung((await m.goi('tt_hm_giao_luu', { taikhoan: 'ql02', ds: [] }, tk.admin)).ok);
+  bang((await goi('tt_tao', { loai: 'hoan_tien', boPhan: 'truc_tiep', chiNhanhId: 'CN01' })).error, 'CHUA_GIAO_HM');
+});
+
+kb('Thanh toán · Mua hàng thêm được hạng mục mới (không sửa, không trùng tên); người lập chi nhánh thì không', async () => {
+  const m = await ttChuanBi(), tk = m.tk;
+  const r = await m.goi('tt_hm_luu', { ten: 'Quà tặng khách', luongGoiY: 'kho' }, tk.muahang); dung(r.ok, r.error);
+  bang((await m.goi('tt_hm_luu', { ten: '  quà  TẶNG khách ' }, tk.muahang)).error, 'TRUNG_HM');
+  bang((await m.goi('tt_hm_luu', { ma: r.ma, ten: 'Đổi tên' }, tk.muahang)).error, 'FORBIDDEN', 'Mua hàng không sửa mục đã có');
+  bang((await m.goi('tt_hm_luu', { ten: 'Mục của quản lý' }, tk.ql01)).error, 'FORBIDDEN');
+  dung((await m.goi('tt_hm_luu', { ma: r.ma, ten: 'Quà tặng khách hàng' }, tk.ktt)).ok);
+});

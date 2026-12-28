@@ -17,6 +17,8 @@
 (function () {
   'use strict';
   var C = null, TK = null, DATA = null, DRAFT = {}, MD = {}, DM = [], DA_CO = {}, MO = false, LUU = false, PICK = '';
+  /* Đề nghị trực tiếp (28/12): hạng mục được giao cho người này — HM = {ds, co, chon}, lưu chung nút "Lưu thay đổi" */
+  var HM = null, Q_TT = 'THANHTOAN.TAO_TT';
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -45,6 +47,7 @@
     { ten: 'Chỉ theo dõi sự cố', mo: 'Xem phiếu và lịch sử xử lý, không thao tác', q: ['BAOTRI.XEM'] },
     // Thanh toán nội bộ (14/12/2026) — chọn phạm vi chi nhánh cho người lập / trưởng Vận hành; kế toán thường để Toàn chuỗi
     { ten: 'Lập đề nghị thanh toán', mo: 'Thanh toán: quản lý cửa hàng lập phiếu hoàn tiền / trả NCC', q: ['THANHTOAN.TAO'] },
+    { ten: 'Đề nghị trực tiếp', mo: 'Thanh toán: trưởng bộ phận, quản lý vùng lập phiếu không qua duyệt nhu cầu. Nhớ chọn hạng mục được giao bên dưới', q: ['THANHTOAN.TAO_TT'] },
     { ten: 'Trưởng Vận hành', mo: 'Thanh toán: duyệt nhu cầu cho các cửa hàng mình phụ trách', q: ['THANHTOAN.NHU_CAU'] },
     { ten: 'Kế toán thu chi', mo: 'Thanh toán: kiểm chứng từ, đối chiếu phiếu nhập; xem số tài khoản (BMB câu 13)', q: ['THANHTOAN.KT_THUCHI', 'THANHTOAN.XEM_STK'] },
     { ten: 'Mua hàng (mua tập trung)', mo: 'Thanh toán: lập phiếu mua tập trung của văn phòng, giao kho tổng / nhiều chi nhánh; xem phiếu chi nhánh mua từ nhà cung cấp, không thấy mua lẻ (phạm vi toàn chuỗi)', q: ['THANHTOAN.TAO_MUA'] },
@@ -157,7 +160,7 @@
 
   /* ───────── nạp dữ liệu ───────── */
   function moChoTaiKhoan(ctx, tk) {
-    C = ctx; TK = tk; dungKhung(); DATA = null; DRAFT = {}; PICK = '';
+    C = ctx; TK = tk; dungKhung(); DATA = null; DRAFT = {}; PICK = ''; HM = null;
     $('mqyNgan').innerHTML = veDau() + '<div class="mqy-than"><div class="empty"><div class="big">⏳</div>Đang tải quyền…</div></div>';
     mo();
     C.api({ action: 'quyen_list', taikhoan: tk.taikhoan }).then(function (j) {
@@ -167,8 +170,29 @@
       ((j.macDinh && j.macDinh.quyen) || []).forEach(function (r) { them(MD, r.quyen, r.phamVi); });
       (j.data || []).filter(function (r) { return r.conHieuLuc; }).forEach(function (r) { them(DA_CO, r.quyen, r.phamVi); });
       DRAFT = {}; DM.forEach(function (q) { DRAFT[q] = sao(DA_CO[q]); });
-      ve();
+      ve(); napHm();
     }).catch(function () { $('mqyNgan').querySelector('.mqy-than').innerHTML = '<div class="empty"><div class="big">📡</div>' + LOI.SERVER_ERROR + '</div>'; });
+  }
+  function napHm() {
+    if (DM.indexOf(Q_TT) < 0) return;
+    var tk = TK.taikhoan;
+    C.api({ action: 'tt_hm_giao', taikhoan: tk }).then(function (j) {
+      if (!j || !j.ok || !TK || TK.taikhoan !== tk) return;
+      var co = {}; (j.giao || []).forEach(function (m) { co[m] = 1; });
+      HM = { ds: j.hangMuc || [], co: co, chon: Object.assign({}, co) };
+      veLaiHang(Q_TT); capNhatTom();
+    }).catch(function () {});
+  }
+  function hmDoi() { return !!HM && Object.keys(HM.co).sort().join() !== Object.keys(HM.chon).sort().join(); }
+  function veHm(d, m, tuCap) {
+    var cap = m.tatCa || d.tatCa || Object.keys(d.cns).length > 0, n = HM ? Object.keys(HM.chon).length : 0;
+    if (!HM || (!cap && !n)) return '';
+    return '<div class="mqy-pick mqy-hm"><div style="font-weight:700;margin-bottom:6px">🏷 Hạng mục được giao: <span class="mqy-hm-n">' + n + '</span></div>' +
+      '<div class="mqy-hm-trong" style="color:var(--warn);font-size:12.5px;margin-bottom:6px"' + (n ? ' hidden' : '') + '>Chưa chọn hạng mục nào thì người này chưa lập được đề nghị.</div>' +
+      '<input type="search" placeholder="Tìm hạng mục…" data-a="loc" autocomplete="off"><div class="mqy-pick-l">' +
+      HM.ds.map(function (h) {
+        return '<label data-ten="' + esc(h.ten.toLowerCase()) + '"><input type="checkbox" data-a="hm" data-c="' + esc(h.ma) + '"' + (HM.chon[h.ma] ? ' checked' : '') + (tuCap ? ' disabled' : '') + '> ' + esc(h.ten) + '</label>';
+      }).join('') + '</div></div>';
   }
   function them(m, q, pv) {
     if (!m[q]) return;
@@ -237,6 +261,7 @@
           return '<label class="' + (da ? 'da' : '') + '" data-ten="' + esc(b.ten.toLowerCase()) + '"><input type="checkbox" data-a="cn" data-c="' + esc(b.id) + '"' + (on ? ' checked' : '') + (da ? ' disabled' : '') + '> ' + esc(b.ten) + '</label>';
         }).join('') + '</div></div>';
     }
+    if (q === Q_TT) html += veHm(d, m, tuCap);
     return html + '</div>';
   }
   function ve() {
@@ -275,10 +300,11 @@
   function capNhatTom() {
     if (!$('mqyTom')) return;
     var d = diff(), t = [];
-    if (d.cap.length) t.push('cấp thêm <b>' + d.cap.length + '</b>');
-    if (d.thu.length) t.push('thu hồi <b>' + d.thu.length + '</b>');
+    if (d.cap.length) t.push('cấp thêm <b>' + d.cap.length + '</b> quyền');
+    if (d.thu.length) t.push('thu hồi <b>' + d.thu.length + '</b> quyền');
+    if (hmDoi()) t.push('đổi hạng mục được giao');
     var nhay = d.cap.some(function (x) { return x.phamVi === 'TATCA' && !/\.QR_/.test(x.quyen); });
-    $('mqyTom').innerHTML = t.length ? 'Sẽ ' + t.join(', ') + ' quyền.' + (nhay ? ' <span style="color:var(--warn)">⚠ Quyền ở phạm vi toàn chuỗi sẽ được báo cho chủ hệ thống qua Telegram.</span>' : '') : '<span style="color:var(--txt-mute)">Chưa có thay đổi nào.</span>';
+    $('mqyTom').innerHTML = t.length ? 'Sẽ ' + t.join(', ') + '.' + (nhay ? ' <span style="color:var(--warn)">⚠ Quyền ở phạm vi toàn chuỗi sẽ được báo cho chủ hệ thống qua Telegram.</span>' : '') : '<span style="color:var(--txt-mute)">Chưa có thay đổi nào.</span>';
     var b = $('mqyLuu'); if (b && !b.hasAttribute('data-khoa')) b.disabled = !t.length || LUU || String(C.phien().user).toLowerCase() === TK.taikhoan.toLowerCase();
   }
   function veLaiHang(q) {
@@ -326,7 +352,14 @@
     if (a === 'luu') return luu();
   }
   function doi(e) {
-    var n = e.target; if (!n.dataset || n.dataset.a !== 'cn') return;
+    var n = e.target; if (!n.dataset) return;
+    if (n.dataset.a === 'hm' && HM) {
+      if (n.checked) HM.chon[n.dataset.c] = 1; else delete HM.chon[n.dataset.c];
+      var so = Object.keys(HM.chon).length, khung = n.closest('.mqy-hm');
+      khung.querySelector('.mqy-hm-n').textContent = so; khung.querySelector('.mqy-hm-trong').hidden = so > 0;
+      return capNhatTom();
+    }
+    if (n.dataset.a !== 'cn') return;
     var hang = n.closest('.mqy-hang'), q = hang.dataset.q, c = n.dataset.c;
     if (n.checked) bat(q, c); else bo(q, c);
     // giữ ô tìm kiếm + danh sách đang mở: chỉ vẽ lại hàng này rồi khôi phục
@@ -343,10 +376,11 @@
 
   function luu() {
     if (LUU) return;
-    var d = diff(); if (!d.cap.length && !d.thu.length) return;
+    var d = diff(), doiHm = hmDoi(); if (!d.cap.length && !d.thu.length && !doiHm) return;
     var den = $('mqyDen').value, lyDo = $('mqyLyDo').value.trim(), loi = $('mqyLoi'); loi.textContent = '';
     LUU = true; var b = $('mqyLuu'); b.disabled = true; b.textContent = 'Đang lưu…';
     var viec = [], ok = 0, hong = [];
+    if (doiHm) viec.push({ action: 'tt_hm_giao_luu', taikhoan: TK.taikhoan, ds: Object.keys(HM.chon) });   // giao hạng mục trước, cấp quyền sau
     d.cap.forEach(function (x) { viec.push({ action: 'quyen_cap', taikhoan: TK.taikhoan, quyen: x.quyen, phamVi: x.phamVi, den: den || undefined, lyDo: lyDo || undefined }); });
     d.thu.forEach(function (x) { viec.push({ action: 'quyen_thu', id: x.id }); });
     /* cấp trước, thu hồi sau → nếu giữa chừng lỗi thì người dùng không bị mất quyền đang có */
@@ -364,7 +398,7 @@
           DATA = j; MD = mapTrong(); DA_CO = mapTrong();
           ((j.macDinh && j.macDinh.quyen) || []).forEach(function (r) { them(MD, r.quyen, r.phamVi); });
           (j.data || []).filter(function (r) { return r.conHieuLuc; }).forEach(function (r) { them(DA_CO, r.quyen, r.phamVi); });
-          DRAFT = {}; DM.forEach(function (q) { DRAFT[q] = sao(DA_CO[q]); }); PICK = ''; ve();
+          DRAFT = {}; DM.forEach(function (q) { DRAFT[q] = sao(DA_CO[q]); }); PICK = ''; ve(); napHm();
           if (hong.length) $('mqyLoi').textContent = hong.join(' · ');
         }
       });

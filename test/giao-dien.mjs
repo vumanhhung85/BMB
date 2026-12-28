@@ -3051,4 +3051,79 @@ kb('Tab mở đầu theo việc chính: Bảo trì/QC → Sự cố dù có quy�
   }
 });
 
+
+kb('Thanh toán · đề nghị trực tiếp (28/12): admin tick quyền + chọn hạng mục; người đó lập phiếu trên điện thoại; Mua hàng thêm hạng mục; phiếu thiếu tài khoản nhà cung cấp mở thẳng ô nhập', async () => {
+  const m = await ttDuLieu();
+  const admin = await m.dangNhap('admin'), ktt = await m.dangNhap('ktt');
+  dung((await m.goi('taikhoan_them', { taikhoan: 'qlvung', hoten: 'Quản lý vùng thử', vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  const hm = {};
+  for (const [k, ten] of [['khach', 'Chi phí tiếp khách'], ['vt', 'Vật tư sửa chữa'], ['luong', 'Lương thử']]) { const r = await m.goi('tt_hm_luu', { ten }, ktt); dung(r.ok, r.error); hm[k] = r.ma; }
+  const pc = await moTrinhDuyet(m);
+  try {
+    await dangNhapUI(pc.trang, 'admin');
+    await pc.trang.evaluate(() => diToi('cd:taikhoan'));
+    await pc.trang.waitForFunction(() => TAIKHOAN_LIST.some(u => u.taikhoan === 'qlvung'), null, { timeout: 10000 });
+    await pc.trang.evaluate(() => moPhanQuyen('qlvung'));
+    await pc.trang.waitForSelector('#mqyThan .mqy-nhom', { timeout: 10000 });
+    await pc.trang.click('#mqyThan button.m:has-text("Đề nghị trực tiếp")');
+    await pc.trang.waitForSelector('.mqy-hm');
+    dung((await pc.trang.textContent('.mqy-hm')).includes('chưa lập được'));
+    for (const k of ['khach', 'vt']) await pc.trang.check('.mqy-hm input[data-c="' + hm[k] + '"]');
+    bang(await pc.trang.textContent('.mqy-hm-n'), '2');
+    await pc.trang.$eval('.mqy-hm', e => e.scrollIntoView({ block: 'center' })); await pc.trang.waitForTimeout(400);
+    await pc.trang.screenshot({ path: join(ANH_CHUP, '80-tt-giao-hang-muc.png') });
+    await pc.trang.click('#mqyLuu');
+    await pc.trang.waitForFunction(() => /Đã lưu phân quyền/.test(document.body.textContent), null, { timeout: 10000 });
+    bang(m.sql("SELECT COUNT(*) n FROM tt_hm_giao WHERE username='qlvung'")[0].n, 2);
+    bang(m.sql("SELECT pham_vi p FROM quyen_cap WHERE username='qlvung' AND quyen='THANHTOAN.TAO_TT'")[0].p, 'TATCA');
+    bang(pc.loiJS.length, 0, 'lỗi JS: ' + pc.loiJS.join(' | '));
+  } finally { await pc.trinh.close(); }
+
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  const sua = '.mtt-lop[data-ten="sua"] ', ct = '.mtt-lop[data-ten="ct"] ', d0 = '.mtt-sd[data-i="0"] ';
+  const ra = async () => { await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')); };
+  try {
+    await dangNhapUI(trang, 'qlvung'); await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
+    await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '[data-f="bgdDuyet"]');
+    bang(await trang.$$eval(sua + '[data-f="chiNhanhId"] option', o => o[1].textContent), 'Văn phòng');
+    bang(await trang.$$eval(sua + d0 + '[data-k="hangMucMa"] option', o => o.slice(1).map(x => x.textContent).sort().join('|')), 'Chi phí tiếp khách|Vật tư sửa chữa');
+    bang(await trang.$$eval(sua + '[data-act="hmNhanh"]', x => x.length), 0, 'người lập trực tiếp không thêm hạng mục');
+    await trang.selectOption(sua + '[data-f="chiNhanhId"]', 'VP');
+    await trang.fill(sua + '[data-f="bgdDuyet"]', 'Anh A đồng ý qua Zalo ngày 20/12');
+    await trang.fill(sua + '[data-f="nhanTen"]', 'QUAN LY VUNG'); await trang.fill(sua + '[data-nh]', 'ACB'); await trang.dispatchEvent(sua + '[data-nh]', 'change'); await trang.fill(sua + '[data-f="nhanStk"]', '00099');
+    await trang.fill(d0 + '[data-k="noiDung"]', 'Tiếp khách đối tác'); await trang.click(d0 + '[data-luong="dichvu"]');
+    await trang.fill(d0 + '[data-k="soTien"]', '800000'); await trang.selectOption(d0 + '[data-k="loaiChungTu"]', 'khong');
+    await trang.click(sua + '[data-act="luuGui"]');
+    await trang.waitForFunction(() => /chọn hạng mục được giao/.test(document.body.textContent), null, { timeout: 8000 });
+    await trang.selectOption(d0 + '[data-k="hangMucMa"]', hm.khach);
+    await trang.$eval(sua + '[data-f="bgdDuyet"]', e => e.scrollIntoView({ block: 'center' })); await trang.waitForTimeout(500);
+    bang(await tranNgang(trang), 0, 'form không tràn'); await trang.screenshot({ path: join(ANH_CHUP, '81-tt-truc-tiep-form.png') });
+    await trang.click(sua + '[data-act="luuGui"]'); await trang.waitForSelector('.mtt-lop[data-ten="sua"]', { state: 'detached', timeout: 10000 });
+    const p = m.sql("SELECT * FROM tt_yeu_cau WHERE bo_phan='truc_tiep'")[0];
+    bang([p.chi_nhanh_id, p.trang_thai, JSON.parse(p.lo_trinh).join()].join('|'), 'VP|cho_duyet|KIEM,KTT,CHI');
+    if (!await trang.$(ct)) await trang.click('.mtt-the[data-mo="' + p.ma + '"]');
+    await trang.waitForSelector(ct + '.mtt-luoi');
+    const chu = await trang.textContent(ct); dung(chu.includes('Anh A đồng ý qua Zalo') && chu.includes('Văn phòng') && chu.includes('Đề nghị trực tiếp'), 'phiếu ghi người duyệt + văn phòng');
+    await trang.screenshot({ path: join(ANH_CHUP, '82-tt-truc-tiep-phieu.png') });
+
+    // Mua hàng: thêm hạng mục ngay trên phiếu; phiếu còn nợ thiếu số tài khoản có nút mở thẳng ô nhập
+    const mh = await m.dangNhap('muahang');
+    const ncc = (await m.goi('tt_ncc_luu', { ten: 'Công ty Snack Thử' }, ktt)).ma;
+    const t = await m.goi('tt_tao', { loai: 'tra_ncc', boPhan: 'mua_hang' }, mh);
+    dung((await m.goi('tt_sua', { ma: t.ma, loai: 'tra_ncc', boPhan: 'mua_hang', dong: [{ noiDung: 'Snack', luong: 'kho', soTien: 50000, nccMa: ncc, loaiChungTu: 'khong' }] }, mh)).ok);
+    await ra(); await dangNhapUI(trang, 'muahang'); await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
+    await trang.click('.mtt-tabs [data-tab="cua"]'); await trang.click('.mtt-the[data-mo="' + t.ma + '"]');
+    await trang.waitForSelector(ct + '[data-act="suaTk"]');
+    await trang.waitForTimeout(500); await trang.screenshot({ path: join(ANH_CHUP, '83-tt-nhac-tk-ncc.png') });
+    await trang.click(ct + '[data-act="suaTk"]'); await trang.waitForSelector(sua + '[data-ntk="' + ncc + '"] [data-o="soTk"]');
+    await trang.waitForFunction(() => document.activeElement && document.activeElement.dataset.o === 'soTk', null, { timeout: 5000 });
+    await trang.click(sua + d0 + '[data-act="hmNhanh"]'); await trang.fill('#mttHTen', 'Bánh kẹo, snack');
+    await trang.click('#mttHOk'); await trang.waitForSelector('#mttHTen', { state: 'detached', timeout: 10000 });
+    bang(await trang.$eval(sua + d0 + '[data-k="hangMucMa"]', s => s.options[s.selectedIndex].textContent), 'Bánh kẹo, snack');
+    await trang.$eval(sua + d0 + '[data-k="hangMucMa"]', e => e.scrollIntoView({ block: 'center' })); await trang.waitForTimeout(500);
+    bang(await tranNgang(trang), 0, 'nút thêm hạng mục không làm tràn'); await trang.screenshot({ path: join(ANH_CHUP, '84-tt-them-hang-muc.png') });
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
 await chayTatCa();
