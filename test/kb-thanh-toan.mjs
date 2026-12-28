@@ -1617,7 +1617,7 @@ kb('Thanh toán · tạm ứng: duyệt như phiếu thường (không cần ch�
   const unc = await m.goi('tt_xuat_unc', { ma: [tt] }, m.tk.ktchi);
   bang(unc.hang.reduce((a, h) => a + h[8], 0), 1000000, 'file UNC chỉ gồm tiền thực chuyển');
   dung(/đã trừ tạm ứng 3\.000\.000/.test(unc.hang[0][7]), unc.hang[0][7]);
-  bangJ(unc.canTru.hang[0].slice(4), [4000000, 3000000, 0, 1000000]);
+  bangJ(unc.canTru.hang[0].slice(4), [4000000, 3000000, 0, 1000000, '331111', '141']);
   await m.uncVaChi(tt);
   bangJ(await conUng(m), {}, 'đã quyết toán hết');
   const u = (await m.goi('tt_chi_tiet', { ma: ung }, m.tk.ql01)).data.quyetToan;
@@ -1635,7 +1635,7 @@ kb('Thanh toán · tạm ứng dư: không chuyển tiền, người lập nộp
   const ck = await m.goi('tt_xuat_ck', { ma: [tt] }, m.tk.ktchi);
   dung(!ck.acb.length && !ck.khac.length && /tạm ứng/.test(ck.boQua[0].lyDo), JSON.stringify(ck));
   const unc = await m.goi('tt_xuat_unc', { ma: [tt] }, m.tk.ktchi);
-  bangJ([unc.hang.length, unc.canTru.hang[0].slice(4)], [0, [1000000, 1000000, 2000000, 0]]);
+  bangJ([unc.hang.length, unc.canTru.hang[0].slice(4, 8)], [0, [1000000, 1000000, 2000000, 0]]);
   bang((await m.goi('tt_chi', { ma: tt, soUnc: '', ngayChi: '2026-12-15' }, m.tk.ktchi)).error, 'CAN_PHIEU_THU');
   const r = await m.goi('tt_chi', { ma: tt, soUnc: 'PT-01', ngayChi: '2026-12-15' }, m.tk.ktchi);
   dung(r.ok, 'không cần file UNC: ' + r.error);
@@ -1702,3 +1702,36 @@ async function ungDaChiTuChi(m) {
   dung(r.ok, r.error);
   return ma;
 }
+
+kb('Thanh toán · khoản ứng trước khi dùng app: kế toán chi / KTT nhập (không tự ghi cho mình, không nhập trùng), người đó quyết toán đúng khoản; nhập nhầm thì huỷ khi chưa dùng', async () => {
+  const m = await ttChuanBi(), tk = m.tk;
+  const nhap = (u, o = {}) => m.goi('tt_ung_nhap', Object.assign({ nguoi: 'ql01', chiNhanhId: 'CN01', soTien: 2000000, ngay: '2026-12-01', soPhieu: 'PC-01', noiDung: 'Ứng sửa máy phát' }, o), tk[u]);
+  const ds = (await m.goi('tt_ung_nguoi', {}, tk.ktchi)).data;
+  bangJ(ds.find(x => x.u === 'ql01').cns.map(c => c.id), ['CN01'], 'chỉ người có quyền lập, đúng chi nhánh của họ');
+  dung(ds.find(x => x.u === 'muahang').cns[0].id === 'VP' && !ds.some(x => x.u === 'vh1'), JSON.stringify(ds.map(x => x.u)));
+  for (const u of ['ql01', 'ktthuchi', 'vh1']) bang((await nhap(u)).error, 'FORBIDDEN', u);
+  bang((await nhap('ktchi', { nguoi: 'vh1' })).error, 'UNG_NGUOI_SAI');
+  bang((await nhap('ktchi', { chiNhanhId: 'CN02' })).error, 'UNG_NGUOI_SAI');
+  bang((await nhap('ktchi', { soPhieu: '' })).error, 'CAN_PHIEU_CHI');
+  bang((await nhap('ktchi', { ngay: '2099-01-01' })).error, 'NGAY_TUONG_LAI');
+  dung((await m.goi('quyen_cap', { taikhoan: 'ktchi', quyen: 'THANHTOAN.TAO', phamVi: 'CN01' }, tk.admin)).ok);
+  bang((await nhap('ktchi', { nguoi: 'ktchi' })).error, 'KHONG_TU_NHAP');
+  const r = await nhap('ktchi'); dung(r.ok, r.error);
+  bang((await nhap('ktt')).error, 'UNG_TRUNG');
+  dung(/khoản tạm ứng cũ/.test(m.tin(8001).map(t => t.text || t).join()), 'người bị ghi nợ nhận tin');
+  bangJ(await conUng(m), { [r.ma]: [2000000, 2000000] });
+  dung((await m.goi('tt_chi_tiet', { ma: r.ma }, tk.ktchi)).data.coTheHuy, 'người nhập huỷ được');
+  bang((await m.goi('tt_chi_tiet', { ma: r.ma }, tk.vh1)).error, 'FORBIDDEN', 'người duyệt nhu cầu không liên quan');
+  bang((await m.goi('tt_xuat_unc', { ma: [r.ma] }, tk.ktchi)).hang.length, 0, 'tiền đã hạch toán từ trước, không xuất lại');
+  const nham = await nhap('ktt', { soPhieu: 'PC-02', soTien: 700000 });
+  bang((await m.goi('tt_huy', { ma: nham.ma, lyDo: 'nhầm' }, tk.ql01)).error, 'BAD_STATE');
+  bang((await m.goi('tt_huy', { ma: nham.ma, lyDo: 'nhầm' }, tk.ktchi)).error, 'BAD_STATE', 'không huỷ khoản người khác nhập');
+  bang((await m.goi('tt_huy', { ma: nham.ma }, tk.ktt)).error, 'CAN_LY_DO');
+  dung((await m.goi('tt_huy', { ma: nham.ma, lyDo: 'nhập nhầm số tiền' }, tk.ktt)).ok);
+  const tt = await m.lapPhieu({ dong: DV(2500000), ung: [r.ma] });
+  bang((await m.goi('tt_huy', { ma: r.ma, lyDo: 'x' }, tk.ktt)).error, 'UNG_DANG_DUNG');
+  await toiChi(m, tt);
+  bang((await m.goi('tt_chi_tiet', { ma: tt }, tk.ktchi)).data.thucTra, 500000);
+  await m.uncVaChi(tt);
+  bangJ(await conUng(m), {});
+});

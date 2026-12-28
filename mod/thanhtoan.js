@@ -68,13 +68,13 @@
   }
 
   const duoiTien = p => p.truUng ? `<small class="mtt-duoi ${p.thucTra < 0 ? 'nop' : ''}">${p.thucTra < 0 ? 'thu lại ' + tien(-p.thucTra) : p.thucTra ? 'còn chi ' + tien(p.thucTra) : 'trừ đủ tạm ứng'}</small>` : '';
-  const pillUng = p => p.loai === 'tam_ung' ? '<span class="mtt-pill" style="--mau:#B45309">💰 Tạm ứng</span>' : '';
+  const pillUng = p => p.loai === 'tam_ung' ? '<span class="mtt-pill" style="--mau:#B45309">💰 Tạm ứng</span>' + (p.ungCu ? ' <span class="mtt-pill" style="--mau:#64748B">📥 Trước app</span>' : '') : '';
   const TT_MAU = { nhap: ['#8C7BA6', 'Nháp', '📝'], cho_duyet: ['#2563EB', 'Đang duyệt', '⏳'], can_bo_sung: ['#E8892B', 'Cần bổ sung', '↩️'], da_dong: ['#15803D', 'Đã chi', '✅'], da_huy: ['#DC3B40', 'Đã huỷ', '⛔'] };
   const KIEM_MAU = { cho: ['Chờ kiểm', '#8C7BA6'], dat: ['Đạt', '#15803D'], tra_ve: ['Sai / thiếu', '#DC3B40'] };
   const HANH_DONG = { TAO: '🆕 Lập phiếu', GUI: '📤 Gửi duyệt', GUI_LAI: '🔁 Gửi lại', DUYET: '✅ Duyệt', KIEM_DAT: '☑️ Kiểm đạt', KIEM_SAI: '❌ Kiểm sai',
     KIEM_XONG: '🧾 Kiểm xong', TRA_VE: '↩️ Trả về', HUY: '⛔ Huỷ', CHI: '💸 Đã chi', THEM_FILE: '📎 Thêm file', AN_FILE: '🙈 Ẩn file',
     LAP_LENH: '🏦 Lập lệnh chuyển tiền', DOI_DOT: '📅 Đổi đợt chi', SUA_PN: '✏️ Sửa số phiếu nhập',
-    TACH_TRANG: '✂️ Tách PDF thành trang', KEP_CT: '📎 Kẹp chứng từ', DOI_LUONG: '🔀 Đổi luồng', NCC_TK: '🏦 Tài khoản nhà cung cấp', THU_UNG: '💰 Thu lại tạm ứng' };
+    TACH_TRANG: '✂️ Tách PDF thành trang', KEP_CT: '📎 Kẹp chứng từ', DOI_LUONG: '🔀 Đổi luồng', NCC_TK: '🏦 Tài khoản nhà cung cấp', THU_UNG: '💰 Thu lại tạm ứng', NHAP_UNG: '📥 Kế toán nhập khoản ứng cũ' };
   const LOI = {
     FORBIDDEN: 'Bạn không có quyền làm việc này.', KHONG_TU_DUYET: 'Người lập phiếu không tự duyệt phiếu của mình.',
     DA_LAM_BUOC_KHAC: 'Bạn đã làm một bước khác của phiếu này — nhờ người khác làm bước này (tách nhiệm vụ).',
@@ -113,6 +113,10 @@
     UNG_KHONG_CON: 'Khoản tạm ứng {ung} không còn để trừ (đã dùng ở phiếu khác hoặc đã thu lại). Kiểm tra lại rồi lưu.',
     CAN_PHIEU_THU: 'Nhập số phiếu thu (hoặc số giao dịch nhận tiền) và ngày.',
     QUA_SO_CON_LAI: 'Số thu lại lớn hơn số còn nợ của khoản tạm ứng này.',
+    KHONG_TU_NHAP: 'Không tự ghi khoản ứng cho chính mình.', UNG_NGUOI_SAI: 'Chọn người ứng và đúng chi nhánh của người đó.',
+    CAN_PHIEU_CHI: 'Nhập số phiếu chi (hoặc số UNC) và ngày đã đưa tiền.', NGAY_TUONG_LAI: 'Ngày đưa tiền không được sau hôm nay.',
+    CAN_NOI_DUNG_UNG: 'Nhập ứng để làm gì.', UNG_TRUNG: 'Khoản này đã nhập ở {ma} (cùng người, cùng số phiếu chi, cùng số tiền).',
+    UNG_DANG_DUNG: 'Khoản này đã được trừ hoặc thu lại nên không huỷ được.',
     TRUNG_HM: 'Đã có hạng mục “{ten}” ({ma}). Chọn trong danh sách, không thêm trùng.'
   });
   const loiTxt = e => { const j = e && e.j || {}; const t = LOI[e && e.message]; if (!t) return (e && e.message) || LOI.SERVER_ERROR; return t.replace(/\{(\w+)\}/g, (_, k) => j[k] != null ? (typeof j[k] === 'number' && k === 'lamTron' ? j[k].toLocaleString('vi-VN') : j[k]) : ''); };
@@ -532,7 +536,7 @@
     const ds = DS.filter(loc[TAB] || loc.tat).filter(p => (!daLoc.tt || p.trangThai === daLoc.tt) && (!daLoc.cn || p.chiNhanhId === daLoc.cn) && (!daLoc.dot || p.dotChi === daLoc.dot) &&
       (!q || (p.ma + ' ' + p.noiDung + ' ' + p.chiNhanhTen + ' ' + p.tenNguoiTao).toLowerCase().includes(q)));
     if (TAB === 'cho') ds.sort((a, b) => (b.quaHan - a.quaHan) || String(a.buocLuc).localeCompare(String(b.buocLuc)));
-    const xuatDuoc = p => coXuat && (p.buocHienTai === 'CHI' || p.trangThai === 'da_dong');
+    const xuatDuoc = p => coXuat && !p.ungCu && (p.buocHienTai === 'CHI' || p.trangThai === 'da_dong');
     if (daLoc.dot) {
       const trong = ds, choChi = trong.filter(p => p.buocHienTai === 'CHI'), tong = trong.filter(p => p.trangThai !== 'da_huy').reduce((a, p) => a + (p.tongTien || 0), 0);
       $('mttDotGoi').innerHTML = `<div class="mtt-dot-goi">📅 <b>Đợt chi ${dotTxt(daLoc.dot, true)}</b> · ${trong.length} phiếu · ${tien(tong)} · <b>${choChi.length}</b> phiếu chờ chi
@@ -668,6 +672,7 @@
       <div class="mtt-ung-d"><span>Đã ứng</span><b>${tien(d.tongTien)}</b></div>
       ${q.ds.map(x => `<div class="mtt-ung-d"><span>${x.maYc ? 'Trừ ở ' + linkP(x.maYc) + (x.trangThai === 'da_dong' ? '' : ' <small>(chưa đóng)</small>') : 'Thu lại · phiếu thu ' + esc(x.soPhieu) + ' ngày ' + dmy(x.ngay) + ' <small>(' + esc(x.boi) + ')</small>'}</span><b>− ${tien(x.soTien)}</b></div>`).join('')}
       <div class="mtt-kq ${q.conNo ? 'nop' : 'du'}"><span>${q.conNo ? (q.conChon ? 'Còn nợ, chưa quyết toán' : 'Đang chờ phiếu thanh toán đóng') : 'Đã quyết toán xong'}</span><b>${tien(q.conNo)}</b></div>
+      ${d.nguoiTao === DM.toi && q.conChon > 0 && coLap() ? '<button type="button" class="btn btn-y" style="width:100%;margin-top:10px" data-act="quyetToan">🧾 Lập thanh toán quyết toán khoản này</button>' : ''}
       ${d.thuUngDuoc ? `<div class="mtt-nho" style="margin:10px 0 6px">Người ứng nộp lại tiền không dùng tới:</div><div class="mtt-hai">
         <label class="mtt-truong">Số tiền thu lại<input id="mttThuTien" inputmode="numeric" value="${q.conChon.toLocaleString('vi-VN')}"></label>
         <label class="mtt-truong">Số phiếu thu<input id="mttThuSo" maxlength="40" placeholder="vd PT-0012"></label>
@@ -699,7 +704,7 @@
         ${chuaTru}
         ${boxUng}
         ${boxQt}
-        <div class="mtt-box"><h5>🧭 Lộ trình duyệt</h5>${songSong(d)}${buoc}${d.trangThai === 'da_dong' ? `<div class="mtt-nho">${d.truUng && d.thucTra < 0 ? 'Đã thu lại tiền dư ngày ' + dmy(d.ngayChi) + ' · phiếu thu ' + esc(d.soUnc) : d.truUng && !d.thucTra ? 'Đã cấn trừ ngày ' + dmy(d.ngayChi) : 'Đã chi ngày ' + dmy(d.ngayChi) + ' · UNC ' + esc(d.soUnc)}</div>` : ''}</div>
+        <div class="mtt-box"><h5>${d.ungCu ? '📥 Khoản ứng trước khi dùng app' : '🧭 Lộ trình duyệt'}</h5>${d.ungCu ? `<div class="mtt-nho">Kế toán nhập lại, không qua duyệt trong app. Phiếu chi / UNC <b>${esc(d.soUnc)}</b> ngày <b>${dmy(d.ngayChi)}</b>.</div>` : songSong(d) + buoc}${d.trangThai === 'da_dong' && !d.ungCu ? `<div class="mtt-nho">${d.truUng && d.thucTra < 0 ? 'Đã thu lại tiền dư ngày ' + dmy(d.ngayChi) + ' · phiếu thu ' + esc(d.soUnc) : d.truUng && !d.thucTra ? 'Đã cấn trừ ngày ' + dmy(d.ngayChi) : 'Đã chi ngày ' + dmy(d.ngayChi) + ' · UNC ' + esc(d.soUnc)}</div>` : ''}</div>
         <div class="mtt-box"><h5>📋 Thông tin</h5><div class="mtt-luoi">
           <div><small>Chi nhánh</small>${esc(d.chiNhanhTen)}</div><div><small>Loại</small>${esc(d.tenLoai || DM.loai[d.loai] || '')}</div>
           <div><small>Bộ phận</small>${esc(DM.boPhan[d.boPhan] || '')}</div><div><small>Người lập</small>${esc(d.tenNguoiTao)}</div>
@@ -1455,7 +1460,7 @@
     const p = DS.filter(x => x.nguoiTao === DM.toi && x.nhanStk).sort((a, b) => String(b.taoLuc).localeCompare(String(a.taoLuc)))[0] || {};
     return { nhanTen: p.nhanTen || '', nhanNganHang: p.nhanNganHang || '', nhanMaNh: p.nhanMaNh || '', nhanStk: p.nhanStk || '' };
   }
-  function moSua(d) {
+  function moSua(d, them) {
     const bpMoi = coQ('TAO') ? 'van_hanh' : coQ('MUA') ? 'mua_hang' : 'truc_tiep', cn = cnTao(bpMoi);
     SUA = d ? { ma: d.ma, loai: d.loai, muaNcc: !!d.muaNcc, boPhan: d.boPhan, bgdDuyet: d.bgdDuyet || '', chiNhanhId: d.chiNhanhId, gap: !!d.gap, lyDoGap: d.lyDoGap || '', noiDung: d.noiDung, hanThanhToan: d.hanThanhToan, nhanTen: d.nhanTen, nhanNganHang: d.nhanNganHang, nhanMaNh: d.nhanMaNh || '', nhanStk: d.nhanStk,
       dong: d.dong.map(x => Object.assign({}, x, { soTienChungTu: x.soTienChungTu == null ? '' : x.soTienChungTu }, kepCuaDong(d, x.id))),
@@ -1463,22 +1468,23 @@
       // phiếu hoàn tiền đã lưu: giữ đúng khoản ứng đã tích; loại khác chuyển sang hoàn tiền thì tích sẵn như phiếu mới
       ung: d.loai === 'hoan_tien' ? (d.ung || []).map(u => u.ma) : undefined }
       : { ma: '', loai: bpMoi === 'mua_hang' ? 'tra_ncc' : 'hoan_tien', muaNcc: bpMoi === 'mua_hang', boPhan: bpMoi, bgdDuyet: '', chiNhanhId: cn.length === 1 ? cn[0].id : '', gap: false, lyDoGap: '', noiDung: '', hanThanhToan: '', ...tkCuaToi(), dong: [dongMoi()], files: [] };
+    if (them) Object.assign(SUA, them);   // mở từ nút "quyết toán khoản này"
     const cu = lopTen('sua');
     if (!NH) napNH().then(() => veLaiSua());
     if (cu) cu.querySelector('.mtt-tam').innerHTML = htmlSua(); else moLop(htmlSua(), 'sua');
     tinhTong(); napNho(); napUng();
   }
-  /* ── tạm ứng ── khoản còn trừ được của chính người lập; phiếu mới tích sẵn hết để không quên trừ */
+  /* ── tạm ứng ── khoản còn trừ được của chính người lập; phiếu này quyết toán khoản nào thì tích khoản đó */
   async function napUng() {
     const s = SUA; if (!s) return;
     try { s.ungCo = (await goi('tt_ung_list', { che: 'chon', ma: s.ma })).data; } catch (e) { return; }   // máy chủ cũ chưa có tạm ứng
-    if (s.ung === undefined) s.ung = s.ungCo.map(u => u.ma);
+    if (s.ung === undefined) s.ung = [];   // không tích sẵn: khoản chi không liên quan tới tiền ứng thì thanh toán như thường
     s.ung = s.ung.filter(ma => s.ungCo.some(u => u.ma === ma));
     if (SUA === s) veUngSua();
   }
   function ungSuaHtml(s) {
     if (s.loai !== 'hoan_tien' || !s.ungCo || !s.ungCo.length) return '';
-    return `<div class="mtt-box mtt-ung"><h5>➖ Trừ tiền đã tạm ứng</h5><div class="mtt-nho" style="margin-bottom:6px">Bạn đang giữ tiền tạm ứng. Khoản nào tích thì trừ vào phiếu này.</div>
+    return `<div class="mtt-box mtt-ung"><h5>➖ Quyết toán tiền đã tạm ứng</h5><div class="mtt-nho" style="margin-bottom:6px">Bạn đang giữ tiền tạm ứng. Phiếu này chi từ khoản nào thì <b>tích khoản đó</b>. Không liên quan thì để trống.</div>
       ${s.ungCo.map(u => `<label class="mtt-ung-o"><input type="checkbox" data-ung="${esc(u.ma)}" ${(s.ung || []).includes(u.ma) ? 'checked' : ''}> <span><b>${esc(u.ma)}</b> · chi ngày ${dmy(u.ngayChi)}<small>${esc(u.noiDung)}</small></span><b class="st">${tien(u.conChon)}</b></label>`).join('')}
       <div id="mttConLai"></div></div>`;
   }
@@ -1828,6 +1834,7 @@
       ${yn('tt_kiem_chi_cung_nguoi', 'Cho phép một người vừa kiểm chứng từ vừa chi tiền (KT thu chi kiêm KT thanh toán)')}
       <label class="mtt-truong">Tài khoản Nợ khi xuất UNC<input data-cd="tt_tk_no" value="${esc(c.tt_tk_no)}" maxlength="20" data-chu="1"></label>
       <label class="mtt-truong">Tài khoản Có khi xuất UNC<input data-cd="tt_tk_co" value="${esc(c.tt_tk_co)}" maxlength="20" data-chu="1"></label>
+      <label class="mtt-truong">Tài khoản tạm ứng<input data-cd="tt_tk_ung" value="${esc(c.tt_tk_ung || '')}" maxlength="20" data-chu="1"><span class="mtt-nho" style="font-weight:500">Nợ khi chi tạm ứng, Có khi cấn trừ</span></label>
       </div><button type="button" class="btn btn-y" data-act="luuCd" style="margin-top:12px">💾 Lưu cài đặt</button></div>`;
   }
 
@@ -1850,7 +1857,7 @@
       const t = XL.utils.aoa_to_sheet([j.canTru.cot, ...j.canTru.hang]);
       j.canTru.cot.forEach((v, c) => { t[XL.utils.encode_cell({ r: 0, c })].s = { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: nen, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: vien }; });
       j.canTru.hang.forEach((h, r) => h.forEach((v, c) => { const o = t[XL.utils.encode_cell({ r: r + 1, c })]; if (o) { o.s = { border: vien, alignment: { vertical: 'top', wrapText: c === 1 } }; if (typeof v === 'number') o.z = '#,##0'; } }));
-      t['!cols'] = [16, 30, 22, 12, 14, 18, 16, 14].map(w => ({ wch: w }));
+      t['!cols'] = [16, 30, 22, 12, 14, 18, 16, 14, 14, 14].map(w => ({ wch: w }));
       t['!rows'] = [{ hpx: 30 }].concat(j.canTru.hang.map(h => ({ hpx: Math.min(6, Math.max(1, Math.ceil(String(h[1]).length / 28))) * 15 + 6 })));
       XL.utils.book_append_sheet(wb, t, 'Can tru tam ung');
     }
@@ -2325,6 +2332,11 @@
         await sauThaoTac(j.traVe ? 'Đã kiểm hết — phiếu tự trả về người lập vì có dòng sai.' : j.veKho ? 'Đã trả dòng này về kế toán kho.' : j.quaBuoc ? 'Đã kiểm đủ — phiếu chuyển bước sau.' : 'Đã ghi kết quả kiểm.');
       }, a);
     }
+    if (act === 'nhapUng') return moNhapUng();
+    if (act === 'quyetToan') {   // lập đề nghị với đúng khoản ứng này đã tích sẵn
+      const bp = coQ('TAO') ? 'van_hanh' : coQ('MUA') ? 'mua_hang' : 'truc_tiep', coCn = cnTao(bp).some(c => c.id === CT.chiNhanhId);
+      return moSua(null, Object.assign({ ung: [CT.ma], noiDung: 'Quyết toán tạm ứng ' + CT.ma }, coCn ? { chiNhanhId: CT.chiNhanhId } : {}));
+    }
     if (act === 'thuUng') return lamRoi(async () => {
       await goi('tt_thu_ung', { ma: CT.ma, soTien: soTien($('mttThuTien').value), soPhieu: $('mttThuSo').value.trim(), ngay: $('mttThuNgay').value });
       await sauThaoTac('Đã ghi thu lại tạm ứng ' + CT.ma);
@@ -2488,7 +2500,7 @@
   /** Tab Tạm ứng: ai còn giữ bao nhiêu tiền ứng (của mình; người theo dõi tiền thấy của cả phạm vi). */
   async function veUng() {
     const noi = $('mttNoi');
-    if (!noi.querySelector('.mtt-ung-ds')) noi.innerHTML = '<div class="mtt-ung-ds"><div class="mtt-nho">Đang tải…</div></div>';
+    if (!noi.querySelector('.mtt-ung-ds')) noi.innerHTML = (coQ('CHI') || coQ('KTT') ? '<button type="button" class="btn btn-sm" style="background:#D97706;color:#fff;margin-bottom:10px" data-act="nhapUng">📥 Nhập khoản đã ứng trước đây</button>' : '') + '<div class="mtt-ung-ds"><div class="mtt-nho">Đang tải…</div></div>';
     let ds; try { ds = (await goi('tt_ung_list', {})).data; } catch (e) { return baoLoi(e); }
     const o = noi.querySelector('.mtt-ung-ds'); if (!o || TAB !== 'ung') return;
     const tong = ds.reduce((a, u) => a + u.conNo, 0), ngay = d => Math.max(0, Math.round((Date.parse(homNay()) - Date.parse(d)) / 86400000));
@@ -2498,6 +2510,33 @@
           <div class="nd">${esc(u.noiDung || 'Tạm ứng')}</div>
           <div class="h1">🏠 ${esc(u.chiNhanhTen)} · chi ngày ${dmy(u.ngayChi)} (${ngay(u.ngayChi)} ngày) · đã ứng ${tien(u.soTien)}${u.daTru ? ' · đã quyết toán ' + tien(u.daTru) : ''}</div></div>
         <div class="tien">${tien(u.conNo)}<small class="mtt-duoi nop">còn nợ</small></div></div>`).join('')}</div>`;
+  }
+
+  /** Kế toán nhập khoản đã đưa tiền trước khi dùng app; form giữ mở để nhập nối tiếp nhiều khoản. */
+  async function moNhapUng() {
+    let ds; try { ds = (await goi('tt_ung_nguoi', {})).data; } catch (e) { return baoLoi(e); }
+    const d = moLop(`<div class="mtt-dau"><h4>📥 Khoản đã ứng trước đây</h4><button type="button" data-act="dong">✕</button></div>
+      <div class="mtt-than" style="padding-bottom:16px"><div class="mtt-nho" style="margin-bottom:10px">Chỉ nhập tiền <b>đã đưa thật</b> mà chưa quyết toán. Người được ghi và kế toán trưởng nhận tin báo. File UNC không xuất lại các khoản này.</div><div class="mtt-hai">
+      <label class="mtt-truong" style="grid-column:1/-1">Người ứng *<select id="mttUN"><option value="">— Chọn người —</option>${ds.map(x => `<option value="${esc(x.u)}">${esc(x.ten)} (${esc(x.u)})</option>`).join('')}</select></label>
+      <label class="mtt-truong" style="grid-column:1/-1">Chi nhánh *<select id="mttUCN"></select></label>
+      <label class="mtt-truong">Số tiền còn chưa quyết toán *<input id="mttUT" inputmode="numeric" placeholder="0"></label>
+      <label class="mtt-truong">Ngày đã đưa tiền *<input id="mttUNg" type="date" max="${homNay()}"></label>
+      <label class="mtt-truong" style="grid-column:1/-1">Số phiếu chi / UNC *<input id="mttUSo" maxlength="40" placeholder="vd PC-0123"></label>
+      <label class="mtt-truong" style="grid-column:1/-1">Ứng để làm gì *<input id="mttUND" maxlength="300"></label></div>
+      <button type="button" class="btn btn-y" id="mttUOk" style="margin-top:10px">Lưu khoản ứng</button>
+      <div id="mttUXong" style="margin-top:10px"></div></div>`, 'ungcu');
+    const o = id => d.querySelector(id);
+    o('#mttUN').addEventListener('change', () => { const x = ds.find(y => y.u === o('#mttUN').value);
+      o('#mttUCN').innerHTML = (x ? x.cns : []).map(c => `<option value="${esc(c.id)}">${esc(c.ten)}</option>`).join(''); });
+    o('#mttUT').addEventListener('change', () => { const v = o('#mttUT').value; if (v) o('#mttUT').value = soTien(v).toLocaleString('vi-VN'); });
+    o('#mttUOk').onclick = () => lamRoi(async () => {
+      const nguoi = o('#mttUN').value, tienNhap = soTien(o('#mttUT').value);
+      const j = await goi('tt_ung_nhap', { nguoi, chiNhanhId: o('#mttUCN').value, soTien: tienNhap, ngay: o('#mttUNg').value, soPhieu: o('#mttUSo').value.trim(), noiDung: o('#mttUND').value.trim() });
+      o('#mttUXong').insertAdjacentHTML('afterbegin', `<div class="mtt-ung-d"><span>✅ ${esc(j.ma)} · ${esc((ds.find(y => y.u === nguoi) || {}).ten)}</span><b>${tien(tienNhap)}</b></div>`);
+      for (const id of ['#mttUT', '#mttUSo', '#mttUND']) o(id).value = '';
+      C.toast('Đã nhập ' + j.ma + '. Nhập tiếp được luôn.', 'ok');
+      if (TAB === 'ung') veUng(); taiDS(true);
+    }, o('#mttUOk'));
   }
 
   async function taiDM() { DM = await goi('tt_danhmuc', {}); }

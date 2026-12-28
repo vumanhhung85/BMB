@@ -3137,7 +3137,7 @@ kb('Thanh toán · đề nghị trực tiếp (28/12): admin tick quyền + ch�
   } finally { await trinh.close(); }
 });
 
-for (const [ten, man, so] of [['điện thoại 390px', { width: 390, height: 844 }, 90], ['máy tính', { width: 1360, height: 900 }, 100]])
+for (const [ten, man, so] of [['điện thoại 390px', { width: 390, height: 844 }, 90], ['máy tính', { width: 1360, height: 900 }, 120]])
 kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự trừ tiền ứng, chi phần còn lại hoặc thu lại tiền dư; tab Tạm ứng; xuất UNC kèm trang cấn trừ', async () => {
   const m = await ttDuLieu();
   const tk = {}; for (const u of ['ql01', 'vh1', 'ktthuchi', 'ktt', 'ktchi']) tk[u] = await m.dangNhap(u);
@@ -3164,11 +3164,13 @@ kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự 
   try {
     await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero');
     await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '.mtt-ung-o');
-    bang(await trang.$$eval(sua + '.mtt-ung-o input', x => x.map(i => i.checked).join()), 'true,true', 'khoản ứng tích sẵn');
+    bang(await trang.$$eval(sua + '.mtt-ung-o input', x => x.map(i => i.checked).join()), 'false,false', 'không tích sẵn, người lập tự chọn đúng khoản');
+    bang(await trang.textContent('#mttConLai'), '');
     await trang.click(sua + '[data-kieumua="ung"]');
     bang(await trang.$$eval(sua + '.mtt-ung-o', x => x.length), 0); bang(await trang.$$eval(sua + '[data-luong]', x => x.length), 0, 'xin ứng không hỏi kho / dịch vụ');
     await trang.fill(sua + '[data-k="noiDung"]', 'Ứng mua loa phòng 2'); await trang.fill(sua + '[data-k="soTien"]', '2000000'); await chup(0);
     await trang.click(sua + '[data-kieumua="le"]'); await trang.waitForSelector(sua + '.mtt-ung-o');
+    for (const u of [u1, u2]) await trang.check(sua + '[data-ung="' + u + '"]');
     bang(await trang.inputValue(sua + '[data-f="nhanStk"]'), '00012345678', 'tài khoản nhận điền sẵn từ lần trước');
     await trang.fill(sua + '[data-k="noiDung"]', 'Mua đèn LED + công thay'); await trang.fill(sua + '[data-k="soTien"]', '1000000');
     bang(await trang.textContent('#mttConLai'), 'Bạn phải nộp lại kế toán2.500.000đ'); await cuon('#mttConLai'); await chup(1);
@@ -3196,7 +3198,7 @@ kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự 
       const XL = (await import('node:module')).createRequire(import.meta.url)(process.env.XLSX_BUNDLE), wb = XL.read((await import('node:fs')).readFileSync(f), { type: 'buffer' });
       bang(wb.SheetNames.join(), 'UNC,Can tru tam ung');
       const hang = XL.utils.sheet_to_json(wb.Sheets.UNC, { header: 1 }), tru = XL.utils.sheet_to_json(wb.Sheets['Can tru tam ung'], { header: 1 });
-      bang(hang.slice(1).map(h => h[8]).join(), '1200000'); bang(tru.length, 3); bang(tru.slice(1).map(h => h.slice(4).join('/')).sort().join(), '200000/200000/300000/0,4200000/3000000/0/1200000');
+      bang(hang.slice(1).map(h => h[8]).join(), '1200000'); bang(tru.length, 3); bang(tru.slice(1).map(h => h.slice(4, 8).join('/')).sort().join(), '200000/200000/300000/0,4200000/3000000/0/1200000');
       await trang.click('[data-act="boChon"]');
     }
     await trang.click('[data-mo="' + du + '"]'); await trang.waitForSelector(ct + '.mtt-kq.nop');
@@ -3212,6 +3214,25 @@ kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự 
     await trang.fill(ct + '#mttThuSo', 'PT-0013'); await trang.click(ct + '[data-act="thuUng"]');
     await trang.waitForFunction(() => /Đã quyết toán xong/.test((document.querySelector('.mtt-lop[data-ten="ct"]') || {}).textContent || ''), null, { timeout: 8000 });
     await cuon(ct + '.mtt-ung'); await chup(8);
+    await trang.click(ct + '[data-act="dong"]');
+    // kế toán nhập khoản đã đưa tiền trước khi có app; người đó mở khoản và quyết toán đúng khoản ấy
+    await trang.click('[data-act="nhapUng"]'); await trang.waitForSelector('#mttUN');
+    await trang.selectOption('#mttUN', 'ql01'); await trang.selectOption('#mttUCN', 'CN01');
+    await trang.fill('#mttUT', '1500000'); await trang.fill('#mttUNg', '2026-12-01'); await trang.fill('#mttUND', 'Ứng sửa máy phát điện');
+    await trang.click('#mttUOk'); await trang.waitForFunction(() => /số phiếu chi/.test(document.querySelector('#toast').textContent));
+    await trang.fill('#mttUSo', 'PC-0099'); await chup(9); await trang.click('#mttUOk');
+    await trang.waitForSelector('#mttUXong .mtt-ung-d');
+    const cu = m.sql('SELECT ma, trang_thai, loai, ung_cu FROM tt_yeu_cau WHERE ung_cu=1')[0]; bang(cu.trang_thai + cu.loai + cu.ung_cu, 'da_dongtam_ung1');
+    await trang.click('.mtt-lop[data-ten="ungcu"] [data-act="dong"]');
+    await trang.waitForSelector('.mtt-ung-ds [data-mo="' + cu.ma + '"]');
+    await ra(); await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero');
+    await trang.click('#mttTabs [data-tab="ung"]'); await trang.click('.mtt-ung-ds [data-mo="' + cu.ma + '"]'); await trang.waitForSelector(ct + '[data-act="quyetToan"]');
+    bang(await trang.$$eval('[data-act="nhapUng"], ' + ct + '[data-act="huy"], ' + ct + '[data-act="thuUng"]', x => x.length), 0, 'người ứng không nhập / huỷ / tự thu');
+    dung(/Khoản ứng trước khi dùng app/.test(await trang.textContent(ct))); await chup(10);
+    await trang.click(ct + '[data-act="quyetToan"]'); await trang.waitForSelector(sua + '[data-ung="' + cu.ma + '"]');
+    bang(await trang.$$eval(sua + '.mtt-ung-o input:checked', x => x.map(i => i.dataset.ung).join()), cu.ma, 'chỉ khoản vừa chọn được tích');
+    await trang.fill(sua + '[data-k="soTien"]', '1800000');
+    bang(await trang.textContent('#mttConLai'), 'Bạn còn được nhận300.000đ'); await cuon('#mttConLai'); await chup(11);
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
