@@ -3189,12 +3189,28 @@ kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự 
     // kế toán trưởng khai tài khoản công ty một lần; người ứng mở phiếu là thấy chuyển vào đâu, bao nhiêu, ghi nội dung gì
     await ra(); await dangNhapUI(trang, 'ktt'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.click('#mttTabs [data-tab="cd"]');
     await trang.fill('[data-cd="tt_ct_tk"]', '000111222333'); await trang.fill('[data-cd="tt_ct_ten"]', 'CONG TY THU NGHIEM'); await cuon('[data-cd="tt_ct_tk"]'); await chup(12);
+    await trang.click('[data-act="qrCongTy"]'); await trang.waitForSelector('.mtt-lop[data-ten="qr"] .mtt-qr img');
+    dung(/000111222333/.test(await trang.textContent('.mtt-lop[data-ten="qr"]')), 'thử QR ngay ở chỗ khai tài khoản');
+    await trang.click('.mtt-lop[data-ten="qr"] [data-act="dong"]'); await trang.waitForSelector('.mtt-lop[data-ten="qr"]', { state: 'detached' });
     await trang.click('[data-act="luuCd"]'); await trang.waitForFunction(() => /Đã lưu cài đặt/.test(document.querySelector('#toast').textContent));
     await ra(); await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]');
     await trang.click('[data-mo="' + du + '"]'); await trang.waitForSelector(ct + '.mtt-nop');
     const nop = await trang.textContent(ct + '.mtt-nop');
     for (const x of ['300.000đ', 'ACB', '000111222333', 'CONG TY THU NGHIEM', 'HOAN UNG ' + du]) dung(nop.includes(x), 'thiếu ' + x + ' trong: ' + nop);
     await cuon(ct + '.mtt-nop'); await chup(13);
+    await trang.click(ct + '[data-act="qrNop"]'); await trang.waitForSelector('.mtt-lop[data-ten="qrnop"] img'); await chup(14);
+    if (process.env.QR_NODE) {
+      const yc = (await import('node:module')).createRequire(import.meta.url), QR = yc(process.env.QR_NODE + '/jsqr'), PNG = yc(process.env.QR_NODE + '/pngjs').PNG;
+      const png = PNG.sync.read(await trang.locator('.mtt-lop[data-ten="qrnop"] .mtt-qr img').screenshot()), r = QR(new Uint8ClampedArray(png.data), png.width, png.height);
+      dung(r && r.data, 'giải được mã QR nộp lại');
+      const tlv = t => { const o = {}; for (let i = 0; i < t.length;) { const n = +t.slice(i + 2, i + 4); o[t.slice(i, i + 2)] = t.slice(i + 4, i + 4 + n); i += 4 + n; } return o; };
+      const o = tlv(r.data), nd = tlv(o['38']), stk = tlv(nd['01']);
+      bang(o['01'], '12'); bang(o['54'], '300000', 'sẵn số tiền'); bang(tlv(o['62'])['08'], 'HOAN UNG ' + du, 'sẵn nội dung'); bang(stk['00'], '970416', 'ACB'); bang(stk['01'], '000111222333', 'giữ số 0 đầu');
+    } else console.log('     (bỏ qua giải mã QR: chưa đặt QR_NODE)');
+    const [anh] = await Promise.all([trang.waitForEvent('download'), trang.click('[data-act="qrLuu"]')]);
+    bang(anh.suggestedFilename(), 'QR-HOAN-UNG-' + du + '.png');
+    await anh.saveAs(join(ANH_CHUP, (so + 15) + '-tt-tam-ung-qr-luu.png'));
+    await trang.click('.mtt-lop[data-ten="qrnop"] [data-act="dong"]');
     await ra(); await dangNhapUI(trang, 'ktchi'); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]');
     await trang.click('[data-mo="' + tt + '"]'); await trang.waitForSelector(ct + '#mttSoUnc');
     dung(/Chi 1\.200\.000đ/.test(await trang.textContent(ct)), 'ô chi ghi đúng số còn lại'); await cuon(ct + '#mttSoUnc'); await chup(4);

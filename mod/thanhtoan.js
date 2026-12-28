@@ -178,6 +178,7 @@
 .mtt-gap-o{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1.5px dashed #DC2626;cursor:pointer;font-weight:700;color:#DC2626;grid-column:1/-1}
 .mtt-gap-o input{width:20px;height:20px;accent-color:#DC2626}
 @media (prefers-reduced-motion: reduce){.mtt-dot,.mtt-gap{animation:none}}
+.mtt-qr-nop img{width:300px!important;padding:4px!important}.mtt-qr-nut{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .mtt-qr{text-align:center}.mtt-qr img{width:240px;max-width:100%;height:auto;background:#fff;padding:10px;border-radius:14px;border:1px solid var(--line)}
 .mtt-kb{display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x proximity}
 .mtt-kbc{flex:0 0 272px;scroll-snap-align:start;background:color-mix(in srgb,var(--mau) 7%,var(--surface));border:1.5px solid color-mix(in srgb,var(--mau) 30%,var(--line));border-top:5px solid var(--mau);border-radius:16px;padding:0 10px 10px;animation:mttLen .3s both}
@@ -673,7 +674,7 @@
       <div class="mtt-ung-d"><span>Đã ứng</span><b>${tien(d.tongTien)}</b></div>
       ${q.ds.map(x => `<div class="mtt-ung-d"><span>${x.maYc ? 'Trừ ở ' + linkP(x.maYc) + (x.trangThai === 'da_dong' ? '' : ' <small>(chưa đóng)</small>') : 'Thu lại · số GD ' + esc(x.soPhieu) + ' ngày ' + dmy(x.ngay) + ' <small>(' + esc(x.boi) + ')</small>'}</span><b>− ${tien(x.soTien)}</b></div>`).join('')}
       <div class="mtt-kq ${q.conNo ? 'nop' : 'du'}"><span>${q.conNo ? (q.conChon ? 'Còn nợ, chưa quyết toán' : 'Đang chờ phiếu thanh toán đóng') : 'Đã quyết toán xong'}</span><b>${tien(q.conNo)}</b></div>
-      ${d.nguoiTao === DM.toi && q.conChon > 0 ? noiNop(0, d.ma) : ''}
+      ${d.nguoiTao === DM.toi && q.conChon > 0 ? noiNop(0, d.ma, q.conChon) + '<div class="mtt-nho" style="margin-top:6px">Mã QR điền sẵn cả số còn lại. Đã chi một phần thì lập thanh toán quyết toán, phiếu đó có mã đúng số còn dư.</div>' : ''}
       ${d.nguoiTao === DM.toi && q.conChon > 0 && coLap() ? '<button type="button" class="btn btn-y" style="width:100%;margin-top:10px" data-act="quyetToan">🧾 Lập thanh toán quyết toán khoản này</button>' : ''}
       ${d.thuUngDuoc ? `<div class="mtt-nho" style="margin:10px 0 6px">Tiền không dùng tới đã về tài khoản công ty thì ghi ở đây:</div><div class="mtt-hai">
         <label class="mtt-truong">Số tiền thu lại<input id="mttThuTien" inputmode="numeric" value="${q.conChon.toLocaleString('vi-VN')}"></label>
@@ -1411,11 +1412,13 @@
   ];
   const nhBin = t => { const c = nhChuan(t); for (const [re, bin] of NH_BIN) if (re.test(c)) return bin; return ''; };
   function crc16(str) { let c = 0xFFFF; for (let i = 0; i < str.length; i++) { c ^= str.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000) ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); }
-  /** Chuỗi VietQR tĩnh (không số tiền) theo chuẩn EMVCo: ngân hàng thụ hưởng + số tài khoản, dịch vụ QRIBFTTA (chuyển nhanh đến tài khoản). */
-  function vietQrChuoi(bin, stk) {
+  /** Chuỗi VietQR theo chuẩn EMVCo: ngân hàng thụ hưởng + số tài khoản, dịch vụ QRIBFTTA (chuyển nhanh đến tài khoản).
+   *  Có `tien` / `nd` thì app ngân hàng điền sẵn số tiền và nội dung chuyển khoản. */
+  function vietQrChuoi(bin, stk, tien, nd) {
     const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
-    const nd = f('00', 'A000000727') + f('01', f('00', bin) + f('01', stk)) + f('02', 'QRIBFTTA');
-    const st = '000201010211' + f('38', nd) + '5303704' + '5802VN' + '6304';
+    const nh = f('00', 'A000000727') + f('01', f('00', bin) + f('01', stk)) + f('02', 'QRIBFTTA');
+    const st = '000201' + (tien > 0 ? '010212' : '010211') + f('38', nh) + '5303704' + (tien > 0 ? f('54', String(Math.round(tien))) : '') + '5802VN'
+      + (nd ? f('62', f('08', nhChuan(nd).replace(/[^A-Z0-9 -]/g, '').slice(0, 25))) : '') + '6304';
     return st + crc16(st);
   }
   let QR_TAI = null;
@@ -1439,6 +1442,50 @@
           <li>So với tên đã điền${ten ? ' (' + esc(ten) + ')' : ''}. <b>Khớp</b> là nhập đúng; <b>lệch</b> thì quay lại sửa số tài khoản hoặc ngân hàng.</li><li>Không cần chuyển tiền, thoát ra là xong. Mã này không có số tiền.</li></ol></div>`;
     }
     moLop(`<div class="mtt-dau"><h4>📷 QR kiểm tra tài khoản</h4><button type="button" data-act="dong">✕</button></div><div class="mtt-than" style="padding-bottom:16px">${thanThan}</div>`, 'qr');
+  }
+  /* ───────── QR nộp lại tiền tạm ứng dư: sẵn tài khoản công ty, số tiền, nội dung ───────── */
+  let QR_ANH = null;   // ảnh vừa vẽ, để lưu hoặc chia sẻ ngay trong một lần bấm
+  async function moQRNop(tienNop, ma) {
+    const c = DM.caiDat || {};
+    await napNH();
+    const so = String(c.tt_ct_tk || '').replace(/[\s.\-]/g, ''), bin = nhBin(c.tt_ct_nh), nd = 'HOAN UNG ' + ma;
+    if (!/^[0-9A-Za-z]{4,19}$/.test(so) || !bin) return C.toast('Chưa tạo được mã QR: kế toán trưởng kiểm tra lại số tài khoản công ty trong Cài đặt.', 'bad');
+    try { await napQR(); } catch (e) { return C.toast('Không tải được thư viện QR. Thử lại.', 'bad'); }
+    const q = window.qrcode(0, 'M'); q.addData(vietQrChuoi(bin, so.toUpperCase(), tienNop, nd)); q.make();
+    // một ảnh có đủ mã và chữ: lưu về hay gửi qua Zalo vẫn biết chuyển cho ai, bao nhiêu
+    const cv = document.createElement('canvas'), x = cv.getContext('2d'), rong = 720, n = q.getModuleCount(), o = Math.floor(600 / n), le = Math.floor((rong - o * n) / 2);
+    cv.width = rong; cv.height = 80 + o * n + 96 + (tienNop > 0 ? 52 : 0) + (c.tt_ct_ten ? 42 : 0) + 34;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.textAlign = 'center';
+    const chu = (t, y, co, mau, dam) => { x.fillStyle = mau; let k = co; do x.font = (dam ? '700 ' : '') + k-- + 'px system-ui, sans-serif'; while (k > 14 && x.measureText(t).width > rong - 40); x.fillText(t, rong / 2, y); };
+    chu('Nộp lại tiền tạm ứng', 56, 40, '#4B1272', true);
+    x.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(le + k * o, 80 + r * o, o, o);
+    let y = 80 + o * n + 56;
+    if (tienNop > 0) { chu(tien(tienNop), y, 52, '#C2410C', true); y += 52; }
+    chu(c.tt_ct_nh + ' · ' + so, y, 38, '#111', true); y += 44;
+    if (c.tt_ct_ten) { chu(c.tt_ct_ten, y, 28, '#111'); y += 42; }
+    chu('Nội dung: ' + nd, y, 30, '#111', true);
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    QR_ANH = { blob, ten: 'QR-' + nd.replace(/ /g, '-') + '.png' };
+    let chiaSe = false;
+    try { chiaSe = !!navigator.canShare && navigator.canShare({ files: [new File([blob], QR_ANH.ten, { type: 'image/png' })] }); } catch (e) { /* máy không hỗ trợ */ }
+    moLop(`<div class="mtt-dau"><h4>🏦 Chuyển lại tiền tạm ứng</h4><button type="button" data-act="dong">✕</button></div><div class="mtt-than" style="padding-bottom:16px">
+      <div class="mtt-qr mtt-qr-nop"><img alt="QR chuyển lại tiền" src="${cv.toDataURL('image/png')}"></div>
+      <div class="mtt-qr-nut">${chiaSe ? '<button type="button" class="btn btn-y" data-act="qrChiaSe">📤 Gửi sang app khác</button>' : ''}
+        <button type="button" class="btn ${chiaSe ? 'btn-ghost' : 'btn-y'}" data-act="qrLuu">💾 Lưu ảnh QR</button></div>
+      <ol class="mtt-nho" style="margin:12px 0 0;padding-left:20px;line-height:1.7"><li>Chuyển bằng chính điện thoại này: bấm <b>Lưu ảnh QR</b>, mở app ngân hàng, chọn <b>Quét QR</b> rồi chọn ảnh vừa lưu.</li>
+        <li>Hoặc lấy điện thoại khác quét mã trên màn hình.</li><li>Kiểm tra tên người nhận, số tiền và nội dung trước khi bấm chuyển.</li></ol></div>`, 'qrnop');
+  }
+  function qrLuu() {
+    if (!QR_ANH) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(QR_ANH.blob); a.download = QR_ANH.ten;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    C.toast('Đã lưu ảnh QR. Mở app ngân hàng, Quét QR, chọn ảnh này.', 'ok');
+  }
+  async function qrChiaSe() {
+    if (!QR_ANH) return;
+    try { await navigator.share({ files: [new File([QR_ANH.blob], QR_ANH.ten, { type: 'image/png' })] }); }
+    catch (e) { if (e && e.name !== 'AbortError') qrLuu(); }   // không chia sẻ được thì lưu ảnh
   }
   /** Nút trong form: đọc ngân hàng / số tài khoản / tên chủ trong cùng khung đang mở. */
   function qrTuForm(nut) {
@@ -1491,11 +1538,12 @@
       <div id="mttConLai"></div></div>`;
   }
   /** Tài khoản công ty nhận tiền tạm ứng nộp lại, kèm nội dung chuyển khoản để kế toán dò. tienNop = 0: khoản chưa dùng tới, chưa biết số. */
-  function noiNop(tienNop, ma) {
+  function noiNop(tienNop, ma, soTienQr) {
     const c = DM.caiDat || {};
     return `<div class="mtt-nop"><div class="mtt-nho">🏦 ${tienNop ? 'Chuyển lại <b>' + tien(tienNop) + '</b>' : 'Tiền không dùng tới thì chuyển lại'} vào tài khoản công ty:</div>
       ${c.tt_ct_tk ? `<div class="mtt-nop-so">${esc(c.tt_ct_nh)} · <b>${esc(c.tt_ct_tk)}</b></div>${c.tt_ct_ten ? '<div>' + esc(c.tt_ct_ten) + '</div>' : ''}` : '<div class="mtt-nop-so">' + esc(c.tt_ct_nh || 'ACB') + ' · hỏi kế toán số tài khoản</div>'}
-      <div>Nội dung chuyển khoản: <b>HOAN UNG ${esc(ma)}</b></div></div>`;
+      <div>Nội dung chuyển khoản: <b>HOAN UNG ${esc(ma)}</b></div>
+      ${c.tt_ct_tk && nhBin(c.tt_ct_nh) ? `<button type="button" class="btn btn-y" style="width:100%;margin-top:8px" data-act="qrNop" data-tien="${tienNop || soTienQr || 0}" data-ma="${esc(ma)}">📷 Mã QR để chuyển</button>` : ''}</div>`;
   }
   /** Dòng kết quả sau khi trừ: còn được nhận / phải nộp lại / vừa đủ. */
   const ketQuaTru = (tong, tru, toi) => tong - tru > 0 ? `<div class="mtt-kq nhan"><span>${toi ? 'Bạn còn được nhận' : 'Công ty còn chi'}</span><b>${tien(tong - tru)}</b></div>`
@@ -1822,9 +1870,9 @@
   }
   /** Tài khoản công ty nhận tiền nộp lại: chỉ kế toán trưởng đổi (người khác xem). */
   function oTkCongTy(c) {
-    const sua = coQ('KTT'), o = (k, t, max, them) => `<label class="mtt-truong">${t}<input ${sua ? 'data-cd="' + k + '" data-chu="1"' : 'disabled'} value="${esc(c[k] || '')}" maxlength="${max}"${them || ''}></label>`;
+    const sua = coQ('KTT'), o = (k, t, max, them) => `<label class="mtt-truong">${t}<input data-ct="${k}" ${sua ? 'data-cd="' + k + '" data-chu="1"' : 'disabled'} value="${esc(c[k] || '')}" maxlength="${max}"${them || ''}></label>`;
     return `<h5 style="margin-top:16px">🏦 Tài khoản công ty nhận tiền tạm ứng nộp lại</h5><div class="mtt-nho" style="margin-bottom:8px">Người ứng thấy số này trên phiếu để chuyển tiền dư. ${sua ? '' : 'Chỉ kế toán trưởng đổi được.'}</div><div class="mtt-hai">
-      ${o('tt_ct_tk', 'Số tài khoản', 20, ' inputmode="numeric" autocomplete="off"')}${o('tt_ct_nh', 'Ngân hàng', 20)}${o('tt_ct_ten', 'Tên chủ tài khoản', 80)}</div>`;
+      ${o('tt_ct_tk', 'Số tài khoản', 20, ' inputmode="numeric" autocomplete="off"')}${o('tt_ct_nh', 'Ngân hàng', 20)}${o('tt_ct_ten', 'Tên chủ tài khoản', 80)}<button type="button" class="btn btn-ghost btn-sm" data-act="qrCongTy" style="grid-column:1/-1;justify-self:start">📷 Tạo QR kiểm tra</button></div>`;
   }
   function veCaiDat() {
     const c = DM.caiDat;
@@ -2315,6 +2363,10 @@
     if (act === 'uqXls') return uqXls(a);
     if (act === 'uqThu') return uqThu(a);
     if (act === 'qrForm') return qrTuForm(a);
+    if (act === 'qrNop') return moQRNop(Number(a.dataset.tien) || 0, a.dataset.ma);
+    if (act === 'qrLuu') return qrLuu();
+    if (act === 'qrChiaSe') return qrChiaSe();
+    if (act === 'qrCongTy') { const v = k => { const e = document.querySelector('[data-ct="' + k + '"]'); return e ? e.value.trim() : ''; }; return moQR(v('tt_ct_nh'), v('tt_ct_tk'), v('tt_ct_ten')); }
     if (act === 'qrXem') return moQR(a.dataset.nh, a.dataset.stk, a.dataset.ten);
     if (act === 'uqXem') { UQ && uqTickHienCo(); return C.toast('Đã nạp lại quyền hiện tại.', 'ok'); }
     if (act === 'uqLs') return uqLichSu(a);
