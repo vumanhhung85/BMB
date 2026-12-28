@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.28-13">
+<meta name="bmb-phien-ban" content="2026.12.28-14">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -724,6 +724,7 @@ select.ln-goc{display:none!important}
       <button class="nav-i" id="sideDanhGia" data-go="danhgia" onclick="diToi('danhgia','tq')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Đánh giá khách hàng</span></button>
       <button class="nav-i" id="sideThanhToan" data-go="thanhtoan" onclick="diToi('thanhtoan')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20M6 15h4"/></svg><span>Thanh toán nội bộ</span></button>
       <button class="nav-i" id="sideMarketing" data-go="marketing" onclick="diToi('marketing')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Marketing</span></button>
+      <button class="nav-i" id="sideDaoTao" data-go="daotao" onclick="diToi('daotao')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/><path d="M22 7v6"/></svg><span>Đào tạo</span><span class="cnt" id="sideNDaoTao"></span></button>
   </nav>
   <nav class="nav-g" aria-label="Bảo trì"><small>Bảo trì</small>
       <button class="nav-i" data-go="baotri" onclick="diToi('baotri')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Sự cố</span><span class="cnt" id="sideNSuCo"></span></button>
@@ -782,6 +783,7 @@ select.ln-goc{display:none!important}
       <button class="tab" role="tab" aria-selected="false" data-t="thanhtoan" id="tabThanhToan" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20M6 15h4"/></svg></span><span class="tl">Thanh toán</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="nhansu" id="tabNhanSu" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20a6 6 0 0 1 12 0M14.5 20a4.5 4.5 0 0 1 7.5-3.4"/></svg></span><span class="tl">Nhân sự</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="marketing" id="tabMarketing" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><span class="tl">Marketing</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-t="daotao" id="tabDaoTao" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/><path d="M22 7v6"/></svg></span><span class="tl">Đào tạo</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="baotriql" id="tabBaoTriQL" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-3-3z"/></svg></span><span class="tl">QL Bảo trì</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="caidat"   onclick="bamTabCaiDat(this)" id="tabCaiDat"><span class="ti" id="tiCaiDat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="tl" id="tlCaiDat">Tài khoản</span></button>
     </div>
@@ -835,6 +837,7 @@ select.ln-goc{display:none!important}
   <div id="mod_thanhtoan" class="mod-khung" style="display:none"></div>   <!-- Thanh toán nội bộ (mod/thanhtoan.js, 14/12/2026) -->
   <div id="mod_nhansu" class="mod-khung" style="display:none"></div>   <!-- Nhân sự & phân công quản lý chi nhánh (mod/nhansu.js, 19/12/2026) -->
   <div id="mod_marketing" class="mod-khung" style="display:none"></div>   <!-- Marketing: chương trình, trò chơi, kho mã iPOS (mod/marketing.js, 23/12/2026) -->
+  <div id="mod_daotao" class="mod-khung" style="display:none"></div>   <!-- Đào tạo: khóa học, học video/PDF, thi, bài thực hành, gán, báo cáo (mod/daotao.js, 28/12/2026) -->
 
   <div id="mod_dat-phong" class="mod-khung" style="display:none"></div>   <!-- Đặt phòng (mod/datphong.js, 24/11/2026) -->
 
@@ -1990,7 +1993,8 @@ const MODULES = {
   baotriql: { src:'mod/baotriql.js', ten:'Quản lý Bảo trì' },   // 25/12/2026: Bảo trì tách khỏi admin — quyền BAOTRI.QUANTRI / PHAN_QUYEN
   thanhtoan: { src:'mod/thanhtoan.js', ten:'Thanh toán nội bộ' },
   nhansu: { src:'mod/nhansu.js', ten:'Nhân sự & phân công' },
-  marketing: { src:'mod/marketing.js', ten:'Marketing' },   // 23/12/2026: chương trình khuyến mãi, trò chơi, kho mã iPOS — quyền MARKETING.* (Phòng Marketing)   // 19/12/2026: nhân viên, giao quản lý chi nhánh (1 chi nhánh 1 quản lý), trực thay, vùng — quyền NHANSU.PHANCONG   // 14/12/2026: đề nghị thanh toán + duyệt + UNC; chỉ hiện khi được tick quyền THANHTOAN.*   // 24/11/2026: giao diện Đặt phòng; DỮ LIỆU đơn + thông báo vẫn ở vỏ
+  marketing: { src:'mod/marketing.js', ten:'Marketing' },
+  daotao: { src:'mod/daotao.js', ten:'Đào tạo' },   // 28/12/2026: học viên = nhân viên có tài khoản riêng; L&D theo quyền DAOTAO.*   // 23/12/2026: chương trình khuyến mãi, trò chơi, kho mã iPOS — quyền MARKETING.* (Phòng Marketing)   // 19/12/2026: nhân viên, giao quản lý chi nhánh (1 chi nhánh 1 quản lý), trực thay, vùng — quyền NHANSU.PHANCONG   // 14/12/2026: đề nghị thanh toán + duyệt + UNC; chỉ hiện khi được tick quyền THANHTOAN.*   // 24/11/2026: giao diện Đặt phòng; DỮ LIỆU đơn + thông báo vẫn ở vỏ
 };
 let MOD_VIEW_CHO = '', MOD_VIEW_HIEN = '';   // view con được yêu cầu / đang hiện (để tô thanh bên + tiêu đề)
 const _napMod = {};
@@ -2141,6 +2145,7 @@ function apDungQuyenGiaoDien(){
   capNhatTabThanhToan();
   capNhatTabNhanSu();
   capNhatTabMarketing();
+  capNhatTabDaoTao();
   capNhatTabDieuHanh();
   // Tài khoản theo người (không gắn chi nhánh) mà được phân công chi nhánh → tiêu đề ghi đúng chi nhánh thay vì "Toàn hệ thống"
   if(!SESSION.branchId && SESSION.role !== 'admin'){ const e = QUYEN['BAOTRI.BAO'] || QUYEN['BAOTRI.XEM'];
@@ -2183,6 +2188,34 @@ function capNhatTabMarketing(){
   $('tabMarketing').style.display = co ? '' : 'none'; $('sideMarketing').style.display = co ? '' : 'none';
   if(!co && TAB==='marketing') switchTab(document.querySelector('.tab[data-t="caidat"]'));
 }
+/* ─── ĐÀO TẠO (28/12/2026): tab hiện khi là học viên (nhân viên có tài khoản riêng, có khóa), quản lý trực tiếp,
+   giảng viên của khóa, hoặc có quyền DAOTAO.*. Học viên / quản lý không có trong quyen_cua_toi → hỏi máy chủ 1 lệnh nhẹ dt_toi (chạy nền). ─── */
+let DT_TOI = null, _dtToiDang = null;
+const coDaoTao = () => !!SESSION && (Object.keys(QUYEN).some(k => k.startsWith('DAOTAO.') && coQ(k)) ||
+  !!(DT_TOI && (DT_TOI.canHoc || DT_TOI.quaHan || DT_TOI.doi || DT_TOI.giangVien || DT_TOI.coKhoaMo || (DT_TOI.hocVien && DT_TOI.daCoKhoa))));
+function capNhatTabDaoTao(){
+  const co = coDaoTao();
+  $('tabDaoTao').style.display = co ? '' : 'none'; $('sideDaoTao').style.display = co ? '' : 'none';
+  const n = DT_TOI ? (DT_TOI.quaHan || 0) + (DT_TOI.choCham || 0) : 0, c = $('sideNDaoTao'); if(c) c.textContent = n ? String(n) : '';
+  if(!co && TAB==='daotao') switchTab(document.querySelector('.tab[data-t="caidat"]'));
+}
+async function napDaoTaoToi(){
+  if(!SESSION || SESSION.role === 'quay') return;
+  if(_dtToiDang) return _dtToiDang;
+  _dtToiDang = (async () => {
+    try{ const j = await api({ action:'dt_toi' }, { nen:true }); if(j && j.ok){ DT_TOI = j; DT_TOI.daCoKhoa = !!(j.canHoc || j.quaHan); } }catch(e){}
+    _dtToiDang = null;
+    if(!SESSION) return;
+    capNhatTabDaoTao(); capNhatTheChuaQuyen(); moDaoTaoTuLink(); moTabChinh();
+  })();
+  return _dtToiDang;
+}
+/** #daotao (nút "Mở Đào tạo" trong tin Telegram) → mở thẳng Đào tạo. */
+function moDaoTaoTuLink(){
+  if(!/^#daotao/.test(location.hash || '') || !coDaoTao()) return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  diToi('daotao');
+}
 /* ─── ĐIỀU HÀNH (27/12/2026): trang tổng quan cho lãnh đạo, quyền LANHDAO.XEM (chỉ chủ hệ thống cấp) ───
    Người có quyền này còn được máy chủ cho xem (chỉ xem) các module khác; khi mở module đó thì hiện dải "Chế độ chỉ xem · ← Về Điều hành". */
 const coDieuHanh = () => !!SESSION && coQ('LANHDAO.XEM');
@@ -2200,6 +2233,7 @@ function ldLamDuoc(tab){
   if(tab === 'dat-phong') return coQ('DATPHONG.DUYET');
   if(tab === 'danhgia') return coQ('DANHGIA.XULY');
   if(tab === 'marketing') return coMotTrong('MARKETING', ['SOAN','BAT_TAT','KHO_MA','DOISOAT','MENU','PHAN_QUYEN']);
+  if(tab === 'daotao') return coMotTrong('DAOTAO', ['NOIDUNG','GAN','CHAM','PHAN_QUYEN']) || !!(DT_TOI && (DT_TOI.hocVien || DT_TOI.doi));
   return false;
 }
 function capNhatDaiLanhDao(){
@@ -2230,7 +2264,9 @@ function tabChinh(){
   if(coQ('BAOTRI.XEM')) return 'baotri';                                                                      // QC, quản lý chi nhánh / vùng theo người
   if(coThanhToan()) return 'thanhtoan';                                                                       // mua hàng, người lập đề nghị
   if(coMarketing()) return 'marketing';
+  if(coMotTrong('DAOTAO', ['NOIDUNG','GAN','CHAM','BAOCAO','PHAN_QUYEN'])) return 'daotao';                   // phòng L&D
   if(coQ('NHANSU.PHANCONG')) return 'nhansu';                                                                 // Nhân sự (HR)
+  if(coDaoTao()) return 'daotao';                                                                             // học viên, quản lý trực tiếp, giảng viên
   return coQ('DANHGIA.XEM') ? 'danhgia' : 'caidat';
 }
 /** Chỉ chuyển khi người dùng còn đứng ở tab mở đầu (chưa tự bấm đi đâu, không vào bằng link mở thẳng). */
@@ -2273,6 +2309,7 @@ async function napQuyenDanhGia(){
   moDieuHanhTuLink();
   capNhatTheChuaQuyen();
   moTabChinh();
+  napDaoTaoToi();   // học viên / quản lý trực tiếp: hỏi máy chủ (nền), xong thì hiện tab và có thể mở thẳng Đào tạo
 }
 /** Tài khoản không có tab làm việc nào (không phải admin / quản lý / kỹ thuật) → hiện thẻ giải thích ở Cài đặt. */
 function capNhatTheChuaQuyen(){
