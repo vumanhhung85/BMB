@@ -69,7 +69,7 @@
 .mvp-ng>div{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:10px}
 .mvp-ng>div.an{display:none}
 .mvp-ng .av{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--m);color:#fff;font:800 12px/1 inherit;position:relative}
-.mvp-ng .ql .av::after{content:"★";position:absolute;right:-4px;top:-6px;font-size:13px;color:var(--acc);text-shadow:0 0 2px #000}
+.mvp-ng .ql .av::after{content:"★";position:absolute;right:-4px;top:-6px;font-size:13px;color:#e11d2a;text-shadow:0 0 2px #fff}
 .mvp-ng .nghi .av{background:var(--line);color:var(--txt-mute);outline:2px dashed var(--mid);outline-offset:1px}
 .mvp-ng b{display:block;font-size:13px;line-height:1.2}
 .mvp-ng span{font-size:11.5px;color:var(--txt-mute)}
@@ -159,7 +159,7 @@
     noi.innerHTML = '<div class="mvp-3d" tabindex="0" aria-label="Sơ đồ văn phòng 3D: kéo để xoay, cuộn hoặc chụm hai ngón để phóng to"><div class="mvp-the" hidden></div>' +
       '<div class="mvp-nut"><button type="button" data-z="1" aria-label="Phóng to">+</button><button type="button" data-z="-1" aria-label="Thu nhỏ">−</button><button type="button" data-z="0" aria-label="Về góc nhìn ban đầu">⟲</button></div>' +
       '<div class="mvp-goi">Kéo để xoay · cuộn để phóng to · chạm vào người hoặc chi nhánh để xem</div></div>' +
-      '<div class="mvp-chu"><span><i style="--c:#f5b301"></i>Quản lý, trưởng phòng</span><span><i style="--c:#6a1fa0"></i>Áo tím: chưa ghi giới tính trong Nhân sự</span><span><i style="--c:#9ca3af"></i>Đang nghỉ</span><span><i style="--c:#2563eb"></i>Một người quản 2 chi nhánh</span><span><i style="--c:#dc2626"></i>Chi nhánh thiếu quản lý</span></div>';
+      '<div class="mvp-chu"><span><b style="color:#e11d2a;font-size:15px;line-height:1">★</b>Quản lý, trưởng phòng</span><span><i style="--c:#6a1fa0"></i>Áo tím: chưa ghi giới tính trong Nhân sự</span><span><i style="--c:#9ca3af"></i>Đang nghỉ</span><span><i style="--c:#2563eb"></i>Một người quản 2 chi nhánh</span><span><i style="--c:#dc2626"></i>Chi nhánh thiếu quản lý</span></div>';
     const vo = noi.querySelector('.mvp-3d'), the = vo.querySelector('.mvp-the');
     const css = getComputedStyle(vo), toi = document.documentElement.getAttribute('data-theme') === 'dark' || /^#?[0-3]/.test((css.getPropertyValue('--surface') || '').trim().replace('#', ''));
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -186,12 +186,17 @@
     vongDuong.rotation.x = -Math.PI / 2; vongDuong.position.y = 0.01; scene.add(vongDuong);
 
     // hình người theo mẫu (nam / nữ / kỹ thuật / chung) ngồi sau bàn có máy tính; quản lý có vòng vàng trên đầu
-    const gVong = hh(new T.TorusGeometry(0.22, 0.05, 8, 24));
-    const vlVang = vl(0xf5b301, { emissive: 0x6b4a00, emissiveIntensity: 0.5, metalness: 0.4 }), vlNghi = vl(0x9ca3af, { transparent: true, opacity: 0.42, depthWrite: false });
+    // quản lý, trưởng phòng: ngôi sao đỏ xoay trên đầu (không dùng vòng tròn: theo quan niệm người Việt là cho người đã mất)
+    const hinhSao = new T.Shape();
+    for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.1 : 0.24; hinhSao[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+    hinhSao.closePath();
+    const gVong = hh(new T.ExtrudeGeometry(hinhSao, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 }));
+    gVong.center();
+    const vlVang = vl(0xe11d2a, { emissive: 0x9b1018, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.15 }), vlNghi = vl(0x9ca3af, { transparent: true, opacity: 0.42, depthWrite: false });
     function nguoi3D(n, mau, x, z, phongTen, coBan) {
       const g = new T.Group(); g.position.set(x, 0, z);
       const ng = mau3.nguoi(n, { vlNghi, ban: coBan !== false }); g.add(ng.g);
-      if (n.vai === 'quan_ly') { const v = new T.Mesh(gVong, vlVang); v.rotation.x = Math.PI / 2; v.position.y = ng.cao + 0.16; g.add(v); g.userData.vong = v; }
+      if (n.vai === 'quan_ly') { const v = new T.Mesh(gVong, vlVang); v.position.y = ng.cao + 0.28; g.add(v); g.userData.vong = v; }
       const info = { loai: 'nguoi', n, phongTen };
       ng.ds.forEach(m => { m.userData.info = info; chon.push(m); });
       g.userData.info = info; g.userData.goc = ng.cao;
@@ -360,7 +365,7 @@
       cg.theta += (dich.theta - cg.theta) * 0.14; cg.phi += (dich.phi - cg.phi) * 0.14; cg.r += (dich.r - cg.r) * 0.14;
       const dong = Math.abs(cg.theta + cg.phi + cg.r - truoc) > 1e-4;
       // vòng vàng của quản lý xoay nhẹ, chi nhánh thiếu quản lý nhấp nháy
-      if (!giam()) { const s = t / 1000; nguoiDs.forEach(g => { if (g.userData.vong) g.userData.vong.rotation.z = s * 1.6; });
+      if (!giam()) { const s = t / 1000; nguoiDs.forEach(g => { if (g.userData.vong) g.userData.vong.rotation.y = s * 1.6; });
         nhaDs.forEach(h => { h.dong.position.y = Math.sin(s * 1.8 + h.pha) * 0.08; }); vlThieu.emissiveIntensity = 0.45 + Math.sin(s * 3) * 0.35; vlCau.emissiveIntensity = 0.5 + Math.sin(s * 2.2) * 0.3; can = true; }
       if (can || dong) { datCam(); renderer.render(scene, cam); capNhatNhan(); can = false; }
       khung = requestAnimationFrame(buoc);
