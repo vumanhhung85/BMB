@@ -381,6 +381,8 @@
       ${n ? `<div class="mns-goiy">Mã <b>${esc(n.ma)}</b> giữ cố định, không đổi, không cấp lại cho người khác.</div>` : '<div class="mns-goiy">Mã nhân viên (NS0001…) do máy tự cấp, không gắn chi nhánh. Chỉ lưu họ tên, chức danh, mã MIS / HRM, ghi chú. Không nhập SĐT, CCCD, năm sinh ở đây.</div>'}
       <label for="mnsHoTen">Họ tên <span style="color:var(--bad)">*</span></label><input id="mnsHoTen" maxlength="80" value="${esc(n ? n.hoTen : '')}">
       <label for="mnsChucDanh">Chức danh</label><input id="mnsChucDanh" maxlength="80" value="${esc(n ? n.chucDanh || '' : '')}" placeholder="vd: Quản lý chi nhánh">
+      <label for="mnsGioiTinh">Giới tính (để vẽ hình người trên sơ đồ Điều hành)</label>
+      <select id="mnsGioiTinh">${[['', '— Chưa ghi —'], ['nam', 'Nam'], ['nu', 'Nữ']].map(o => `<option value="${o[0]}" ${o[0] === (n ? n.gioiTinh || '' : '') ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>
       <label for="mnsTk">Tài khoản đăng nhập (có thể gắn sau)</label>
       ${oChon('mnsTk', [['', '— Chưa gắn —']].concat(n && n.username ? [[n.username, n.username + ' (đang gắn)']] : [], tks.map(t => [t.username, t.username + ' · ' + (t.hoTen || '') + ' · ' + (vaiTen[t.vaiTro] || t.vaiTro)])), n ? n.username : '')}
       <small style="color:var(--txt-mute);display:block;margin-top:4px">Tạo tài khoản vai <b>Tài khoản cá nhân</b> ở Cài đặt → Tài khoản trước. Tài khoản chi nhánh / quầy / quản trị không gắn được.</small>
@@ -391,7 +393,7 @@
     d.querySelector('#mnsLuuNV').onclick = e => chay(e.currentTarget, async () => {
       const hoTen = d.querySelector('#mnsHoTen').value.trim();
       if (!hoTen) return C.toast('Nhập họ tên.', 'bad');
-      const j = await goi('ns_nv_luu', { ma: n ? n.ma : '', hoTen, username: d.querySelector('#mnsTk').value, maMis: d.querySelector('#mnsMis').value, maHrm: d.querySelector('#mnsHrm').value, chucDanh: d.querySelector('#mnsChucDanh').value, ghiChu: d.querySelector('#mnsGhiChu').value });
+      const j = await goi('ns_nv_luu', { ma: n ? n.ma : '', hoTen, username: d.querySelector('#mnsTk').value, maMis: d.querySelector('#mnsMis').value, maHrm: d.querySelector('#mnsHrm').value, chucDanh: d.querySelector('#mnsChucDanh').value, gioiTinh: d.querySelector('#mnsGioiTinh').value, ghiChu: d.querySelector('#mnsGhiChu').value });
       dongLop(); C.toast((n ? 'Đã lưu ' : 'Đã thêm ') + j.ma + '.', 'ok'); await tai();
     });
   }
