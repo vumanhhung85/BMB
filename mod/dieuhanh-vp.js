@@ -99,6 +99,33 @@
     const phong = (dl.phong || []).map(p => ({ ...p, mau: mauPhong(p) }));
     return { phong, vung: vung.filter(v => v.cn.length || v.quanLy) };
   }
+  /** Sơ đồ 3D: xếp vùng và chi nhánh quanh vòng sao cho 2 chi nhánh cùng một quản lý nằm gần nhau (cầu nối ngắn):
+   *  vùng có chung quản lý đứng cạnh nhau; trong vùng, chi nhánh quản chung với vùng bên trái đứng đầu cung,
+   *  với vùng bên phải đứng cuối cung, 2 chi nhánh cùng vùng đứng liền nhau. Không đổi dữ liệu, chỉ đổi chỗ vẽ. */
+  function xepVong(vungDs) {
+    const vungCua = {}; vungDs.forEach((v, i) => v.cn.forEach(c => { vungCua[c.id] = i; }));
+    const noi = vungDs.map(() => vungDs.map(() => 0));
+    vungDs.forEach((v, i) => v.cn.forEach(c => c.kiem.forEach(k => { const j = vungCua[k.id]; if (j != null && j !== i) noi[i][j]++; })));
+    // thứ tự vùng: tham lam, bắt đầu từ vùng nhiều cầu nối nhất, mỗi bước nối vùng gắn chặt nhất với vùng cuối
+    const con = vungDs.map((_, i) => i), thu = [];
+    if (con.length) {
+      con.sort((a, b) => noi[b].reduce((x, y) => x + y, 0) - noi[a].reduce((x, y) => x + y, 0) || a - b);
+      thu.push(con.shift());
+      while (con.length) { const cuoi = thu[thu.length - 1]; con.sort((a, b) => noi[cuoi][b] - noi[cuoi][a] || a - b); thu.push(con.shift()); }
+    }
+    const n = thu.length;
+    return thu.map((i, vt) => {
+      const v = vungDs[i], truoc = n > 1 ? thu[(vt - 1 + n) % n] : -1, sau = n > 1 ? thu[(vt + 1) % n] : -1;
+      const phia = c => { let t = 0, s = 0; c.kiem.forEach(k => { const j = vungCua[k.id]; if (j === truoc) t++; else if (j === sau) s++; }); return n === 2 ? (t || s ? (vt === 0 ? 1 : -1) : 0) : s > t ? 1 : t > s ? -1 : 0; };
+      const dau = [], giua = [], cuoi = [];
+      v.cn.forEach(c => (phia(c) < 0 ? dau : phia(c) > 0 ? cuoi : giua).push(c));
+      // 2 chi nhánh cùng vùng cùng quản lý: đặt liền nhau
+      const xep = [], da = new Set();
+      giua.forEach(c => { if (da.has(c.id)) return; xep.push(c); da.add(c.id);
+        c.kiem.forEach(k => { const b = giua.find(x => x.id === k.id); if (b && !da.has(b.id)) { xep.push(b); da.add(b.id); } }); });
+      return { ...v, cn: dau.concat(xep, cuoi) };
+    });
+  }
   function soLieu(dl) {
     const t = dl.tong || {};
     return '<div class="mvp-so"><span><b>' + (t.nhanVien || 0) + '</b> người văn phòng và quản lý</span>' +
@@ -239,6 +266,7 @@
     });
 
     // chi nhánh: vòng ngoài, chia cung theo vùng
+    d.vung = xepVong(d.vung);
     const tongCN = d.vung.reduce((s, v) => s + v.cn.length, 0) || 1, KHE = 0.22;
     const vlThieu = vl(0xdc2626, { emissive: 0x7f1d1d, emissiveIntensity: 0.6 }), vlMaiNghi = vl(0x9ca3af);
     const viTriCN = {}, nhaDs = [];
