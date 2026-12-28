@@ -87,7 +87,13 @@ export async function taoMoiTruong(tuyChon = {}) {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action, ...body, ...(token ? { token } : {}) })
     }), env, { waitUntil: () => {} });
-    return res.json();
+    const j = await res.json();
+    // Từ 28/12/2026 tài khoản cá nhân mới bị bắt đổi mật khẩu ở lần đăng nhập đầu. Tài khoản dựng sẵn cho kịch bản
+    // (đường cũ, không cheDo) coi như tài khoản đã có từ trước: bỏ cờ bắt đổi. Muốn giữ cờ thì gửi giuDoiMk: true.
+    if (action === 'taikhoan_them' && j.ok && !body.cheDo && !body.giuDoiMk) {
+      try { d.prepare('UPDATE tai_khoan SET phai_doi_mk=0 WHERE username=?').run(body.taikhoan); } catch (e) { /* DB chưa có cột */ }
+    }
+    return j;
   };
   const dangNhap = async (user, matKhau = MAT_KHAU) => {
     const j = await goi('login', { user, hash: sha256(user + '::' + matKhau + '::boom'), thietBi: 'may_test_' + user });
