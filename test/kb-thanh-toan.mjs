@@ -1640,7 +1640,7 @@ kb('Thanh toán · tạm ứng dư: không chuyển tiền, người lập nộp
   const r = await m.goi('tt_chi', { ma: tt, soUnc: 'PT-01', ngayChi: '2026-12-15' }, m.tk.ktchi);
   dung(r.ok, 'không cần file UNC: ' + r.error);
   bang(m.phieu(tt).trang_thai, 'da_dong');
-  dung(/Thu lại 2\.000\.000đ tạm ứng dư · phiếu thu PT-01/.test(m.sql("SELECT ghi_chu g FROM tt_lich_su WHERE ma_yc=? AND hanh_dong='CHI'", tt)[0].g));
+  dung(/Thu lại 2\.000\.000đ tạm ứng dư · số giao dịch PT-01/.test(m.sql("SELECT ghi_chu g FROM tt_lich_su WHERE ma_yc=? AND hanh_dong='CHI'", tt)[0].g));
   bangJ(await conUng(m), {});
 });
 
@@ -1734,4 +1734,15 @@ kb('Thanh toán · khoản ứng trước khi dùng app: kế toán chi / KTT nh
   bang((await m.goi('tt_chi_tiet', { ma: tt }, tk.ktchi)).data.thucTra, 500000);
   await m.uncVaChi(tt);
   bangJ(await conUng(m), {});
+});
+
+kb('Thanh toán · tài khoản công ty nhận tiền nộp lại: chỉ kế toán trưởng đổi; số giữ nguyên số 0 đầu và người lập phiếu đọc được', async () => {
+  const m = await ttChuanBi(), tk = m.tk;
+  const luu = (caiDat, u) => m.goi('tt_caidat_luu', { caiDat }, tk[u]);
+  dung((await m.goi('quyen_cap', { taikhoan: 'ktthuchi', quyen: 'THANHTOAN.DANHMUC', phamVi: 'TATCA' }, tk.admin)).ok);
+  bang((await luu({ tt_ct_tk: '999' }, 'ktthuchi')).error, 'FORBIDDEN', 'giữ danh mục không đổi được nơi nhận tiền');
+  dung((await luu({ tt_tk_ung: '141' }, 'ktthuchi')).ok, 'các cài đặt khác vẫn lưu được');
+  const r = await luu({ tt_ct_tk: '000111222333', tt_ct_ten: 'CONG TY TNHH THU NGHIEM MOT THANH VIEN', tt_ct_nh: 'ACB' }, 'ktt'); dung(r.ok, r.error);
+  const cd = (await m.goi('tt_danhmuc', {}, tk.ql01)).caiDat || (await m.goi('tt_danhmuc', {}, tk.ql01)).data.caiDat;
+  bangJ([cd.tt_ct_tk, cd.tt_ct_ten, cd.tt_ct_nh], ['000111222333', 'CONG TY TNHH THU NGHIEM MOT THANH VIEN', 'ACB']);
 });

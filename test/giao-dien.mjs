@@ -3186,6 +3186,15 @@ kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự 
     await api('tt_duyet', { ma: tt }, 'vh1'); for (const d of m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', tt)) await api('tt_kiem', { ma: tt, dong: [{ id: d.id, dat: true }] }, 'ktthuchi'); await api('tt_duyet', { ma: tt }, 'ktt');
     // ứng dư: khoản 500k trừ vào phiếu 200k
     const du = await lap('hoan_tien', 200000, 'Gửi xe, nước lọc', [u2]); await toiChi(du);
+    // kế toán trưởng khai tài khoản công ty một lần; người ứng mở phiếu là thấy chuyển vào đâu, bao nhiêu, ghi nội dung gì
+    await ra(); await dangNhapUI(trang, 'ktt'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.click('#mttTabs [data-tab="cd"]');
+    await trang.fill('[data-cd="tt_ct_tk"]', '000111222333'); await trang.fill('[data-cd="tt_ct_ten"]', 'CONG TY THU NGHIEM'); await cuon('[data-cd="tt_ct_tk"]'); await chup(12);
+    await trang.click('[data-act="luuCd"]'); await trang.waitForFunction(() => /Đã lưu cài đặt/.test(document.querySelector('#toast').textContent));
+    await ra(); await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]');
+    await trang.click('[data-mo="' + du + '"]'); await trang.waitForSelector(ct + '.mtt-nop');
+    const nop = await trang.textContent(ct + '.mtt-nop');
+    for (const x of ['300.000đ', 'ACB', '000111222333', 'CONG TY THU NGHIEM', 'HOAN UNG ' + du]) dung(nop.includes(x), 'thiếu ' + x + ' trong: ' + nop);
+    await cuon(ct + '.mtt-nop'); await chup(13);
     await ra(); await dangNhapUI(trang, 'ktchi'); await trang.waitForSelector('.mtt-hero'); await trang.click('#mttTabs [data-tab="tat"]');
     await trang.click('[data-mo="' + tt + '"]'); await trang.waitForSelector(ct + '#mttSoUnc');
     dung(/Chi 1\.200\.000đ/.test(await trang.textContent(ct)), 'ô chi ghi đúng số còn lại'); await cuon(ct + '#mttSoUnc'); await chup(4);
@@ -3228,6 +3237,7 @@ kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự 
     await ra(); await dangNhapUI(trang, 'ql01'); await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero');
     await trang.click('#mttTabs [data-tab="ung"]'); await trang.click('.mtt-ung-ds [data-mo="' + cu.ma + '"]'); await trang.waitForSelector(ct + '[data-act="quyetToan"]');
     bang(await trang.$$eval('[data-act="nhapUng"], ' + ct + '[data-act="huy"], ' + ct + '[data-act="thuUng"]', x => x.length), 0, 'người ứng không nhập / huỷ / tự thu');
+    dung((await trang.textContent(ct + '.mtt-nop')).includes('HOAN UNG ' + cu.ma), 'khoản chưa dùng tới cũng có chỗ chuyển lại');
     dung(/Khoản ứng trước khi dùng app/.test(await trang.textContent(ct))); await chup(10);
     await trang.click(ct + '[data-act="quyetToan"]'); await trang.waitForSelector(sua + '[data-ung="' + cu.ma + '"]');
     bang(await trang.$$eval(sua + '.mtt-ung-o input:checked', x => x.map(i => i.dataset.ung).join()), cu.ma, 'chỉ khoản vừa chọn được tích');

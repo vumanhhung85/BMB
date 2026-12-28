@@ -111,7 +111,7 @@
     CAN_HANG_MUC: 'Dòng {dong}: chọn hạng mục được giao.',
     HM_KHONG_DUOC_GIAO: 'Dòng {dong}: hạng mục này không nằm trong phần bạn được giao.',
     UNG_KHONG_CON: 'Khoản tạm ứng {ung} không còn để trừ (đã dùng ở phiếu khác hoặc đã thu lại). Kiểm tra lại rồi lưu.',
-    CAN_PHIEU_THU: 'Nhập số phiếu thu (hoặc số giao dịch nhận tiền) và ngày.',
+    CAN_PHIEU_THU: 'Nhập số giao dịch ACB (hoặc số phiếu thu) và ngày nhận tiền.',
     QUA_SO_CON_LAI: 'Số thu lại lớn hơn số còn nợ của khoản tạm ứng này.',
     KHONG_TU_NHAP: 'Không tự ghi khoản ứng cho chính mình.', UNG_NGUOI_SAI: 'Chọn người ứng và đúng chi nhánh của người đó.',
     CAN_PHIEU_CHI: 'Nhập số phiếu chi (hoặc số UNC) và ngày đã đưa tiền.', NGAY_TUONG_LAI: 'Ngày đưa tiền không được sau hôm nay.',
@@ -319,6 +319,7 @@
 .mtt-ung-o{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px dashed var(--line);cursor:pointer}
 .mtt-ung-o input{width:20px;height:20px;flex:none;accent-color:#D97706}.mtt-ung-o span{flex:1;min-width:0;overflow-wrap:anywhere}.mtt-ung-o small{display:block;color:var(--txt-mute)}.mtt-ung-o .st{flex:none;white-space:nowrap}
 .mtt-ung-d{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}.mtt-ung-d b{white-space:nowrap}
+.mtt-nop{margin-top:10px;padding:10px 12px;border-radius:12px;border:2px dashed #D97706;line-height:1.7;overflow-wrap:anywhere}.mtt-nop-so{font-size:18px;user-select:all}
 .mtt-kq{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;font-weight:800;color:#fff;animation:mttLen .35s both}
 .mtt-kq b{font-size:20px;white-space:nowrap}.mtt-kq.nhan{background:linear-gradient(90deg,#15803D,#0EA5A4)}.mtt-kq.nop{background:linear-gradient(90deg,#C2410C,#DC3B40)}.mtt-kq.du{background:linear-gradient(90deg,#475569,#2563EB)}
 .mtt-duoi{display:block;text-align:right;font-size:11.5px;font-weight:700;color:#15803D;white-space:nowrap}.mtt-duoi.nop{color:#C2410C}
@@ -652,7 +653,7 @@
     const tra = d.truUng ? d.thucTra : d.tongTien;   // số tiền còn phải đi lại sau khi trừ tạm ứng
     const oNgay = nhan2 => `<label class="mtt-truong">${nhan2}<input id="mttNgayChi" type="date" value="${homNay()}"></label>`;
     const chi = !d.chiDuoc ? '' : tra < 0 ? `<div class="mtt-box" style="border-color:var(--ok)"><h5>💰 Thu lại tiền tạm ứng dư: ${tien(-tra)}</h5>
-      <div class="mtt-hai"><label class="mtt-truong">Số phiếu thu / số giao dịch<input id="mttSoUnc" maxlength="40" placeholder="vd PT-0012"></label>${oNgay('Ngày thu')}</div>
+      <div class="mtt-hai"><label class="mtt-truong">Số giao dịch ACB<input id="mttSoUnc" maxlength="40" placeholder="vd FT26362000123"></label>${oNgay('Ngày tiền về')}</div>
       <div style="margin-top:10px"><button type="button" class="btn btn-ok btn-sm" data-act="chi">✅ Xác nhận đã thu lại</button></div></div>`
       : !tra ? `<div class="mtt-box" style="border-color:var(--ok)"><h5>✅ Vừa đủ tiền đã ứng, không phải chi thêm</h5>
       <div class="mtt-hai">${oNgay('Ngày cấn trừ')}</div><div style="margin-top:10px"><button type="button" class="btn btn-ok btn-sm" data-act="chi">✅ Xác nhận cấn trừ, đóng phiếu</button></div></div>`
@@ -665,18 +666,19 @@
     const boxUng = d.truUng ? `<div class="mtt-box mtt-ung"><h5>➖ Trừ tạm ứng</h5>
       <div class="mtt-ung-d"><span>Tổng đề nghị</span><b>${tien(d.tongTien)}</b></div>
       ${(d.ung || []).map(u => `<div class="mtt-ung-d"><span>Đã ứng ngày ${dmy(u.ngayChi)} · ${linkP(u.ma)}</span><b>− ${tien(u.soTien)}</b></div>`).join('')}
-      ${ketQuaTru(d.tongTien, d.truUng, false)}</div>` : '';
+      ${ketQuaTru(d.tongTien, d.truUng, false)}${d.thucTra < 0 && !['da_dong', 'da_huy'].includes(d.trangThai) ? noiNop(d.truUng - d.tongTien, d.ma) : ''}</div>` : '';
     const chuaTru = d.ungChuaTru ? `<div class="mtt-canh">💰 <b>${esc(d.tenNguoiTao)}</b> còn giữ <b>${tien(d.ungChuaTru.tien)}</b> tạm ứng chưa trừ vào phiếu nào (${d.ungChuaTru.ds.map(u => linkP(u.ma)).join(', ')}).${d.coTheSua && d.loai === 'hoan_tien' ? ' Bấm <b>Sửa phiếu</b> để trừ.' : ''}</div>` : '';
     const q = d.quyetToan;
     const boxQt = q ? `<div class="mtt-box mtt-ung"><h5>💰 Quyết toán tạm ứng</h5>
       <div class="mtt-ung-d"><span>Đã ứng</span><b>${tien(d.tongTien)}</b></div>
-      ${q.ds.map(x => `<div class="mtt-ung-d"><span>${x.maYc ? 'Trừ ở ' + linkP(x.maYc) + (x.trangThai === 'da_dong' ? '' : ' <small>(chưa đóng)</small>') : 'Thu lại · phiếu thu ' + esc(x.soPhieu) + ' ngày ' + dmy(x.ngay) + ' <small>(' + esc(x.boi) + ')</small>'}</span><b>− ${tien(x.soTien)}</b></div>`).join('')}
+      ${q.ds.map(x => `<div class="mtt-ung-d"><span>${x.maYc ? 'Trừ ở ' + linkP(x.maYc) + (x.trangThai === 'da_dong' ? '' : ' <small>(chưa đóng)</small>') : 'Thu lại · số GD ' + esc(x.soPhieu) + ' ngày ' + dmy(x.ngay) + ' <small>(' + esc(x.boi) + ')</small>'}</span><b>− ${tien(x.soTien)}</b></div>`).join('')}
       <div class="mtt-kq ${q.conNo ? 'nop' : 'du'}"><span>${q.conNo ? (q.conChon ? 'Còn nợ, chưa quyết toán' : 'Đang chờ phiếu thanh toán đóng') : 'Đã quyết toán xong'}</span><b>${tien(q.conNo)}</b></div>
+      ${d.nguoiTao === DM.toi && q.conChon > 0 ? noiNop(0, d.ma) : ''}
       ${d.nguoiTao === DM.toi && q.conChon > 0 && coLap() ? '<button type="button" class="btn btn-y" style="width:100%;margin-top:10px" data-act="quyetToan">🧾 Lập thanh toán quyết toán khoản này</button>' : ''}
-      ${d.thuUngDuoc ? `<div class="mtt-nho" style="margin:10px 0 6px">Người ứng nộp lại tiền không dùng tới:</div><div class="mtt-hai">
+      ${d.thuUngDuoc ? `<div class="mtt-nho" style="margin:10px 0 6px">Tiền không dùng tới đã về tài khoản công ty thì ghi ở đây:</div><div class="mtt-hai">
         <label class="mtt-truong">Số tiền thu lại<input id="mttThuTien" inputmode="numeric" value="${q.conChon.toLocaleString('vi-VN')}"></label>
-        <label class="mtt-truong">Số phiếu thu<input id="mttThuSo" maxlength="40" placeholder="vd PT-0012"></label>
-        <label class="mtt-truong">Ngày thu<input id="mttThuNgay" type="date" value="${homNay()}"></label></div>
+        <label class="mtt-truong">Số giao dịch ACB<input id="mttThuSo" maxlength="40" placeholder="vd FT26362000123"></label>
+        <label class="mtt-truong">Ngày tiền về<input id="mttThuNgay" type="date" value="${homNay()}"></label></div>
         <button type="button" class="btn btn-ok btn-sm" style="margin-top:10px" data-act="thuUng">💰 Ghi đã thu lại</button>` : ''}</div>` : '';
     const coKho = (d.dong || []).some(x => x.luong === 'kho');
     const khoLai = coQ('KT_KHO') && coKho && d.trangThai === 'cho_duyet' && bh !== 'KIEM_KHO' && !d.coTheSua
@@ -1488,6 +1490,13 @@
       ${s.ungCo.map(u => `<label class="mtt-ung-o"><input type="checkbox" data-ung="${esc(u.ma)}" ${(s.ung || []).includes(u.ma) ? 'checked' : ''}> <span><b>${esc(u.ma)}</b> · chi ngày ${dmy(u.ngayChi)}<small>${esc(u.noiDung)}</small></span><b class="st">${tien(u.conChon)}</b></label>`).join('')}
       <div id="mttConLai"></div></div>`;
   }
+  /** Tài khoản công ty nhận tiền tạm ứng nộp lại, kèm nội dung chuyển khoản để kế toán dò. tienNop = 0: khoản chưa dùng tới, chưa biết số. */
+  function noiNop(tienNop, ma) {
+    const c = DM.caiDat || {};
+    return `<div class="mtt-nop"><div class="mtt-nho">🏦 ${tienNop ? 'Chuyển lại <b>' + tien(tienNop) + '</b>' : 'Tiền không dùng tới thì chuyển lại'} vào tài khoản công ty:</div>
+      ${c.tt_ct_tk ? `<div class="mtt-nop-so">${esc(c.tt_ct_nh)} · <b>${esc(c.tt_ct_tk)}</b></div>${c.tt_ct_ten ? '<div>' + esc(c.tt_ct_ten) + '</div>' : ''}` : '<div class="mtt-nop-so">' + esc(c.tt_ct_nh || 'ACB') + ' · hỏi kế toán số tài khoản</div>'}
+      <div>Nội dung chuyển khoản: <b>HOAN UNG ${esc(ma)}</b></div></div>`;
+  }
   /** Dòng kết quả sau khi trừ: còn được nhận / phải nộp lại / vừa đủ. */
   const ketQuaTru = (tong, tru, toi) => tong - tru > 0 ? `<div class="mtt-kq nhan"><span>${toi ? 'Bạn còn được nhận' : 'Công ty còn chi'}</span><b>${tien(tong - tru)}</b></div>`
     : tong - tru < 0 ? `<div class="mtt-kq nop"><span>${toi ? 'Bạn phải nộp lại kế toán' : 'Người lập phải nộp lại'}</span><b>${tien(tru - tong)}</b></div>`
@@ -1811,6 +1820,12 @@
       }, d.querySelector('#mttMisOk'));
     });
   }
+  /** Tài khoản công ty nhận tiền nộp lại: chỉ kế toán trưởng đổi (người khác xem). */
+  function oTkCongTy(c) {
+    const sua = coQ('KTT'), o = (k, t, max, them) => `<label class="mtt-truong">${t}<input ${sua ? 'data-cd="' + k + '" data-chu="1"' : 'disabled'} value="${esc(c[k] || '')}" maxlength="${max}"${them || ''}></label>`;
+    return `<h5 style="margin-top:16px">🏦 Tài khoản công ty nhận tiền tạm ứng nộp lại</h5><div class="mtt-nho" style="margin-bottom:8px">Người ứng thấy số này trên phiếu để chuyển tiền dư. ${sua ? '' : 'Chỉ kế toán trưởng đổi được.'}</div><div class="mtt-hai">
+      ${o('tt_ct_tk', 'Số tài khoản', 20, ' inputmode="numeric" autocomplete="off"')}${o('tt_ct_nh', 'Ngân hàng', 20)}${o('tt_ct_ten', 'Tên chủ tài khoản', 80)}</div>`;
+  }
   function veCaiDat() {
     const c = DM.caiDat;
     const o = (k, t, mo) => `<label class="mtt-truong">${t}<input data-cd="${k}" inputmode="numeric" value="${Number(c[k]).toLocaleString('vi-VN')}"><span class="mtt-nho" style="font-weight:500">${mo}</span></label>`;
@@ -1835,7 +1850,7 @@
       <label class="mtt-truong">Tài khoản Nợ khi xuất UNC<input data-cd="tt_tk_no" value="${esc(c.tt_tk_no)}" maxlength="20" data-chu="1"></label>
       <label class="mtt-truong">Tài khoản Có khi xuất UNC<input data-cd="tt_tk_co" value="${esc(c.tt_tk_co)}" maxlength="20" data-chu="1"></label>
       <label class="mtt-truong">Tài khoản tạm ứng<input data-cd="tt_tk_ung" value="${esc(c.tt_tk_ung || '')}" maxlength="20" data-chu="1"><span class="mtt-nho" style="font-weight:500">Nợ khi chi tạm ứng, Có khi cấn trừ</span></label>
-      </div><button type="button" class="btn btn-y" data-act="luuCd" style="margin-top:12px">💾 Lưu cài đặt</button></div>`;
+      </div>${oTkCongTy(c)}<button type="button" class="btn btn-y" data-act="luuCd" style="margin-top:12px">💾 Lưu cài đặt</button></div>`;
   }
 
   /* ───────── xuất Excel theo mẫu import MIS 11 cột của kế toán BMB: UNC, phiếu chi tiền mặt, phiếu nhập kho ───────── */
