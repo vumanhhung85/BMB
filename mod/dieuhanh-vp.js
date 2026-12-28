@@ -194,7 +194,7 @@
     }
 
     // phòng ban: Ban giám đốc ở giữa, các phòng xếp quanh thành vòng trong
-    const phongs = d.phong, giua = phongs.find(p => p.loai === 'cong_ty'), con = phongs.filter(p => p !== giua);
+    const phongs = d.phong, giua = phongs.find(p => p.loai === 'cong_ty'), con = phongs.filter(p => p !== giua && p.nguoi.length);   // phòng chưa có ai: không vẽ trong 3D (bản phẳng vẫn liệt kê)
     const nhom3D = new T.Group(); scene.add(nhom3D);
     const nguoiDs = [];
     function phong3D(p, cx, cz, quay) {
