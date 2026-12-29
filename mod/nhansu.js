@@ -11,7 +11,7 @@
    ═══════════════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  let C = null, K = null, D = null, TAB = 'cn', LOP = [], TIM = '', HIEN_NGHI = false, LS = null, TK = null, HLS = null, PH = null;
+  let C = null, K = null, D = null, TAB = 'cn', LOP = [], TIM = '', HIEN_NGHI = false, LS = null, TK = null, HLS = null, PH = null, HIEN_AQ = false;
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const khongDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -597,18 +597,22 @@
       if (!TK) TK = await goi('hrm_tk_list');
       if (TAB !== 'tk') return;
       const co = TK.co || {};
-      const ds = TK.data.filter(r => khop(r.hoTen + ' ' + r.taiKhoan + ' ' + (VAI_TEN[r.vaiTro] || r.vaiTro) + ' ' + r.chiNhanh + ' ' + r.maNv + ' ' + r.adminQuan));
-      const goiY = `<div class="mns-goiy">🔑 Phòng HRM tạo tài khoản cá nhân, đặt lại mật khẩu, khoá / mở${co.cq ? ', tick quyền xem' : ''}. Tài khoản có nhãn <b>🔒 Admin quản</b> (quản trị, chi nhánh, người giữ quyền duyệt / chi tiền / chia quyền, người cùng phòng HRM, chính mình) chỉ xem được, việc đó nhờ admin.</div>`;
+      // 29/12/2026 (anh chốt): chỉ hiện tài khoản người này làm được gì đó; tài khoản admin quản ẩn đi, bấm mới hiện.
+      const lamDuoc = r => !r.adminQuan || r.datLaiMk;
+      const an = TK.data.filter(r => !lamDuoc(r)).length;
+      const ds = TK.data.filter(r => (HIEN_AQ || lamDuoc(r)) && khop(r.hoTen + ' ' + r.taiKhoan + ' ' + (VAI_TEN[r.vaiTro] || r.vaiTro) + ' ' + r.chiNhanh + ' ' + r.maNv + ' ' + r.adminQuan));
+      const goiY = `<div class="mns-goiy">🔑 Phòng HRM tạo tài khoản cá nhân, đặt lại mật khẩu, khoá / mở${co.cq ? ', tick quyền xem' : ''}${co.pq ? ', và <b>👥 Phân quyền nhân sự</b> cho nhân viên phòng (nút ở dòng của người đó)' : ''}.
+        ${an ? `Đang ẩn ${an} tài khoản do admin quản (chi nhánh, quản trị, người giữ quyền cao…). <button type="button" class="btn btn-ghost btn-sm" data-act="tkHienAQ">${HIEN_AQ ? 'Ẩn lại' : 'Hiện cả các tài khoản này'}</button>` : ''}</div>`;
       $('mnsNoi').innerHTML = goiY + (ds.length ? '<div class="mns-tk">' + ds.map(r => {
         const sua = !r.adminQuan;
         const q = r.quyen.map(x => `<span class="mns-chip">${esc(x.ten)} · ${esc(x.phamViTen)}${x.thuDuoc ? `<button type="button" data-act="quyenThu" data-id="${x.id}" title="Thu quyền" aria-label="Thu quyền ${esc(x.ten)}">✕</button>` : x.thuPQ ? `<button type="button" data-act="pqThu" data-id="${x.id}" title="Thu quyền" aria-label="Thu quyền ${esc(x.ten)}">✕</button>` : ''}</span>`).join('');
         const nut = [
-          sua && co.tk ? `<button type="button" class="btn btn-y btn-sm" data-act="tkMk" data-u="${esc(r.taiKhoan)}">🔑 Đặt lại mật khẩu</button>` : '',
+          (sua || r.datLaiMk) && co.tk ? `<button type="button" class="btn btn-y btn-sm" data-act="tkMk" data-u="${esc(r.taiKhoan)}"${r.datLaiMk === 'tg' ? ' title="Chỉ gửi qua Telegram riêng của người này"' : ''}>🔑 Đặt lại mật khẩu${r.datLaiMk === 'tg' ? ' (qua Telegram)' : ''}</button>` : '',
           sua && co.tk ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkKhoa" data-u="${esc(r.taiKhoan)}" data-bat="${r.hoatDong ? '' : '1'}">${r.hoatDong ? '⏸ Khoá' : '▶️ Mở lại'}</button>` : '',
           sua && co.tk ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkSua" data-u="${esc(r.taiKhoan)}">✏️ Sửa</button>` : '',
           sua && co.tk && r.hoatDong ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkMoKhoa" data-u="${esc(r.taiKhoan)}" title="Khi gõ sai mật khẩu nhiều lần bị khoá 15 phút">🔓 Mở khoá đăng nhập</button>` : '',
           sua && co.cq && r.hoatDong ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkQuyen" data-u="${esc(r.taiKhoan)}">➕ Quyền xem</button>` : '',
-          sua && co.pq && r.hoatDong && r.vaiTro === 'nghiepvu' ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkPq" data-u="${esc(r.taiKhoan)}">👥 Quyền HRM</button>` : ''
+          sua && co.pq && r.hoatDong && r.vaiTro === 'nghiepvu' ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkPq" data-u="${esc(r.taiKhoan)}">👥 Phân quyền nhân sự</button>` : ''
         ].join('');
         return `<div class="mns-tkd ${r.hoatDong ? '' : 'khoa'} ${r.adminQuan ? 'aq' : ''}">
           <h5>${esc(r.hoTen)} <span class="mns-chip xam">${esc(r.taiKhoan)}</span> <span class="mns-chip">${esc(VAI_TEN[r.vaiTro] || r.vaiTro)}${r.chiNhanh ? ' · ' + esc(r.chiNhanh) : ''}</span>
@@ -644,7 +648,7 @@
   }
   function moTkMk(u) {
     const r = tkCua(u);
-    const d = moLop('🔑 Đặt lại mật khẩu · ' + r.hoTen, `<div class="mns-bao">Mật khẩu cũ của <b>${esc(r.taiKhoan)}</b> hết tác dụng ngay, mọi máy đang đăng nhập bị đăng xuất. ${r.telegram ? 'Người này đã nối Telegram: mật khẩu tạm gửi thẳng cho họ, màn hình này không hiện.' : 'Người này chưa nối Telegram: mật khẩu tạm hiện một lần ở đây để bạn đưa cho họ.'}</div>
+    const d = moLop('🔑 Đặt lại mật khẩu · ' + r.hoTen, `<div class="mns-bao">Mật khẩu cũ của <b>${esc(r.taiKhoan)}</b> hết tác dụng ngay, mọi máy đang đăng nhập bị đăng xuất. ${r.datLaiMk === 'tg' ? (r.telegram ? 'Người này giữ quyền tiền hoặc đứng đầu: mật khẩu tạm chỉ gửi qua Telegram riêng của họ, không hiện cho ai.' : 'Người này giữ quyền tiền hoặc đứng đầu và chưa nối Telegram, nên chỉ admin đặt lại được.') : r.telegram ? 'Người này đã nối Telegram: mật khẩu tạm gửi thẳng cho họ, màn hình này không hiện.' : 'Người này chưa nối Telegram: mật khẩu tạm hiện một lần ở đây để bạn đưa cho họ.'}</div>
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsMkLuu">Đặt lại mật khẩu</button></div>`);
     d.querySelector('#mnsMkLuu').onclick = e => chay(e.currentTarget, async () => { const j = await goi('hrm_tk_datlai_mk', { taikhoan: u }); dongLop(); await taiLaiTK();
       if (j.anMatKhau) C.toast('Đã đặt lại nhưng gửi Telegram lỗi. Nhờ admin đặt lại lần nữa cho người này.', 'bad');
@@ -677,7 +681,7 @@
   }
   function moTkPq(u) {
     const r = tkCua(u), bo = TK.boQuyen || {};
-    const d = moLop('👥 Quyền HRM · ' + r.hoTen, `
+    const d = moLop('👥 Phân quyền nhân sự · ' + r.hoTen, `
       <div class="mns-ds">${Object.entries(bo).map(([k, v], i) => `<label><input type="radio" name="mnsBo" value="${esc(k)}" ${i ? '' : 'checked'}> ${esc(v.ten)}</label>`).join('')}</div>
       <div class="mns-goiy" style="margin-top:10px">Quyền chia quyền HRM (trưởng phòng) chỉ admin cấp. Thu từng quyền bằng dấu ✕ trên dòng tài khoản.</div>
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsBoLuu">Cấp</button></div>`);
@@ -751,6 +755,7 @@
     else if (a === 'vungSua') moVung(t.dataset.ma);
     else if (a === 'tkMoi') { if (TK) moTkMoi(); }
     else if (a === 'tkMk') moTkMk(t.dataset.u);
+    else if (a === 'tkHienAQ') { HIEN_AQ = !HIEN_AQ; veNoi(); }
     else if (a === 'phDuyet') phDuyet(Number(t.dataset.id), t);
     else if (a === 'phTuChoi') phTuChoi(Number(t.dataset.id));
     else if (a === 'phRut') chay(t, async () => { await goi('hrm_phieu_huy', { id: Number(t.dataset.id) }); C.toast('Đã rút phiếu.', 'ok'); await phXong(); });

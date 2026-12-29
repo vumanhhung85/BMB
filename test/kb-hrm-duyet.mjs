@@ -101,6 +101,10 @@ kb('HRM duyệt · đặt lại mật khẩu: nhân viên làm luôn (báo trư�
   const k = await m.goi('hrm_tk_datlai_mk', { taikhoan: 'ketoan' }, m.tk.truongns);
   dung(k.ok && k.guiTelegram && !k.matKhauTam, 'kế toán trưởng: chỉ gửi Telegram, không hiện mật khẩu: ' + JSON.stringify(k));
   dung(m.tin(7100).some(t => /<code>/.test(t.text) && t.protect_content === true), 'mật khẩu tới đúng Telegram kế toán trưởng');
+  const dsNV = (await m.goi('hrm_tk_list', {}, m.tk.nvns)).data, dsTP = (await m.goi('hrm_tk_list', {}, m.tk.truongns)).data;
+  const co = (ds, u) => (ds.find(r => r.taiKhoan === u) || {}).datLaiMk;
+  dung(co(dsNV, 'banthuong') === true && co(dsNV, 'mkt') === true && co(dsNV, 'ketoan') === false && co(dsNV, 'truongns') === false && co(dsNV, 'admin') === false, 'danh sách nhân viên: cờ đặt lại khớp máy chủ');
+  dung(co(dsTP, 'ketoan') === 'tg' && co(dsTP, 'tgd') === 'tg' && co(dsTP, 'nvns') === true, 'danh sách trưởng phòng: người cầm tiền chỉ qua Telegram');
   const a = await m.goi('taikhoan_doimk', { taikhoan: 'tgd', matkhauMoi: 'x', cheDo: 'tam' }, m.tk.admin);
   dung(a.ok && a.matKhauTam, 'admin vẫn đặt lại TGĐ và thấy mật khẩu');
 });
