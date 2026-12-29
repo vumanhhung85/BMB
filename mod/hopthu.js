@@ -1,7 +1,8 @@
 /* ═════════════════════════════════════════════════════════════════
-   MODULE "BMB MAIL" — hộp thư kiểu Gmail cho nhân viên, cắm vào vỏ admin.html (đợt 1 + đợt 2A/2B, 30/12/2026).
+   MODULE "BMB MAIL" — hộp thư kiểu Gmail cho nhân viên, cắm vào vỏ admin.html (đợt 1 + đợt 2A/2B/2C, 30/12/2026).
    Đợt 2: nhóm "Hộp thư chung" ở thanh trái (hộp chung, hộp người nghỉ việc được giao đọc tiếp), hoàn tác gửi 10 giây,
    nhãn nghi thư rác, báo thư mới lên điện thoại (Web Push, sw-mail.js), quản lý quyền hộp chung, sao lưu (chủ hệ thống).
+   Đợt 2C: nhãn màu, bộ lọc thư đến, hẹn giờ gửi, tự trả lời khi vắng, phím tắt (j k o c r e # / ? …).
    Bố cục học theo Gmail cho người dùng quen tay: thanh trái (Soạn thư + thư mục), ô tìm trên cùng, danh sách hội thoại,
    khung đọc, khung soạn nổi góc dưới phải (điện thoại: toàn màn hình). Thư HTML hiện trong khung cách ly (không chạy mã,
    ảnh từ ngoài chỉ hiện khi bấm). Khung soạn TỰ LƯU NHÁP: ✕, Back, Esc đều giữ chữ đã gõ trong Thư nháp.
@@ -12,6 +13,7 @@
   'use strict';
   let C = null, K = null, TOI = null, VIEW = 'hop', THU_MUC = 'den', Q = '', TRANG = 0, DS = [], CON_NUA = false, CHON = new Set();
   let HOI = null, HOI_ID = 0, CHO_ANH = new Set(), SOAN = null, QL = null, QL_LOC = '', DANG_TAI = false, NHIP = null, LOP = [];
+  let NHAN = [], NHAN_LOC = 0, CON_TRO = -1;   // nhãn màu của hộp đang xem; nhãn đang lọc (0 = không); dòng đang trỏ bằng phím tắt
   let HOP_ID = 0;   // 0 = hộp thư cá nhân của mình; khác 0 = id hộp chung / hộp được giao đọc tiếp (kiểm quyền ở máy chủ cho mọi lệnh)
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,6 +41,10 @@
     HOP_KHOA_CHI_DOC: 'Hộp thư này đã khoá nên chỉ đọc được.', DA_GUI: 'Thư đã đi rồi, không hoàn tác được nữa.', THIEU_TEN: 'Cần nhập tên hộp thư.',
     CHU_HOP: 'Đây là chủ hộp thư, không cần giao thêm.', TK_KHOA: 'Tài khoản này đang bị khoá.', BAD_HOAN_TAC: 'Thời gian hoàn tác từ 0 đến 30 giây.',
     MAT_QUYEN: 'Người gửi không còn quyền gửi thay nên thư không đi.', PUSH_KHONG_HOP_LE: 'Máy này không đăng ký báo thư được.',
+    BAD_MAU: 'Màu nhãn không đúng.', NHAN_TRUNG: 'Đã có nhãn tên này.', QUA_NHIEU_NHAN: 'Mỗi hộp thư tối đa 30 nhãn.', THIEU_DIEU_KIEN: 'Bộ lọc cần ít nhất một điều kiện (người gửi, tiêu đề hoặc có tệp).',
+    THIEU_VIEC_LAM: 'Chọn việc bộ lọc sẽ làm (gắn nhãn, lưu trữ, đã đọc, gắn sao hoặc thư rác).', QUA_NHIEU_LOC: 'Mỗi hộp thư tối đa 30 bộ lọc.',
+    BAD_HEN_GIO: 'Giờ hẹn phải từ 1 phút đến 30 ngày sau.', QUA_NHIEU_HEN: 'Đang có quá nhiều thư hẹn giờ (tối đa 50). Chờ bớt thư đi rồi hẹn tiếp.',
+    BAD_NGAY: 'Ngày không đúng (ngày kết thúc phải sau ngày bắt đầu, tối đa 1 năm).', THIEU_NOI_DUNG: 'Cần nhập nội dung thư tự trả lời.',
     MAT_MANG: 'Mất mạng. Kiểm tra kết nối rồi thử lại.', QUA_HAN: 'Máy chủ phản hồi chậm. Thử lại.', CHUA_HO_TRO: 'Máy chủ chưa có BMB Mail. Có thể Worker chưa được cập nhật bản mới.'
   };
   const loiTxt = e => { const m = (e && e.message) || ''; return LOI[m] || (e && e.lyDo) || m || 'Có lỗi, thử lại.'; };
@@ -75,8 +81,16 @@
     tiep: '<path d="M15 17l5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>', kep: '<path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
     dong: '<path d="M18 6L6 18M6 6l12 12"/>', sao: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
     khoiphuc: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', tai: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
-    khoa: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
+    khoa: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    nhan: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.2"/>'
   };
+  const MAU_NHAN = [['do', 'Đỏ'], ['cam', 'Cam'], ['vang', 'Vàng'], ['luc', 'Xanh lá'], ['lam', 'Xanh lơ'], ['xanh', 'Xanh dương'], ['tim', 'Tím'], ['hong', 'Hồng'], ['nau', 'Nâu'], ['xam', 'Xám']];
+  const chonMau = (sel, id) => `<select ${id ? `id="${id}"` : ''} aria-label="Màu nhãn">${MAU_NHAN.map(([k, t]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const p2 = n => String(n).padStart(2, '0');
+  const ngayGio = d => p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear();   // dd/mm/yyyy theo quy ước của app
+  const gioHen = s => { const d = s ? new Date(String(s).replace(' ', 'T') + '+07:00') : null; return d && !isNaN(d) ? ngayGio(d) : ''; };
+  const nhanChip = ds => (ds || []).map(id => NHAN.find(x => x.id === id)).filter(Boolean).map(x => `<span class="mht-lab m-${esc(x.mau)}" title="Nhãn: ${esc(x.ten)}">${esc(x.ten)}</span>`).join('');
+  const phimBat = () => { try { return localStorage.getItem('mhtPhim') !== '0'; } catch (e) { return true; } };
 
   const CSS = `
 .mht,.mht-cuasoan,.mht-lop{--m1:var(--pri,#2563eb);--m2:#7c3aed;--m3:#db2777;--mn:var(--surface,#fff);--mv:var(--line-soft,#e5e7eb);color:var(--txt)}
@@ -245,6 +259,30 @@
   .mht-cuasoan .dau{border-radius:0}
   .mht-logo small{max-width:150px}
 }
+/* đợt 2C */
+.m-do{--c:#dc2626}.m-cam{--c:#ea580c}.m-vang{--c:#ca8a04}.m-luc{--c:#16a34a}.m-lam{--c:#0891b2}.m-xanh{--c:#2563eb}.m-tim{--c:#7c3aed}.m-hong{--c:#db2777}.m-nau{--c:#92400e}.m-xam{--c:#64748b}
+.mht-lab{display:inline-flex;align-items:center;gap:4px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:800;padding:1px 8px;margin-right:5px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,var(--mn));color:color-mix(in srgb,var(--c) 78%,var(--txt));border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.mht-cham{flex:0 0 12px;width:12px;height:12px;border-radius:4px;background:var(--c)}
+.mht-nl{height:34px}.mht-nl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mht-nl.on{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--txt)}
+.mht-nhom button{float:right;border:0;background:transparent;color:var(--txt-dim);cursor:pointer;font-size:14px;line-height:1;padding:0 4px}
+.mht-dong.tro{outline:2px solid var(--m1);outline-offset:-2px}
+.mht-nhanhang{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;align-items:center}
+.mht-hang{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--mv)}
+.mht-hang>span{flex:1;min-width:0;font-size:13.5px}.mht-hang small{display:block;color:var(--txt-dim);font-size:12px}
+.mht-hang select,.mht-tam select{padding:7px 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg,var(--mn));color:var(--txt);font:inherit;font-size:13.5px}
+.mht-hang input[type=text]{flex:1;min-width:0}
+.mht-hang button.x{border:0;background:transparent;color:var(--txt-dim);width:30px;height:30px;border-radius:50%;cursor:pointer}.mht-hang button.x:hover{background:#fee2e2;color:#991b1b}
+.mht-luoi2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mht-nuthen{display:flex;flex-direction:column;gap:8px}
+.mht-nuthen button{display:flex;justify-content:space-between;align-items:center;gap:10px;height:46px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--mn);color:var(--txt);font-weight:700;cursor:pointer}
+.mht-nuthen button:hover{border-color:var(--m1);color:var(--m1)}.mht-nuthen small{font-weight:400;color:var(--txt-dim)}
+.mht-phim{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px;align-items:center}
+.mht-phim kbd{display:inline-block;min-width:22px;text-align:center;padding:2px 7px;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--bg,var(--mn));font:700 12.5px ui-monospace,Menlo,Consolas,monospace}
+.mht-phim h4{grid-column:1/-1;margin:8px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--txt-dim)}
+.mht-cuasoan .mht-hen{height:42px;width:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--mn);color:var(--txt);display:inline-grid;place-items:center}
+@media (max-width:760px){#mhtPhim{display:none}.mht-luoi2{grid-template-columns:minmax(0,1fr)}}
+.mht-vien[hidden],.mht-gui[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.mht,.mht-cuasoan{animation:none}.mht-soan{transition:none}}
 `;
 
@@ -282,13 +320,14 @@
         <label class="mht-tim" id="mhtTimO"><span aria-hidden="true">${ICON(I.tim)}</span><span style="position:absolute;left:-9999px">Tìm trong thư</span>
           <input type="search" id="mhtTim" placeholder="Tìm thư, người gửi, tên tệp (gõ không dấu cũng được)" autocomplete="off"></label>
         <button type="button" class="mht-nutt" id="mhtMoi" aria-label="Tải lại hộp thư" title="Tải lại">${ICON(I.moi)}</button>
-        <button type="button" class="mht-nutt" id="mhtCaiDat" aria-label="Cài đặt hộp thư của tôi" title="Tên hiển thị, chữ ký">${ICON(I.caidat)}</button>
+        <button type="button" class="mht-nutt" id="mhtPhim" aria-label="Phím tắt" title="Phím tắt (bấm ?)">⌨️</button>
+        <button type="button" class="mht-nutt" id="mhtCaiDat" aria-label="Cài đặt hộp thư của tôi" title="Tên, chữ ký, nhãn, bộ lọc, tự trả lời">${ICON(I.caidat)}</button>
         <button type="button" class="mht-nutt" id="mhtQlNut" aria-label="Quản lý hộp thư" title="Quản lý hộp thư" hidden>${ICON(I.ql)}</button>
       </div>
       <div id="mhtNoi"></div>
     </div>`;
     $('mhtMoi').onclick = () => { if (VIEW === 'ql') veQl(); else taiDs(true); };
-    $('mhtCaiDat').onclick = moCaiDat;
+    $('mhtCaiDat').onclick = moCaiDat; $('mhtPhim').onclick = moPhim;
     $('mhtQlNut').onclick = () => { if (VIEW === 'ql') { VIEW = 'hop'; veHop(); } else moQl(); };
     let hen = null;
     $('mhtTim').addEventListener('input', () => { clearTimeout(hen); hen = setTimeout(() => { Q = $('mhtTim').value.trim(); TRANG = 0; CHON.clear(); taiDs(); }, 350); });
@@ -298,7 +337,7 @@
     const hc = hopHienTai(), h = hc ? { diaChi: hc.diaChi } : TOI && TOI.hop;
     $('mhtDiaChi').textContent = h ? h.diaChi : (TOI && TOI.quanLy ? 'Quản lý hộp thư' : '');
     $('mhtQlNut').hidden = !(TOI && (TOI.quanLy || TOI.chuHT));
-    $('mhtCaiDat').hidden = !h; $('mhtTimO').style.display = h && VIEW === 'hop' ? '' : 'none';
+    $('mhtCaiDat').hidden = !h; $('mhtPhim').hidden = !h; $('mhtTimO').style.display = h && VIEW === 'hop' ? '' : 'none';
     if (C.baoHopThu) C.baoHopThu(TOI);
   }
 
@@ -310,7 +349,7 @@
   }
   function chonHop(id) {
     if (id === HOP_ID) return;
-    HOP_ID = id; THU_MUC = 'den'; Q = ''; TRANG = 0; DS = []; CHON.clear(); dongHoi(true);
+    HOP_ID = id; THU_MUC = 'den'; Q = ''; TRANG = 0; DS = []; NHAN = []; NHAN_LOC = 0; CON_TRO = -1; CHON.clear(); dongHoi(true);
     veHop(); taiDs(true);
   }
   function nhomHopHtml() {
@@ -331,8 +370,9 @@
       <nav class="mht-ray" aria-label="Thư mục">
         <button type="button" class="mht-soan" id="mhtSoan" ${ghi ? '' : 'disabled title="Bạn chỉ có quyền đọc hộp thư này"'}>${ICON(I.but)}Soạn thư</button>
         ${nhomHopHtml()}${nhomHopHtml() ? '<div class="mht-nhom">Thư mục</div>' : ''}
-        ${THU_MUC_DS.map(([k, ten, p]) => `<button type="button" class="mht-muc${k === THU_MUC && !Q ? ' on' : ''}" data-muc="${k}" ${k === THU_MUC && !Q ? 'aria-current="page"' : ''}>
+        ${THU_MUC_DS.map(([k, ten, p]) => `<button type="button" class="mht-muc${k === THU_MUC && !Q && !NHAN_LOC ? ' on' : ''}" data-muc="${k}" ${k === THU_MUC && !Q && !NHAN_LOC ? 'aria-current="page"' : ''}>
           ${ICON(p)}<span>${ten}</span><em id="mhtDem_${k}"></em></button>`).join('')}
+        <div id="mhtNhanNav"></div>
       </nav>
       <section class="mht-ds" aria-label="Danh sách thư"><div id="mhtDs"></div></section>
       <article class="mht-doc" aria-label="Nội dung thư" id="mhtDoc"></article>
@@ -340,9 +380,21 @@
     $('mhtSoan').onclick = () => { if (coGhi()) moSoan({}); };
     n.querySelectorAll('[data-hop]').forEach(b => b.onclick = () => chonHop(Number(b.dataset.hop)));
     n.querySelectorAll('[data-muc]').forEach(b => b.onclick = () => {
-      THU_MUC = b.dataset.muc; Q = ''; $('mhtTim').value = ''; TRANG = 0; CHON.clear(); dongHoi(true); veHop(); taiDs();
+      THU_MUC = b.dataset.muc; NHAN_LOC = 0; CON_TRO = -1; Q = ''; $('mhtTim').value = ''; TRANG = 0; CHON.clear(); dongHoi(true); veHop(); taiDs();
     });
-    veDem(); veDs(); veDoc();
+    veDem(); veDs(); veDoc(); veNhanNav();
+  }
+  /** Nhãn màu của hộp thư ở thanh trái: bấm để lọc theo nhãn, bấm lại để bỏ lọc. */
+  function veNhanNav() {
+    const n = $('mhtNhanNav'); if (!n) return;
+    const ghi = coGhi();
+    n.innerHTML = (NHAN.length || ghi ? `<div class="mht-nhom">Nhãn${ghi ? '<button type="button" id="mhtNhanSua" title="Tạo, đổi tên, đổi màu, xoá nhãn" aria-label="Sửa nhãn">✎</button>' : ''}</div>` : '') +
+      NHAN.map(x => `<button type="button" class="mht-muc mht-nl m-${esc(x.mau)}${x.id === NHAN_LOC ? ' on' : ''}" data-nhan="${x.id}" ${x.id === NHAN_LOC ? 'aria-current="true"' : ''}><i class="mht-cham"></i><span>${esc(x.ten)}</span></button>`).join('');
+    n.querySelectorAll('[data-nhan]').forEach(b => b.onclick = () => {
+      const id = Number(b.dataset.nhan); NHAN_LOC = NHAN_LOC === id ? 0 : id; THU_MUC = NHAN_LOC ? 'tatca' : 'den';
+      Q = ''; $('mhtTim').value = ''; TRANG = 0; CON_TRO = -1; CHON.clear(); dongHoi(true); veHop(); taiDs(true);
+    });
+    const sua = $('mhtNhanSua'); if (sua) sua.onclick = moNhan;
   }
   function veDem() {
     const e1 = $('mhtDem_den'), e2 = $('mhtDem_nhap'), hc = hopHienTai();
@@ -357,13 +409,15 @@
   async function taiDs(tay) {
     if (DANG_TAI && !tay) return;
     DANG_TAI = true;
-    const muc = THU_MUC, q = Q, trang = TRANG;
+    const muc = THU_MUC, q = Q, trang = TRANG, nl = NHAN_LOC;
     if (!trang && $('mhtDs') && !DS.length) $('mhtDs').innerHTML = '<div class="mht-trong"><b>⏳</b>Đang tải thư…</div>';
     try {
-      const j = await goiH('ht_ds', { thuMuc: muc, q, trang }, tay ? undefined : { nen: !tay && !!DS.length });
-      if (muc !== THU_MUC || q !== Q) return;
-      DS = trang ? DS.concat(j.data) : j.data; CON_NUA = j.conNua;
-      veDs();
+      const j = await goiH('ht_ds', { thuMuc: muc, q, trang, nhan: nl || undefined }, tay ? undefined : { nen: !tay && !!DS.length });
+      if (muc !== THU_MUC || q !== Q || nl !== NHAN_LOC) return;
+      if (j.nhan) NHAN = j.nhan;
+      if (NHAN_LOC && !NHAN.some(x => x.id === NHAN_LOC)) { NHAN_LOC = 0; THU_MUC = 'den'; TRANG = 0; DS = []; setTimeout(() => { veHop(); taiDs(true); }, 0); return; }   // nhãn vừa bị xoá
+      DS = trang ? DS.concat(j.data) : j.data; CON_NUA = j.conNua; if (!trang) CON_TRO = -1;
+      veDs(); veNhanNav();
       napToi(true);
     } catch (e) {
       if ($('mhtDs')) $('mhtDs').innerHTML = `<div class="mht-trong"><b>📡</b>${esc(loiTxt(e))}</div>`;
@@ -380,15 +434,16 @@
       ${trongXoa ? `<button type="button" class="mht-nutt" data-cong="xoahan" title="Xoá vĩnh viễn" aria-label="Xoá vĩnh viễn" style="color:#dc2626">${ICON(I.xoa)}</button>`
         : `<button type="button" class="mht-nutt" data-cong="xoa" title="Xoá" aria-label="Xoá">${ICON(I.xoa)}</button>`}
       ${muc !== 'rac' && !trongXoa ? `<button type="button" class="mht-nutt" data-cong="rac" title="Báo cáo thư rác" aria-label="Thư rác">${ICON(I.rac)}</button>` : ''}` : ''}
+      ${ghi && !trongXoa ? `<button type="button" class="mht-nutt" data-cong="nhan" title="Gắn nhãn màu" aria-label="Gắn nhãn">${ICON(I.nhan)}</button>` : ''}
       <button type="button" class="mht-nutt" data-cong="doc" title="Đánh dấu đã đọc" aria-label="Đánh dấu đã đọc">${ICON(I.doc)}</button>
       <button type="button" class="mht-nutt" data-cong="chuadoc" title="Đánh dấu chưa đọc" aria-label="Đánh dấu chưa đọc">${ICON(I.thu)}</button>` : '';
     n.innerHTML = `<div class="mht-cong">
         <label title="Chọn tất cả"><input type="checkbox" id="mhtChonHet" aria-label="Chọn tất cả thư trong trang" ${chonHet ? 'checked' : ''}></label>
-        ${CHON.size ? `<span style="font-size:13px;font-weight:700;margin:0 4px">${CHON.size} đã chọn</span>` : `<span class="ten">${Q ? 'Kết quả tìm “' + esc(Q) + '”' : esc(TEN_MUC[muc])}</span>`}${cong}
+        ${CHON.size ? `<span style="font-size:13px;font-weight:700;margin:0 4px">${CHON.size} đã chọn</span>` : `<span class="ten">${Q ? 'Kết quả tìm “' + esc(Q) + '”' : NHAN_LOC ? 'Nhãn: ' + esc((NHAN.find(x => x.id === NHAN_LOC) || {}).ten || '') : esc(TEN_MUC[muc])}</span>`}${cong}
       </div>
       ${!ghi ? `<div class="mht-canh xanh" style="margin:8px 10px 0">🔒 ${hopHienTai() && hopHienTai().khoa ? 'Hộp thư đã khoá (người nghỉ việc hoặc khoá tay): chỉ đọc.' : 'Bạn chỉ có quyền đọc hộp thư này.'}</div>` : ''}
-      <div class="mht-cuon" id="mhtCuon">${DS.length ? DS.map(dongHtml).join('') :
-        `<div class="mht-trong"><b>${Q ? '🔎' : muc === 'den' ? '📭' : '🗂️'}</b>${Q ? 'Không có thư nào khớp. Thử từ khác hoặc gõ không dấu.' : muc === 'den' ? 'Hộp thư đến đang trống.' : 'Chưa có thư nào ở ' + esc(TEN_MUC[muc]) + '.'}</div>`}
+      <div class="mht-cuon" id="mhtCuon">${DS.length ? DS.map((r, i) => dongHtml(r, i)).join('') :
+        `<div class="mht-trong"><b>${Q ? '🔎' : muc === 'den' ? '📭' : '🗂️'}</b>${Q ? 'Không có thư nào khớp. Thử từ khác hoặc gõ không dấu.' : NHAN_LOC ? 'Chưa có thư nào gắn nhãn này.' : muc === 'den' ? 'Hộp thư đến đang trống.' : 'Chưa có thư nào ở ' + esc(TEN_MUC[muc]) + '.'}</div>`}
         ${CON_NUA ? '<button type="button" class="mht-them" id="mhtThem">Xem thư cũ hơn</button>' : ''}
         ${trongXoa && DS.length ? '<p class="mht-nho" style="padding:0 14px 12px">Thư trong Thùng rác tự xoá vĩnh viễn sau 30 ngày.</p>' : ''}</div>`;
     $('mhtChonHet').onchange = e => { if (e.target.checked) DS.forEach(r => CHON.add(r.hoi)); else CHON.clear(); veDs(); };
@@ -407,19 +462,20 @@
       };
     });
   }
-  function dongHtml(r) {
-    const nhan = r.nhap ? '<span class="mht-nhan nhap">Nháp</span>' : r.guiTt === 'loi' ? '<span class="mht-nhan loi">Gửi lỗi</span>'
+  function dongHtml(r, idx) {
+    const nhan = r.guiTt === 'hen' ? `<span class="mht-nhan cho" title="Thư sẽ tự gửi đúng giờ hẹn">⏰ Hẹn ${esc(gioHen(r.henLuc))}</span>` : r.nhap ? '<span class="mht-nhan nhap">Nháp</span>' : r.guiTt === 'loi' ? '<span class="mht-nhan loi">Gửi lỗi</span>'
       : r.guiTt === 'cho_lai' || r.guiTt === 'cho' || r.guiTt === 'cho_gui' || r.guiTt === 'dang_gui' ? '<span class="mht-nhan cho">Đang chờ gửi</span>' : r.nghi ? '<span class="mht-nhan rac" title="Hệ thống nghi đây là thư rác hoặc lừa đảo">⚠️ Nghi thư rác</span>' : '';
-    return `<div class="mht-dong${r.chua ? ' chua' : ''}${r.hoi === HOI_ID ? ' mo' : ''}" data-hoi="${r.hoi}" tabindex="0" role="button" aria-label="${esc((r.chua ? 'Chưa đọc. ' : '') + r.tu + '. ' + r.chuDe)}">
+    return `<div class="mht-dong${r.chua ? ' chua' : ''}${r.hoi === HOI_ID ? ' mo' : ''}${idx === CON_TRO ? ' tro' : ''}" data-hoi="${r.hoi}" tabindex="0" role="button" aria-label="${esc((r.chua ? 'Chưa đọc. ' : '') + r.tu + '. ' + r.chuDe)}">
       <input type="checkbox" aria-label="Chọn thư" ${CHON.has(r.hoi) ? 'checked' : ''}>
       <button type="button" class="mht-sao${r.sao ? ' on' : ''}" aria-label="${r.sao ? 'Bỏ gắn sao' : 'Gắn sao'}" aria-pressed="${r.sao}">${ICON(I.sao)}</button>
       <div style="min-width:0"><div class="ai">${esc(r.tu || '(không rõ)')}${r.n > 1 ? `<i>${r.n}</i>` : ''}</div>
-        <div class="cd">${nhan}${esc(r.chuDe)}</div><div class="tt">${esc(r.tomTat)}</div></div>
+        <div class="cd">${nhan}${nhanChip(r.nhan)}${esc(r.chuDe)}</div><div class="tt">${esc(r.tomTat)}</div></div>
       <div class="gio"><span>${esc(ngay(r.luc))}</span>${r.tep ? `<span title="Có tệp đính kèm">${ICON(I.kep)}</span>` : ''}</div>
     </div>`;
   }
   async function thaoTac(lenh, hoi) {
     if (!hoi.length) return;
+    if (lenh === 'nhan') return moGanNhan(hoi);
     if (lenh === 'xoahan') {
       if (!confirm('Xoá vĩnh viễn ' + hoi.length + ' hội thoại? Không lấy lại được.')) return;
       await goiH('ht_xoa_han', { hoi });
@@ -483,15 +539,21 @@
         : `<button type="button" class="mht-nutt" data-hoi-cong="${trongRac || THU_MUC === 'luu' ? 'den' : 'luu'}" title="${trongRac ? 'Không phải thư rác' : THU_MUC === 'luu' ? 'Chuyển vào Hộp thư đến' : 'Lưu trữ'}" aria-label="Lưu trữ">${ICON(trongRac ? I.khoiphuc : I.luu)}</button>
           <button type="button" class="mht-nutt" data-hoi-cong="xoa" title="Xoá" aria-label="Xoá">${ICON(I.xoa)}</button>
           ${trongRac ? '' : `<button type="button" class="mht-nutt" data-hoi-cong="rac" title="Báo cáo thư rác" aria-label="Thư rác">${ICON(I.rac)}</button>`}
+          <button type="button" class="mht-nutt" data-hoi-cong="nhan" title="Gắn nhãn màu (phím L)" aria-label="Gắn nhãn">${ICON(I.nhan)}</button>
           <button type="button" class="mht-nutt" data-hoi-cong="chuadoc" title="Đánh dấu chưa đọc" aria-label="Đánh dấu chưa đọc">${ICON(I.thu)}</button>`}
       </div>
       <div class="mht-dau2"><h1>${esc(HOI.hoi.chuDe)}</h1></div>
+      ${HOI.nhan && HOI.nhan.length ? `<div class="mht-nhanhang">${nhanChip(HOI.nhan.map(x => x.id))}</div>` : ''}
       ${ds.map((t, i) => thuHtml(t, i === ds.length - 1 || ds.length <= 2 || t.thuMuc === 'nhap')).join('')}
       ${trongXoa || !coGhi() ? '' : `<div class="mht-hd">
         <button type="button" data-tl="1">${ICON(I.traloi)}Trả lời</button>
         ${(cuoi.den.length + cuoi.cc.length) > 1 ? `<button type="button" data-tl="2">${ICON(I.tatca)}Trả lời tất cả</button>` : ''}
         <button type="button" data-tl="3">${ICON(I.tiep)}Chuyển tiếp</button></div>`}`;
     $('mhtLui').onclick = () => dongHoi();
+    n.querySelectorAll('[data-huy-hen]').forEach(b => b.onclick = () => nutBan(b, async () => {
+      const r = await goiH('ht_gui_huy', { id: Number(b.dataset.huyHen) });
+      C.toast('Đã huỷ hẹn giờ, thư quay lại khung soạn', 'ok'); dongHoi(); moSoan(Object.assign({}, r.soan, { tieuDe: 'Thư nháp' })); napToi(true); taiDs(true);
+    }));
     n.querySelectorAll('[data-hoi-cong]').forEach(b => b.onclick = () => nutBan(b, () => thaoTac(b.dataset.hoiCong, [HOI_ID])));
     n.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => traLoi(cuoi, b.dataset.tl));
     n.querySelectorAll('.mht-gon').forEach(g => g.onclick = () => { const t = ds.find(x => x.id === Number(g.dataset.thu)); g.outerHTML = thuHtml(t, true); ganKhung(n); ganNut(n); });
@@ -511,6 +573,7 @@
         <div class="mht-toi">tới ${esc(nguoiNhan || '(không có)')}${t.bcc && t.bcc.length ? ' · bcc: ' + esc(t.bcc.map(d => d.t || d.e).join(', ')) : ''}</div>
         ${t.thuMuc === 'nhap' ? `<div class="mht-canh xanh">📝 Thư nháp chưa gửi.${coGhi() ? `<button type="button" data-nhap="${t.id}">Soạn tiếp</button>` : ''}</div>` : ''}
         ${t.guiTt === 'loi' ? `<div class="mht-canh" style="background:#fee2e2;color:#991b1b">⚠️ Thư chưa gửi được: ${esc(t.guiLoi || '')}. Kiểm tra địa chỉ rồi gửi lại.</div>` : ''}
+        ${t.guiTt === 'hen' ? `<div class="mht-canh">⏰ Thư hẹn gửi lúc <b>${esc(gioHen(t.henLuc))}</b>.${coGhi() ? `<button type="button" data-huy-hen="${t.id}">Huỷ hẹn giờ và sửa</button>` : ''}</div>` : ''}
         ${t.guiTt === 'cho_gui' || t.guiTt === 'dang_gui' ? `<div class="mht-canh">⏳ Thư đang chờ gửi, vài giây nữa sẽ đi.</div>` : ''}
         ${t.guiTt === 'cho_lai' || t.guiTt === 'cho' ? `<div class="mht-canh">⏳ Đang chờ gửi lại, máy chủ tự thử lại sau vài phút.</div>` : ''}
         ${t.nghi ? `<div class="mht-canh do">⚠️ Nghi là thư rác hoặc lừa đảo${t.nghiLyDo ? ': ' + esc(t.nghiLyDo) : ''}. Chưa chắc thì đừng bấm link, mở tệp hay chuyển tiền. Thư vẫn nằm ở đây, chưa bị xoá.</div>` : ''}
@@ -589,6 +652,7 @@
       <textarea id="mhtNd" aria-label="Nội dung thư" placeholder="Viết thư…">${esc(o.noiDung || '')}</textarea>
       <div class="teps" id="mhtTeps"></div>
       <div class="cuoi"><button type="button" class="mht-gui" id="mhtGui">Gửi</button>
+        <button type="button" class="mht-hen" id="mhtHen" title="Hẹn giờ gửi" aria-label="Hẹn giờ gửi">⏰</button>
         <label class="mht-nutt" title="Đính kèm tệp (mỗi tệp tối đa 12 MB)" style="cursor:pointer">${ICON(I.kep)}<input type="file" id="mhtFile" multiple hidden aria-label="Đính kèm tệp"></label>
         <span class="trangthai" id="mhtTT">${o.traLoi && !o.chuyenTiep ? 'Thư cũ được trích kèm bên dưới khi gửi.' : o.chuyenTiep ? 'Nội dung thư gốc và tệp được gửi kèm.' : ''}</span></div>`;
     document.body.appendChild(d);
@@ -601,6 +665,7 @@
     $('mhtSoanDong').onclick = () => dongSoan();
     $('mhtSoanBo').onclick = () => boSoan();
     $('mhtGui').onclick = () => guiSoan();
+    $('mhtHen').onclick = () => moHen();
     $('mhtFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; fs.forEach(taiTep); };
     d.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !$('mhtGoiY').hidden) { e.stopPropagation(); $('mhtGoiY').hidden = true; return; }
@@ -674,7 +739,7 @@
     SOAN = null; s.goc.remove(); C.dongModalCoBack && C.dongModalCoBack();
     napToi(true); if (THU_MUC === 'nhap') taiDs(true);
   }
-  async function guiSoan() {
+  async function guiSoan(hen) {
     const s = SOAN; if (!s || s.daGui) return;
     if (s.dangTai) { C.toast('Đợi tệp đính kèm tải xong rồi gửi.', 'bad'); return; }
     const body = docSoan();
@@ -683,10 +748,12 @@
     const nut = $('mhtGui'); nut.disabled = true; nut.textContent = 'Đang gửi…';
     clearTimeout(s.hen); await s.luu;
     try {
+      if (hen) body.henGio = new Date(hen).toISOString();
       const j = await goiH('ht_gui', Object.assign(body, { nhapId: s.nhapId || undefined, chuyenTiep: s.chuyenTiep || undefined }), undefined, s.hop);
       s.daGui = true;
       SOAN = null; s.goc.remove(); C.dongModalCoBack && C.dongModalCoBack();
-      if (j.guiTt === 'cho_gui') baoHoanTac(j, s.hop);
+      if (j.guiTt === 'hen') C.toast('Đã hẹn gửi lúc ' + ngayGio(new Date(hen)) + '. Xem ở mục Đã gửi, huỷ hẹn được trước giờ đó.', 'ok');
+      else if (j.guiTt === 'cho_gui') baoHoanTac(j, s.hop);
       else if (j.guiTt === 'ok') C.toast('Đã gửi thư', 'ok');
       else if (j.guiTt === 'cho_lai') C.toast('Chưa gửi được ngay. Máy chủ sẽ tự gửi lại sau vài phút (xem ở Đã gửi).', 'bad');
       else C.toast('Thư chưa gửi được (' + (j.loi || 'lỗi') + '). Thư nằm ở Đã gửi để anh chị kiểm tra.', 'bad');
@@ -788,10 +855,14 @@
       ${suaChung ? `<label>Tên hiển thị khi gửi thư<input type="text" id="mhtCdTen" maxlength="80" value="${esc(h.ten)}"></label>
       <label>Chữ ký (tự thêm cuối thư gửi đi${hc ? ', dùng chung cả nhóm' : ''})<textarea id="mhtCdKy" maxlength="1000" placeholder="Ví dụ: Phòng Kế toán · Boom Music Box">${esc(h.chuKy || '')}</textarea></label>` : ''}
       <label class="ngang"><input type="checkbox" id="mhtCdTg" ${h.baoTg ? 'checked' : ''}> Báo thư mới qua Telegram riêng (nếu đã kết nối Telegram)</label>
+      <div class="mht-nuthen"><button type="button" data-cd="nhan">🏷️ Nhãn màu<small>${NHAN.length} nhãn</small></button>
+        <button type="button" data-cd="loc">🧹 Bộ lọc thư đến<small>tự xếp thư mới</small></button>
+        <button type="button" data-cd="tl">🌴 Tự trả lời khi vắng<small>nghỉ phép, đi công tác</small></button></div>
       <div class="mht-canh xanh" style="margin:0"><span id="mhtPushTt" style="flex:1">${sub ? '🔔 Điện thoại / máy này đang nhận báo thư mới.' : coPush() ? '🔕 Máy này chưa nhận báo thư mới. Ban đêm (23:00–07:00) hệ thống không báo.' : 'Máy này chưa hỗ trợ báo thông báo (iPhone: thêm trang vào Màn hình chính trước).'}</span>
         ${coPush() ? `<button type="button" id="mhtPushNut">${sub ? 'Tắt báo' : 'Bật báo'}</button>` : ''}</div>`,
       `<button type="button" class="mht-vien" data-dong>Đóng</button><button type="button" class="mht-gui" id="mhtCdLuu">Lưu</button>`);
     if (hc && !suaChung) d.querySelector('#mhtCdLuu').textContent = 'Lưu';
+    d.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { const k = b.dataset.cd; dongLop(); (k === 'nhan' ? moNhan : k === 'loc' ? moLoc : moTraLoi)(); });
     const nutPush = d.querySelector('#mhtPushNut');
     if (nutPush) nutPush.onclick = () => nutBan(nutPush, async () => {
       const dang = !!(await layDangKyPush());
@@ -807,6 +878,203 @@
       await goiH('ht_cai_dat_toi', body);
       C.toast('Đã lưu', 'ok'); dongLop(); napToi(true);
     });
+  }
+
+  /* ─────────── đợt 2C: hẹn giờ gửi, nhãn màu, bộ lọc, tự trả lời, phím tắt ─────────── */
+  function moHen() {
+    if (!SOAN) return;
+    const b = docSoan();
+    if (!b.den.trim() && !b.cc.trim() && !b.bcc.trim()) { C.toast(LOI.THIEU_NGUOI_NHAN, 'bad'); $('mhtDen').focus(); return; }
+    const bay = new Date(), at = (d, h) => { const x = new Date(d); x.setHours(h, 0, 0, 0); return x; };
+    const ds = [];
+    if (bay.getHours() < 13) ds.push(['Chiều nay', at(bay, 14)]);
+    const mai = new Date(bay.getTime() + 864e5); ds.push(['Sáng mai', at(mai, 8)]);
+    const t2 = new Date(bay); do { t2.setDate(t2.getDate() + 1); } while (t2.getDay() !== 1);
+    if (t2.toDateString() !== mai.toDateString()) ds.push(['Sáng thứ Hai', at(t2, 8)]);
+    const d = moLop('Hẹn giờ gửi', `<div class="mht-nuthen">${ds.map(([t, g], i) => `<button type="button" data-hen="${i}">${t}<small>${esc(ngayGio(g))}</small></button>`).join('')}</div>
+      <label>Hoặc chọn ngày giờ khác<input type="datetime-local" id="mhtHenTuy"></label>
+      <p class="mht-nho" style="margin:0">Thư nằm ở mục Đã gửi với nhãn “Hẹn”, huỷ hẹn được trước giờ gửi. Hẹn từ 1 phút đến 30 ngày.</p>`,
+      `<button type="button" class="mht-vien" data-dong>Đóng</button><button type="button" class="mht-gui" id="mhtHenOk">Hẹn giờ này</button>`);
+    d.querySelectorAll('[data-hen]').forEach(x => x.onclick = () => { const g = ds[Number(x.dataset.hen)][1]; dongLop(); guiSoan(g.getTime()); });
+    $('mhtHenOk').onclick = () => {
+      const v = $('mhtHenTuy').value, g = v ? new Date(v) : null;
+      if (!g || isNaN(g)) { C.toast('Chọn ngày giờ muốn gửi.', 'bad'); return; }
+      if (g.getTime() < Date.now() + 60e3 || g.getTime() > Date.now() + 30 * 864e5) { C.toast(LOI.BAD_HEN_GIO, 'bad'); return; }
+      dongLop(); guiSoan(g.getTime());
+    };
+  }
+
+  /** Gắn / bỏ nhãn màu cho các hội thoại. Ô lưng chừng = một phần thư đã có nhãn đó, không đụng tới nếu không bấm. */
+  function moGanNhan(hoi) {
+    if (!coGhi()) { C.toast(LOI.CHI_DOC, 'bad'); return; }
+    const dong = hoi.map(id => id === HOI_ID && HOI && HOI.nhan ? { nhan: HOI.nhan.map(x => x.id) } : (DS.find(r => r.hoi === id) || { nhan: [] }));
+    const tt = id => { const c = dong.filter(r => (r.nhan || []).includes(id)).length; return c === dong.length ? 'all' : c ? 'some' : 'none'; };
+    const dau = new Map(NHAN.map(x => [x.id, tt(x.id)]));
+    const cur = new Map(); const luu = () => document.querySelectorAll('#mhtGanDs input[data-n]').forEach(i => cur.set(Number(i.dataset.n), { c: i.checked, m: i.indeterminate }));
+    const d = moLop('Gắn nhãn' + (hoi.length > 1 ? ' cho ' + hoi.length + ' hội thoại' : ''), `<div id="mhtGanDs"></div>
+      <div class="mht-hang"><input type="text" id="mhtNhanMoi" maxlength="30" placeholder="Tạo nhãn mới…" aria-label="Tên nhãn mới">${chonMau('xanh', 'mhtNhanMau')}<button type="button" class="mht-vien" id="mhtNhanThem" style="height:36px;padding:0 14px">Thêm</button></div>`,
+      `<button type="button" class="mht-vien" data-dong>Đóng</button><button type="button" class="mht-gui" id="mhtGanLuu">Lưu</button>`);
+    const ve = () => {
+      $('mhtGanDs').innerHTML = NHAN.length ? NHAN.map(x => `<label class="ngang m-${esc(x.mau)}"><input type="checkbox" data-n="${x.id}"><i class="mht-cham"></i> ${esc(x.ten)}</label>`).join('') : '<p class="mht-nho">Chưa có nhãn nào. Tạo nhãn đầu tiên ở ô bên dưới.</p>';
+      $('mhtGanDs').querySelectorAll('input[data-n]').forEach(i => {
+        const id = Number(i.dataset.n), c = cur.get(id), t = dau.get(id) || 'none';
+        i.checked = c ? c.c : t === 'all'; i.indeterminate = c ? c.m : t === 'some';
+        i.onchange = () => { i.indeterminate = false; };
+      });
+    };
+    ve();
+    $('mhtNhanThem').onclick = e => nutBan(e.currentTarget, async () => {
+      const ten = $('mhtNhanMoi').value.trim(); if (!ten) { $('mhtNhanMoi').focus(); return; }
+      luu(); const r = await goiH('ht_nhan_luu', { ten, mau: $('mhtNhanMau').value });
+      NHAN.push({ id: r.id, ten, mau: $('mhtNhanMau').value }); NHAN.sort((a, b) => a.ten.localeCompare(b.ten, 'vi')); cur.set(r.id, { c: true, m: false }); $('mhtNhanMoi').value = ''; ve(); veNhanNav();
+    });
+    $('mhtGanLuu').onclick = e => nutBan(e.currentTarget, async () => {
+      luu(); const them = [], bo = [];
+      for (const [id, v] of cur) { const t = dau.get(id) || 'none'; if (v.m) continue; if (v.c && t !== 'all') them.push(id); else if (!v.c && t !== 'none') bo.push(id); }
+      if (!them.length && !bo.length) { dongLop(); return; }
+      await goiH('ht_nhan_gan', { hoi, them, bo });
+      dongLop(); C.toast('Đã cập nhật nhãn', 'ok'); CHON.clear();
+      await taiDs(true);
+      if (HOI_ID && hoi.includes(HOI_ID)) { try { const j = await goiH('ht_hoi', { id: HOI_ID, thuMuc: THU_MUC }); if (HOI_ID === j.hoi.id) { HOI = j; veDoc(); } } catch (er) {} }
+    });
+  }
+
+  /** Quản lý nhãn: tạo, đổi tên / màu, xoá (xoá nhãn không mất thư). */
+  function moNhan() {
+    const sua = coGhi();
+    const d = moLop('Nhãn màu', `<div id="mhtNhanDs"></div>${sua ? `<div class="mht-hang"><input type="text" id="mhtNhanMoi" maxlength="30" placeholder="Nhãn mới…" aria-label="Tên nhãn mới">${chonMau('xanh', 'mhtNhanMau')}</div>` : ''}
+      <p class="mht-nho" style="margin:0">Nhãn dùng chung cho cả hộp thư. Mỗi hội thoại gắn được nhiều nhãn. Xoá nhãn không làm mất thư.</p>`,
+      `<button type="button" class="mht-vien" data-dong>Đóng</button>${sua ? '<button type="button" class="mht-gui" id="mhtNhanLuu">Lưu</button>' : ''}`);
+    const ve = () => {
+      $('mhtNhanDs').innerHTML = NHAN.length ? NHAN.map(x => `<div class="mht-hang m-${esc(x.mau)}" data-id="${x.id}"><i class="mht-cham"></i>${sua ? `<input type="text" maxlength="30" value="${esc(x.ten)}" aria-label="Tên nhãn">${chonMau(x.mau)}<button type="button" class="x" data-xoa="${x.id}" title="Xoá nhãn" aria-label="Xoá nhãn ${esc(x.ten)}">${ICON(I.xoa)}</button>` : `<span>${esc(x.ten)}</span>`}</div>`).join('') : '<p class="mht-nho">Chưa có nhãn nào.</p>';
+      $('mhtNhanDs').querySelectorAll('[data-xoa]').forEach(b => b.onclick = () => nutBan(b, async () => {
+        const x = NHAN.find(n => n.id === Number(b.dataset.xoa)); if (!x || !confirm('Xoá nhãn “' + x.ten + '”? Thư vẫn còn, chỉ bỏ nhãn này.')) return;
+        await goiH('ht_nhan_xoa', { id: x.id }); NHAN = NHAN.filter(n => n.id !== x.id); if (NHAN_LOC === x.id) NHAN_LOC = 0; ve(); veNhanNav(); taiDs(true);
+      }));
+    };
+    ve();
+    const nl = $('mhtNhanLuu');
+    if (nl) nl.onclick = e => nutBan(e.currentTarget, async () => {
+      for (const r of $('mhtNhanDs').querySelectorAll('.mht-hang[data-id]')) {
+        const id = Number(r.dataset.id), x = NHAN.find(n => n.id === id), ten = r.querySelector('input').value.trim(), mau = r.querySelector('select').value;
+        if (x && ten && (x.ten !== ten || x.mau !== mau)) await goiH('ht_nhan_luu', { id, ten, mau });
+      }
+      const moi = $('mhtNhanMoi').value.trim(); if (moi) await goiH('ht_nhan_luu', { ten: moi, mau: $('mhtNhanMau').value });
+      dongLop(); C.toast('Đã lưu nhãn', 'ok'); await taiDs(true);
+    });
+  }
+
+  /** Bộ lọc thư đến: chỉ áp cho thư MỚI về; không bao giờ xoá thư. */
+  async function moLoc() {
+    const sua = coGhi(); let ds;
+    try { ds = (await goiH('ht_loc_ds', {})).data; } catch (e) { C.toast(loiTxt(e), 'bad'); return; }
+    let dangSua = 0;
+    const tomTat = l => 'Nếu ' + ([l.tu && 'người gửi có “' + l.tu + '”', l.chuDe && 'tiêu đề có “' + l.chuDe + '”', l.coTep && 'có tệp đính kèm'].filter(Boolean).join(' và ')) + ' → ' +
+      ([l.nhan && 'gắn nhãn “' + ((NHAN.find(x => x.id === l.nhan) || {}).ten || '?') + '”', l.luu && 'lưu trữ', l.doc && 'đánh dấu đã đọc', l.sao && 'gắn sao', l.rac && 'chuyển vào Thư rác'].filter(Boolean).join(', '));
+    const d = moLop('Bộ lọc thư đến', `<div id="mhtLocDs"></div>
+      ${sua ? `<div id="mhtLocForm" style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--mv);padding-top:10px"><b id="mhtLocTd">Thêm bộ lọc</b>
+        <div class="mht-luoi2"><label>Người gửi có chứa<input type="text" id="mhtLocTu" maxlength="80" placeholder="vd: vcb.com.vn"></label><label>Tiêu đề có chứa<input type="text" id="mhtLocCd" maxlength="80" placeholder="vd: hoá đơn"></label></div>
+        <label class="ngang"><input type="checkbox" id="mhtLocTep"> Chỉ thư có tệp đính kèm</label>
+        <label>Gắn nhãn<select id="mhtLocNhan"><option value="0">— không gắn —</option>${NHAN.map(x => `<option value="${x.id}">${esc(x.ten)}</option>`).join('')}</select></label>
+        <div class="mht-luoi2"><label class="ngang"><input type="checkbox" id="mhtLocLuu"> Lưu trữ (bỏ khỏi Hộp thư đến)</label><label class="ngang"><input type="checkbox" id="mhtLocDoc"> Đánh dấu đã đọc</label>
+        <label class="ngang"><input type="checkbox" id="mhtLocSao"> Gắn sao</label><label class="ngang"><input type="checkbox" id="mhtLocRac"> Chuyển vào Thư rác</label></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="mht-vien" id="mhtLocHuy" hidden>Bỏ sửa</button><button type="button" class="mht-gui" id="mhtLocLuuNut">Thêm bộ lọc</button></div></div>` : ''}
+      <p class="mht-nho" style="margin:0">Bộ lọc chỉ áp cho thư mới về sau khi tạo, và không bao giờ tự xoá thư. Thư lưu trữ nằm ở mục Lưu trữ, thư vào Thư rác tự xoá sau 30 ngày như thường.</p>`,
+      `<button type="button" class="mht-vien" data-dong>Đóng</button>`);
+    const dat = l => { dangSua = l ? l.id : 0; $('mhtLocTd').textContent = l ? 'Sửa bộ lọc' : 'Thêm bộ lọc'; $('mhtLocLuuNut').textContent = l ? 'Lưu bộ lọc' : 'Thêm bộ lọc'; $('mhtLocHuy').hidden = !l;
+      $('mhtLocTu').value = l ? l.tu : ''; $('mhtLocCd').value = l ? l.chuDe : ''; $('mhtLocTep').checked = !!(l && l.coTep); $('mhtLocNhan').value = String(l ? l.nhan : 0);
+      $('mhtLocLuu').checked = !!(l && l.luu); $('mhtLocDoc').checked = !!(l && l.doc); $('mhtLocSao').checked = !!(l && l.sao); $('mhtLocRac').checked = !!(l && l.rac); };
+    const body = (l, bat) => ({ id: l.id, ten: l.ten, tu: l.tu, chuDe: l.chuDe, coTep: l.coTep, nhan: l.nhan, luu: l.luu, doc: l.doc, sao: l.sao, rac: l.rac, bat });
+    const ve = () => {
+      $('mhtLocDs').innerHTML = ds.length ? ds.map(l => `<div class="mht-hang" data-id="${l.id}"><span>${esc(tomTat(l))}${l.bat ? '' : '<small>Đang tắt</small>'}</span>${sua ? `<label class="ngang" style="font-weight:600"><input type="checkbox" data-bat ${l.bat ? 'checked' : ''}> Bật</label><button type="button" class="x" data-sua title="Sửa" aria-label="Sửa bộ lọc">${ICON(I.but)}</button><button type="button" class="x" data-xoa title="Xoá" aria-label="Xoá bộ lọc">${ICON(I.xoa)}</button>` : ''}</div>`).join('') : '<p class="mht-nho">Chưa có bộ lọc nào.</p>';
+      $('mhtLocDs').querySelectorAll('.mht-hang[data-id]').forEach(r => {
+        const l = ds.find(x => x.id === Number(r.dataset.id));
+        const bat = r.querySelector('[data-bat]'); if (bat) bat.onchange = async () => { try { await goiH('ht_loc_luu', body(l, bat.checked)); l.bat = bat.checked; ve(); } catch (e) { bat.checked = !bat.checked; C.toast(loiTxt(e), 'bad'); } };
+        const sb = r.querySelector('[data-sua]'); if (sb) sb.onclick = () => { dat(l); $('mhtLocTu').focus(); };
+        const xb = r.querySelector('[data-xoa]'); if (xb) xb.onclick = () => nutBan(xb, async () => { if (!confirm('Xoá bộ lọc này? Thư đã xếp rồi giữ nguyên.')) return; await goiH('ht_loc_xoa', { id: l.id }); ds = ds.filter(x => x.id !== l.id); if (dangSua === l.id) dat(null); ve(); });
+      });
+    };
+    ve();
+    if (sua) {
+      $('mhtLocHuy').onclick = () => dat(null);
+      $('mhtLocLuuNut').onclick = e => nutBan(e.currentTarget, async () => {
+        const b = { tu: $('mhtLocTu').value, chuDe: $('mhtLocCd').value, coTep: $('mhtLocTep').checked, nhan: Number($('mhtLocNhan').value) || 0, luu: $('mhtLocLuu').checked, doc: $('mhtLocDoc').checked, sao: $('mhtLocSao').checked, rac: $('mhtLocRac').checked };
+        if (dangSua) b.id = dangSua;
+        await goiH('ht_loc_luu', b); ds = (await goiH('ht_loc_ds', {})).data; dat(null); ve(); C.toast('Đã lưu bộ lọc', 'ok');
+      });
+    }
+  }
+
+  /** Tự trả lời khi vắng: mỗi người gửi nhận 1 thư / 4 ngày, bỏ qua thư tự động, thư hàng loạt, thư nghi rác. */
+  async function moTraLoi() {
+    let r; try { r = await goiH('ht_tra_loi_xem', {}); } catch (e) { C.toast(loiTxt(e), 'bad'); return; }
+    const ngayHt = s => s ? s.split('-').reverse().join('/') : '';
+    const trangThai = r.bat ? (r.dang ? '🌴 Đang tự trả lời.' : '⏸️ Đã bật nhưng chưa tới (hoặc đã qua) khoảng ngày đã chọn.') : 'Đang tắt.';
+    const d = moLop('Tự trả lời khi vắng', r.sua ? `<div class="mht-canh xanh" style="margin:0"><span id="mhtTlTt" style="flex:1">${trangThai}</span></div>
+      <label class="ngang"><input type="checkbox" id="mhtTlBat" ${r.bat ? 'checked' : ''}> Bật tự trả lời</label>
+      <div class="mht-luoi2"><label>Từ ngày (trống = ngay)<input type="date" id="mhtTlTu" value="${esc(r.tuNgay)}"></label><label>Đến hết ngày (trống = đến khi tắt)<input type="date" id="mhtTlDen" value="${esc(r.denNgay)}"></label></div>
+      <label>Tiêu đề thư trả lời<input type="text" id="mhtTlCd" maxlength="120" value="${esc(r.chuDe)}" placeholder="Tự động trả lời"></label>
+      <label>Nội dung<textarea id="mhtTlNd" maxlength="1000" placeholder="Ví dụ: Mình đang nghỉ phép đến hết 05/01/2027. Việc gấp vui lòng liên hệ hotline.">${esc(r.noiDung)}</textarea></label>
+      <p class="mht-nho" style="margin:0">Mỗi người gửi nhận tối đa 1 thư trả lời mỗi 4 ngày. Không trả lời thư tự động, thư hàng loạt, thư nghi là rác. Thư trả lời không hiện trong mục Đã gửi.</p>`
+      : `<p style="margin:0">${trangThai}</p>${r.noiDung ? `<div class="mht-canh xanh" style="margin:0;white-space:pre-wrap">${esc(r.noiDung)}</div>` : ''}${r.tuNgay || r.denNgay ? `<p class="mht-nho" style="margin:0">Từ ${esc(ngayHt(r.tuNgay) || 'bây giờ')} đến hết ${esc(ngayHt(r.denNgay) || 'khi tắt')}.</p>` : ''}<p class="mht-nho" style="margin:0">Bạn chỉ có quyền đọc hộp thư này nên không sửa được.</p>`,
+      `<button type="button" class="mht-vien" data-dong>Đóng</button>${r.sua ? '<button type="button" class="mht-gui" id="mhtTlLuu">Lưu</button>' : ''}`);
+    const nut = d.querySelector('#mhtTlLuu');
+    if (nut) nut.onclick = e => nutBan(e.currentTarget, async () => {
+      await goiH('ht_tra_loi_dat', { bat: $('mhtTlBat').checked, tuNgay: $('mhtTlTu').value, denNgay: $('mhtTlDen').value, chuDe: $('mhtTlCd').value, noiDung: $('mhtTlNd').value });
+      dongLop(); C.toast($('mhtTlBat') ? 'Đã lưu tự trả lời' : 'Đã lưu', 'ok');
+    });
+  }
+
+  /* ─────────── phím tắt (máy tính) ─────────── */
+  function moPhim() {
+    const h = (t, ds) => `<h4>${t}</h4>${ds.map(([k, m]) => `<span>${k.split(' ').map(x => `<kbd>${esc(x)}</kbd>`).join(' ')}</span><span>${esc(m)}</span>`).join('')}`;
+    moLop('Phím tắt', `<div class="mht-phim">${h('Di chuyển', [['j', 'Thư kế tiếp'], ['k', 'Thư trước đó'], ['o', 'Mở thư đang trỏ'], ['u', 'Về danh sách'], ['/', 'Tìm kiếm'], ['g i', 'Hộp thư đến'], ['g s', 'Có gắn sao'], ['g t', 'Đã gửi'], ['g d', 'Thư nháp'], ['g l', 'Lưu trữ'], ['g a', 'Tất cả thư']])}
+      ${h('Thao tác', [['x', 'Chọn / bỏ chọn thư'], ['s', 'Gắn / bỏ sao'], ['e', 'Lưu trữ'], ['#', 'Xoá (vào Thùng rác)'], ['!', 'Báo thư rác'], ['l', 'Gắn nhãn màu'], ['Shift+I', 'Đánh dấu đã đọc'], ['Shift+U', 'Đánh dấu chưa đọc']])}
+      ${h('Soạn thư', [['c', 'Thư mới'], ['r', 'Trả lời'], ['a', 'Trả lời tất cả'], ['f', 'Chuyển tiếp'], ['Ctrl+Enter', 'Gửi (trong khung soạn)']])}
+      ${h('Khác', [['?', 'Bảng này']])}</div>
+      <label class="ngang"><input type="checkbox" id="mhtPhimBat" ${phimBat() ? 'checked' : ''}> Bật phím tắt</label>
+      <p class="mht-nho" style="margin:0">Phím tắt không hoạt động khi đang gõ chữ trong ô nhập.</p>`, `<button type="button" class="mht-vien" data-dong>Đóng</button>`);
+    $('mhtPhimBat').onchange = e => { try { localStorage.setItem('mhtPhim', e.target.checked ? '1' : '0'); } catch (er) {} };
+  }
+  let G_LUC = 0;
+  const mucTieu = () => CHON.size ? [...CHON] : HOI_ID ? [HOI_ID] : (DS[CON_TRO] ? [DS[CON_TRO].hoi] : []);
+  function troDen(i) {
+    if (!DS.length) return;
+    CON_TRO = Math.max(0, Math.min(DS.length - 1, i));
+    document.querySelectorAll('.mht-dong.tro').forEach(x => x.classList.remove('tro'));
+    const el = document.querySelector('.mht-dong[data-hoi="' + DS[CON_TRO].hoi + '"]'); if (el) { el.classList.add('tro'); el.scrollIntoView({ block: 'nearest' }); }
+  }
+  function phimTat(e) {
+    if (!K || !K.isConnected || !K.offsetParent || VIEW !== 'hop' || !$('mhtNoi') || !phimBat()) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || LOP.length || SOAN) return;
+    const t = e.target; if (t && t.closest && t.closest('input,textarea,select,button,a,iframe,[contenteditable="true"],[role="dialog"]')) return;
+    const k = e.key, ghi = () => { if (coGhi()) return true; C.toast(LOI.CHI_DOC, 'bad'); return false; };
+    const lam = (lenh, ids) => { if (ids.length) thaoTac(lenh, ids).catch(er => C.toast(loiTxt(er), 'bad')); };
+    if (G_LUC && Date.now() - G_LUC < 1500) {
+      G_LUC = 0; const m = { i: 'den', s: 'sao', t: 'gui', d: 'nhap', l: 'luu', a: 'tatca' }[k];
+      if (m) { e.preventDefault(); THU_MUC = m; NHAN_LOC = 0; CON_TRO = -1; Q = ''; $('mhtTim').value = ''; TRANG = 0; DS = []; CHON.clear(); dongHoi(true); veHop(); taiDs(); }
+      return;
+    }
+    const cuoi = HOI && HOI.thu && HOI.thu.length ? HOI.thu[HOI.thu.length - 1] : null;
+    switch (k) {
+      case 'g': G_LUC = Date.now(); return;
+      case 'j': e.preventDefault(); troDen(CON_TRO < 0 ? 0 : CON_TRO + 1); return;
+      case 'k': e.preventDefault(); troDen(CON_TRO < 0 ? 0 : CON_TRO - 1); return;
+      case 'o': if (DS[CON_TRO]) { e.preventDefault(); moDong(DS[CON_TRO].hoi); } return;
+      case 'u': if (HOI_ID) { e.preventDefault(); dongHoi(); } return;
+      case 'x': if (DS[CON_TRO]) { e.preventDefault(); const h = DS[CON_TRO].hoi; if (CHON.has(h)) CHON.delete(h); else CHON.add(h); veDs(); troDen(CON_TRO); } return;
+      case 's': { const h = mucTieu()[0], b = h && document.querySelector('.mht-dong[data-hoi="' + h + '"] .mht-sao'); if (b) { e.preventDefault(); b.click(); } return; }
+      case 'e': if (mucTieu().length && ghi()) { e.preventDefault(); lam(THU_MUC === 'luu' || THU_MUC === 'rac' ? 'den' : 'luu', mucTieu()); } return;
+      case '#': if (mucTieu().length && ghi()) { e.preventDefault(); lam('xoa', mucTieu()); } return;
+      case '!': if (mucTieu().length && ghi()) { e.preventDefault(); lam('rac', mucTieu()); } return;
+      case 'I': if (mucTieu().length) { e.preventDefault(); lam('doc', mucTieu()); } return;
+      case 'U': if (mucTieu().length) { e.preventDefault(); lam('chuadoc', mucTieu()); } return;
+      case 'l': if (mucTieu().length && ghi()) { e.preventDefault(); moGanNhan(mucTieu()); } return;
+      case 'c': if (ghi()) { e.preventDefault(); moSoan({}); } return;
+      case 'r': case 'a': case 'f': if (cuoi && ghi()) { e.preventDefault(); traLoi(cuoi, k === 'r' ? '1' : k === 'a' ? '2' : '3'); } return;
+      case '/': e.preventDefault(); $('mhtTim').focus(); return;
+      case '?': e.preventDefault(); moPhim(); return;
+    }
   }
 
   /* ─────────── quản lý hộp thư (HRM / admin / chủ hệ thống) ─────────── */
@@ -978,6 +1246,7 @@
     }
     if (VIEW === 'ql') return veQl();
     veHop(); taiDs();
+    if (!mo._phim) { mo._phim = true; document.addEventListener('keydown', phimTat); }
     clearInterval(NHIP);
     if (!mo._sw && 'serviceWorker' in navigator) {   // bấm thông báo trên điện thoại → mở đúng hộp, đúng thư
       mo._sw = true;
