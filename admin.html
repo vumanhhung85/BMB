@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.29-15">
+<meta name="bmb-phien-ban" content="2026.12.30-1">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -716,16 +716,17 @@ select.ln-goc{display:none!important}
     </div>
     <button class="btn btn-y" style="width:100%" id="loginBtn" onclick="doLogin()">Đăng nhập</button>
     <div style="text-align:center;margin-top:12px" id="qmLinkBox" hidden><a href="#" onclick="moQuenMk();return false" style="color:var(--txt-mute);font-size:13px">Quên mật khẩu Admin?</a></div>
-    <div style="text-align:center;margin-top:12px"><a href="#" id="qmMailLink" onclick="moQuenMkMail();return false" style="color:var(--txt-mute);font-size:13px">Quên mật khẩu? Nhận link đặt lại qua mail</a></div>
+    <div style="text-align:center;margin-top:12px"><a href="#" id="qmMailLink" onclick="moQuenMkMail();return false" style="color:var(--pri);font-size:13.5px;font-weight:600">Quên mật khẩu?</a></div>
 
-    <!-- Quên mật khẩu qua MAIL (29/12/2026): tài khoản cá nhân đã gắn + xác minh mail ở Tài khoản của tôi → link /dat-mk 1 lần, 30 phút -->
+    <!-- Quên mật khẩu qua MAIL (29–30/12/2026): tài khoản cá nhân có mail (Phòng HRM gắn mail công ty cấp, hoặc tự xác minh ở Tài khoản của tôi)
+         gõ tên đăng nhập HOẶC mail → link /dat-mk 1 lần, 30 phút -->
     <div id="qmMailPanel" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft)">
       <b style="font-size:14.5px">📧 Lấy lại mật khẩu qua mail</b>
-      <div style="color:var(--txt-mute);font-size:12.5px;line-height:1.5;margin:6px 0 12px">Dành cho tài khoản <b>cá nhân</b> đã gắn và xác minh mail trong <b>Tài khoản của tôi</b>. Tài khoản chi nhánh, hoặc chưa gắn mail: liên hệ Admin để cấp lại mật khẩu.</div>
+      <div style="color:var(--txt-mute);font-size:12.5px;line-height:1.5;margin:6px 0 12px">Gõ tên đăng nhập hoặc mail công ty đã gắn với tài khoản <b>cá nhân</b> của anh/chị. Máy gửi link đặt mật khẩu mới vào mail đó, dùng được 30 phút. Tài khoản chi nhánh, hoặc chưa có mail: liên hệ Phòng HRM hoặc Admin.</div>
       <div class="msg" id="qmMailMsg"><span id="qmMailMsgTxt"></span></div>
       <div class="field">
-        <label for="qmMailUser">Tài khoản</label>
-        <input id="qmMailUser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="vd: nguyenvana" onkeydown="if(event.key==='Enter')qmMailGui()">
+        <label for="qmMailUser">Tên đăng nhập hoặc mail</label>
+        <input id="qmMailUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" placeholder="vd: nguyenvana hoặc ten@boommusicbox.vn" onkeydown="if(event.key==='Enter')qmMailGui()">
       </div>
       <button class="btn btn-y" style="width:100%" id="qmMailBtn" onclick="qmMailGui()">Gửi link đặt lại qua mail</button>
     </div>
@@ -994,8 +995,8 @@ select.ln-goc{display:none!important}
           <div style="font-size:12px;color:var(--txt-mute);margin-top:4px">Chỉ nên đánh dấu cho 1-2 admin thật sự tin cậy — xoá sự cố là hành động khó hoàn tác qua giao diện. Các admin khác vẫn làm được mọi việc khác bình thường, chỉ không thấy nút xoá.</div>
         </div>
         <div class="field">
-          <label for="tkEmail">Email (dùng cho tính năng quên mật khẩu)</label>
-          <input id="tkEmail" type="email" maxlength="80">
+          <label for="tkEmail">Mail (tài khoản cá nhân: dùng để tự lấy lại mật khẩu, mỗi người một mail)</label>
+          <input id="tkEmail" type="email" maxlength="80" placeholder="vd: ten@boommusicbox.vn">
         </div>
         <div class="field" id="tkMatKhauWrap">
           <label for="tkMatKhau">Mật khẩu ban đầu</label>
@@ -2927,12 +2928,12 @@ function qmMailBao(t, loai){
 }
 async function qmMailGui(){
   const u = $('qmMailUser').value.trim().toLowerCase();
-  if(!u) return qmMailBao('Nhập tên tài khoản.', 'bad');
+  if(!u) return qmMailBao('Nhập tên đăng nhập hoặc mail.', 'bad');
   const nut = $('qmMailBtn'); nut.disabled = true;
   try{
     const j = await api({action:'mk_quen_mail', taikhoan:u});
     if(!j.ok && j.error==='CHUA_HO_TRO') return qmMailBao('Máy chủ chưa có chức năng này. Liên hệ Admin để cấp lại mật khẩu.', 'bad'), (nut.disabled = false);
-    qmMailBao('Nếu tài khoản này đã gắn mail xác minh, link đặt lại mật khẩu sẽ tới mail trong vài phút (dùng được 30 phút). Không thấy thì xem cả thư rác, hoặc liên hệ Admin.', 'ok');
+    qmMailBao('Nếu tài khoản này có mail, link đặt lại mật khẩu sẽ tới mail trong vài phút (dùng được 30 phút). Không thấy thì xem cả thư rác, hoặc liên hệ Phòng HRM.', 'ok');
     nut.textContent = 'Gửi lại'; setTimeout(()=>{ nut.disabled = false; }, 60000);
   }catch(e){ qmMailBao('Không kết nối được máy chủ — kiểm tra mạng rồi thử lại.', 'bad'); nut.disabled = false; }
 }
@@ -2940,7 +2941,7 @@ async function qmMailGui(){
 const MAIL_LOI = {
   BAD_EMAIL:'Địa chỉ mail chưa đúng.', MAIL_TAT:'Mail hệ thống đang tắt.', QUA_SO_LAN:'Hôm nay đã xin mã quá 5 lần, mai thử lại nhé.',
   GUI_LOI:'Chưa gửi được mail. Thử lại sau ít phút.', MA_HET:'Mã đã hết hạn hoặc nhập sai quá nhiều lần. Bấm gửi mã mới.', SAI_MA:'Mã chưa đúng.',
-  CHUA_XAC_MINH:'Cần xác minh mail trước.', CHUA_HO_TRO:'Máy chủ chưa có chức năng mail (Worker chưa cập nhật).'
+  CHUA_XAC_MINH:'Cần xác minh mail trước.', MAIL_TRUNG:'Mail này đang gắn với tài khoản khác. Mỗi người một mail.', CHUA_HO_TRO:'Máy chủ chưa có chức năng mail (Worker chưa cập nhật).'
 };
 const MAIL_KENH_TEN = {tg:'Chỉ Telegram', mail:'Chỉ mail', ca_hai:'Telegram và mail'};
 let MAIL_TOI = null, MAIL_DOI = false;
@@ -2957,6 +2958,15 @@ async function capNhatUIMail(){
 }
 function veMailToi(){
   const j = MAIL_TOI, o = $('tbMailNoiDung'); if(!j || !o) return;
+  if(j.emailCap && !j.email && !MAIL_DOI){
+    // 30/12/2026: Phòng HRM / admin đã gắn mail công ty cấp — dùng được ngay để lấy lại mật khẩu; tự xác minh thì mới chọn nhận thông báo qua mail
+    o.innerHTML = '<div>📧 Mail công ty cấp: <b>' + esc(j.emailCap) + '</b></div>' +
+      (j.quenMk ? '<div class="ml-mo" style="margin-top:6px">Dùng để lấy lại mật khẩu: ở màn đăng nhập bấm "Quên mật khẩu?", gõ tên đăng nhập hoặc mail này.</div>' : '') +
+      (j.heThongBat ? '<div class="ml-mo" style="margin-top:6px">Muốn nhận thông báo qua mail thì xác minh mail này trước (máy gửi mã 6 số).</div>' +
+        '<div class="bk-act" style="margin-top:10px"><button type="button" class="btn btn-sm btn-y" onclick="xacMinhMailCap(this)">Xác minh mail này</button>' +
+        '<button type="button" class="btn btn-sm btn-ghost" onclick="MAIL_DOI=true;veMailToi()">Dùng mail khác</button></div><div class="ml-mo" id="mailBaoLoi" role="alert" style="margin-top:6px"></div>' : '');
+    return;
+  }
   if(!j.heThongBat && !j.email){ o.innerHTML = '<span style="color:var(--txt-mute)">Mail hệ thống chưa bật. Khi bộ phận IT bật, anh/chị gắn mail ở đây.</span>'; return; }
   let h = '';
   if(j.email && !MAIL_DOI){
@@ -2980,6 +2990,11 @@ function veMailToi(){
     h += '<div class="ml-mo" id="mailBaoLoi" role="alert" style="margin-top:6px"></div>';
   }
   o.innerHTML = h;
+}
+/** Xác minh mail công ty cấp: mở ô nhập sẵn mail đó rồi gửi mã. */
+function xacMinhMailCap(nut){
+  MAIL_DOI = true; veMailToi();
+  const o = $('mailMoi'); if(o){ o.value = MAIL_TOI.emailCap; guiMaMail($('mailGuiMaBtn')); }
 }
 const mailBao = (t, xau) => { const b = $('mailBaoLoi'); if(b){ b.textContent = t; b.style.color = xau ? 'var(--bad)' : 'var(--ok)'; } };
 async function guiMaMail(nut){
@@ -5531,7 +5546,7 @@ async function submitTaiKhoan(){
     }
     if(!j.ok) throw new Error(j.error);
     if(!tkTaikhoanCu && !VAI_CA_NHAN.includes(tkVaiTroChon)) toast('Đã tạo tài khoản '+j.taikhoan+'. Mật khẩu: '+j.matkhau+' — ghi lại ngay, gửi cho người dùng.','ok');
-    else if(!tkTaikhoanCu) toast('Đã tạo tài khoản '+j.taikhoan+'.','ok');
+    else if(!tkTaikhoanCu) toast('Đã tạo tài khoản '+j.taikhoan+'.' + (j.loiMail ? ' Mail chưa gắn được (' + (j.loiMail==='MAIL_TRUNG' ? 'đang là của tài khoản khác' : j.loiMail) + '), sửa tài khoản để gắn lại.' : ''), j.loiMail ? 'bad' : 'ok');
     else toast('Đã lưu thay đổi.','ok');
     $('formTaiKhoan').style.display='none';
     await loadTaiKhoanList();
@@ -5539,6 +5554,7 @@ async function submitTaiKhoan(){
     const map = {DUP_USER:'Tên đăng nhập đã tồn tại.', BAD_BRANCH:'Chọn chi nhánh phụ trách.',
       BRANCH_NOT_FOUND:'Không tìm thấy chi nhánh đã chọn.', BAD_ROLE:'Vai trò không hợp lệ.',
       BAD_USER:'Tên đăng nhập tối thiểu 3 ký tự.', BAD_NAME:'Nhập họ tên.', BAD_PASS:'Mật khẩu tối thiểu 4 ký tự.',
+      BAD_EMAIL:'Mail chưa đúng.', MAIL_TRUNG:'Mail này đang gắn với tài khoản khác. Mỗi người một mail.',
       LAST_ADMIN:'Đây là tài khoản Quản trị hệ thống cuối cùng đang hoạt động — không thể đổi sang vai trò khác. Tạo hoặc bật lại 1 tài khoản Quản trị khác trước.'};
     toast(map[e.message] || 'Không lưu được.','bad');
   }

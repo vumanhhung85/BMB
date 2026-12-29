@@ -36,12 +36,13 @@
     ADMIN_QUAN: 'Việc này do admin làm, Phòng HRM chỉ xem được', KHONG_TU_SUA: 'Không tự sửa tài khoản, hồ sơ hay quyền của chính mình. Nhờ người khác làm.',
     VAI_KHONG_DUOC: 'HRM chỉ tạo được Tài khoản cá nhân, Kỹ thuật, Kỹ thuật mạng.', QUYEN_KHONG_DUOC: 'Quyền này ngoài danh sách HRM được tick.',
     QUA_SO_LAN: 'Hôm nay đã đặt lại mật khẩu đủ số lần cho phép. Mai làm tiếp hoặc nhờ admin.', DUP_USER: 'Tên đăng nhập này đã có.', BAD_USER: 'Tên đăng nhập cần ít nhất 3 ký tự (chữ không dấu, số, dấu chấm).',
+    BAD_EMAIL: 'Địa chỉ mail chưa đúng.', MAIL_TRUNG: 'Mail này đang gắn với tài khoản khác (mỗi người một mail).', MAIL_VAI: 'Chỉ gắn mail cho tài khoản cá nhân, kỹ thuật, giám sát.',
     BAD_NAME: 'Nhập họ tên.', DA_CO_QUYEN_NAY: 'Người này đã có quyền này ở phạm vi đó.', KHONG_TIM_THAY: 'Không tìm thấy (có thể vừa bị đổi). Tải lại thử.', KHONG_CO_CHI_NHANH: 'Chi nhánh không hợp lệ.',
     TRUNG_CHI_NHANH: 'Hai tên trong file đang trỏ vào cùng một chi nhánh.', HAI_QUAN_LY: 'Một chi nhánh đang chọn 2 quản lý. Chọn lại đúng 1 người.', CHUA_HO_TRO: 'Máy chủ chưa có chức năng này (Worker chưa cập nhật).',
     CAN_TELEGRAM: 'Người này chưa nối Telegram. Mật khẩu của kế toán trưởng, Tổng giám đốc và người chi tiền chỉ gửi qua Telegram riêng của họ, nên việc này nhờ admin làm.',
     KHONG_TU_DUYET: 'Không tự duyệt phiếu của chính mình.', DA_XU_LY: 'Phiếu này đã được xử lý rồi. Tải lại để xem.'
   };
-  const loiTxt = e => (LOI[e && e.message] && LOI[e.message] + (e.j && (e.j.lyDo || e.j.chiTiet) ? ' (' + (e.j.lyDo || e.j.chiTiet) + ')' : '')) || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
+  const loiTxt = e => (LOI[e && e.message] && LOI[e.message] + (e.j && (e.j.lyDo || e.j.chiTiet || e.j.trungVoi) ? ' (' + (e.j.lyDo || e.j.chiTiet || 'đang là của ' + e.j.trungVoi) + ')' : '')) || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
   async function goi(action, body) {
     const j = await C.api(Object.assign({ action }, body || {}));
     if (!j || !j.ok) { const e = new Error((j && j.error) || 'SERVER_ERROR'); e.j = j || {}; throw e; }
@@ -181,7 +182,7 @@
       ((D.toanChuoi && !D.chiXem) && TAB === 'nv' ? '<button type="button" data-act="nvMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm nhân viên</button>' : '') +
       ((D.toanChuoi && !D.chiXem) && TAB === 'vung' ? '<button type="button" data-act="vungMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm vùng</button><button type="button" data-act="pbMoi">➕ Thêm phòng ban</button>' : '') +
       ((D.toanChuoi && !D.chiXem) && !['ls', 'tk', 'hrm', 'duyet'].includes(TAB) ? '<button type="button" data-act="nhap">📥 Nhập từ Excel</button>' : '') +
-      (h.tk && TAB === 'tk' ? '<button type="button" data-act="tkMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Tạo tài khoản</button>' : '') +
+      (h.tk && TAB === 'tk' ? '<button type="button" data-act="tkMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Tạo tài khoản</button><button type="button" data-act="tkNhapMail">📥 Nhập mail từ Excel</button>' : '') +
       `<input id="mnsTim" placeholder="🔎 Tìm tên, mã, chi nhánh… (gõ không dấu được)" value="${esc($('mnsTim') ? $('mnsTim').value : '')}">`;
     veNoi();
   }
@@ -600,7 +601,7 @@
       // 29/12/2026 (anh chốt): chỉ hiện tài khoản người này làm được gì đó; tài khoản admin quản ẩn đi, bấm mới hiện.
       const lamDuoc = r => !r.adminQuan || r.datLaiMk;
       const an = TK.data.filter(r => !lamDuoc(r)).length;
-      const ds = TK.data.filter(r => (HIEN_AQ || lamDuoc(r)) && khop(r.hoTen + ' ' + r.taiKhoan + ' ' + (VAI_TEN[r.vaiTro] || r.vaiTro) + ' ' + r.chiNhanh + ' ' + r.maNv + ' ' + r.adminQuan));
+      const ds = TK.data.filter(r => (HIEN_AQ || lamDuoc(r)) && khop(r.hoTen + ' ' + r.taiKhoan + ' ' + (VAI_TEN[r.vaiTro] || r.vaiTro) + ' ' + r.chiNhanh + ' ' + r.maNv + ' ' + r.adminQuan + ' ' + (r.email || '')));
       const goiY = `<div class="mns-goiy">🔑 Phòng HRM tạo tài khoản cá nhân, đặt lại mật khẩu, khoá / mở${co.cq ? ', tick quyền xem' : ''}${co.pq ? ', và <b>👥 Phân quyền nhân sự</b> cho nhân viên phòng (nút ở dòng của người đó)' : ''}.
         ${an ? `Đang ẩn ${an} tài khoản do admin quản (chi nhánh, quản trị, người giữ quyền cao…). <button type="button" class="btn btn-ghost btn-sm" data-act="tkHienAQ">${HIEN_AQ ? 'Ẩn lại' : 'Hiện cả các tài khoản này'}</button>` : ''}</div>`;
       $('mnsNoi').innerHTML = goiY + (ds.length ? '<div class="mns-tk">' + ds.map(r => {
@@ -610,6 +611,7 @@
           (sua || r.datLaiMk) && co.tk ? `<button type="button" class="btn btn-y btn-sm" data-act="tkMk" data-u="${esc(r.taiKhoan)}"${r.datLaiMk === 'tg' ? ' title="Chỉ gửi qua Telegram riêng của người này"' : ''}>🔑 Đặt lại mật khẩu${r.datLaiMk === 'tg' ? ' (qua Telegram)' : ''}</button>` : '',
           sua && co.tk ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkKhoa" data-u="${esc(r.taiKhoan)}" data-bat="${r.hoatDong ? '' : '1'}">${r.hoatDong ? '⏸ Khoá' : '▶️ Mở lại'}</button>` : '',
           sua && co.tk ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkSua" data-u="${esc(r.taiKhoan)}">✏️ Sửa</button>` : '',
+          co.tk && r.ganMail ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkMail" data-u="${esc(r.taiKhoan)}">📧 Mail</button>` : '',
           sua && co.tk && r.hoatDong ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkMoKhoa" data-u="${esc(r.taiKhoan)}" title="Khi gõ sai mật khẩu nhiều lần bị khoá 15 phút">🔓 Mở khoá đăng nhập</button>` : '',
           sua && co.cq && r.hoatDong ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkQuyen" data-u="${esc(r.taiKhoan)}">➕ Quyền xem</button>` : '',
           sua && co.pq && r.hoatDong && r.vaiTro === 'nghiepvu' ? `<button type="button" class="btn btn-ghost btn-sm" data-act="tkPq" data-u="${esc(r.taiKhoan)}">👥 Phân quyền nhân sự</button>` : ''
@@ -617,6 +619,7 @@
         return `<div class="mns-tkd ${r.hoatDong ? '' : 'khoa'} ${r.adminQuan ? 'aq' : ''}">
           <h5>${esc(r.hoTen)} <span class="mns-chip xam">${esc(r.taiKhoan)}</span> <span class="mns-chip">${esc(VAI_TEN[r.vaiTro] || r.vaiTro)}${r.chiNhanh ? ' · ' + esc(r.chiNhanh) : ''}</span>
             ${r.hoatDong ? '' : '<span class="mns-chip do">đã khoá</span>'}${r.phaiDoiMk ? '<span class="mns-chip cam">chờ đổi mật khẩu tạm</span>' : ''}${r.telegram ? '<span class="mns-chip xanh">Telegram</span>' : ''}
+            ${r.email ? `<span class="mns-chip ${r.mailDung ? 'xanh' : 'xam'}" title="${r.mailDung ? 'Dùng để lấy lại mật khẩu' : 'Mail cũ nhập trước đây, chưa dùng để lấy lại mật khẩu. Bấm 📧 Mail để xác nhận.'}">📧 ${esc(r.email)}${r.mailDung ? '' : ' (chưa dùng)'}</span>` : ''}
             ${r.laToi ? '<span class="mns-chip xanh">bạn</span>' : ''}${r.adminQuan ? `<span class="mns-chip cam">🔒 Admin quản: ${esc(r.adminQuan)}</span>` : ''}</h5>
           <small style="color:var(--txt-mute)">${r.maNv ? 'Nhân viên ' + esc(r.maNv) + ' · ' : 'Chưa gắn nhân viên · '}${r.dangNhapCuoi ? 'đăng nhập ' + esc(ngayGio(r.dangNhapCuoi)) : 'chưa đăng nhập'}</small>
           ${q ? '<div>' + q + '</div>' : ''}${nut ? '<div class="nut">' + nut + '</div>' : ''}</div>`;
@@ -638,14 +641,123 @@
       <label for="mnsTkHo">Họ tên</label><input id="mnsTkHo" maxlength="60">
       <label for="mnsTkVai">Vai</label><select id="mnsTkVai">${(TK.vai || []).map(v => `<option value="${esc(v.ma)}">${esc(v.ten)}</option>`).join('')}</select>
       <label for="mnsTkNv">Gắn với nhân viên (chưa có tài khoản)</label>${oChon('mnsTkNv', nv, '')}
+      <label for="mnsTkMail">Mail công ty cấp (không bắt buộc, để tự lấy lại mật khẩu)</label><input id="mnsTkMail" type="email" inputmode="email" maxlength="80" autocomplete="off" placeholder="vd: lananh@boommusicbox.vn">
       <div class="mns-goiy" style="margin-top:10px">Máy tạo mật khẩu tạm ngẫu nhiên. Quyền đi theo phân công (giao quản lý, phó, trực thay) hoặc tick quyền xem, không đi theo vai.</div>
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsTkLuu">Tạo tài khoản</button></div>`);
     d.querySelector('#mnsTkNv').addEventListener('change', e => { const n = (TK.nhanVienChuaTK || []).find(x => x.ma === e.target.value); const o = d.querySelector('#mnsTkHo'); if (n && !o.value) o.value = n.hoTen; });
     d.querySelector('#mnsTkLuu').onclick = e => chay(e.currentTarget, async () => {
-      const j = await goi('hrm_tk_them', { taikhoan: d.querySelector('#mnsTkTen').value.trim(), hoten: d.querySelector('#mnsTkHo').value.trim(), vaitro: d.querySelector('#mnsTkVai').value, maNv: d.querySelector('#mnsTkNv').value });
-      dongLop(); await taiLaiTK(); moMkTam(j.taikhoan, j.matKhauTam, 'Đã tạo tài khoản <b>' + esc(j.taikhoan) + '</b>. ');
+      const j = await goi('hrm_tk_them', { taikhoan: d.querySelector('#mnsTkTen').value.trim(), hoten: d.querySelector('#mnsTkHo').value.trim(), vaitro: d.querySelector('#mnsTkVai').value, maNv: d.querySelector('#mnsTkNv').value, email: d.querySelector('#mnsTkMail').value.trim() });
+      dongLop(); await taiLaiTK(); moMkTam(j.taikhoan, j.matKhauTam, 'Đã tạo tài khoản <b>' + esc(j.taikhoan) + '</b>. ' + (j.loiMail ? '<b>Mail chưa gắn được</b> (' + esc(LOI[j.loiMail] || j.loiMail) + '), bấm 📧 Mail ở dòng tài khoản để gắn lại. ' : ''));
     });
   }
+  /* ───────── Mail lấy lại mật khẩu (30/12/2026): BMB cấp mail cho từng người, HRM gắn lẻ hoặc nhập từ Excel ───────── */
+  const LA_MAIL = e => /^[^\s@<>"',;]{1,64}@[a-z0-9.-]+\.[a-z]{2,}$/i.test(e);
+  function moTkMail(u) {
+    const r = tkCua(u);
+    const d = moLop('📧 Mail lấy lại mật khẩu · ' + r.hoTen, `
+      <div class="mns-goiy">Mail công ty cấp cho <b>${esc(r.taiKhoan)}</b>. Khi quên mật khẩu, người này bấm <b>Quên mật khẩu?</b> ở màn đăng nhập, gõ tên đăng nhập hoặc mail này để nhận link tự đặt mật khẩu mới. Mỗi người một mail. Lưu xong, máy gửi mail báo cho người đó (và mail cũ nếu đổi).</div>
+      <label for="mnsMailO">Mail</label><input id="mnsMailO" type="email" inputmode="email" maxlength="80" autocomplete="off" value="${esc(r.email || '')}" placeholder="vd: ten@boommusicbox.vn">
+      ${r.email && !r.mailDung ? '<div class="mns-bao" style="margin-top:8px">Mail này nhập từ trước, chưa dùng để lấy lại mật khẩu. Đúng mail của người này thì bấm Lưu để xác nhận.</div>' : ''}
+      ${r.mailTuXacMinh ? '<div class="mns-bao" style="margin-top:8px">Người này đã tự xác minh mail này. Đổi mail thì kênh thông báo của họ về lại Telegram.</div>' : ''}
+      <div class="mns-cuoi">${r.email ? '<button type="button" class="btn btn-ghost" id="mnsMailGo">Gỡ mail</button>' : ''}<button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsMailLuu">Lưu</button></div>`);
+    const luu = async email => {
+      const j = await goi('hrm_tk_mail', { taikhoan: u, email });
+      dongLop(); await taiLaiTK();
+      C.toast(!j.doi ? 'Mail không đổi.' : email ? 'Đã gắn mail ' + j.email + '.' : 'Đã gỡ mail.', 'ok');
+    };
+    d.querySelector('#mnsMailLuu').onclick = e => chay(e.currentTarget, async () => {
+      const v = d.querySelector('#mnsMailO').value.trim().toLowerCase();
+      if (!v) return C.toast('Nhập mail, hoặc bấm Gỡ mail.', 'bad');
+      if (!LA_MAIL(v)) return C.toast(LOI.BAD_EMAIL, 'bad');
+      await luu(v);
+    });
+    const go = d.querySelector('#mnsMailGo');
+    if (go) go.onclick = e => chay(e.currentTarget, async () => { if (confirm('Gỡ mail của ' + r.taiKhoan + '? Người này không lấy lại mật khẩu qua mail được nữa.')) await luu(''); });
+  }
+  /** Đọc file mail: tìm dòng tiêu đề có cột Mail và ít nhất một cột Tên đăng nhập / Mã nhân viên / Họ tên. */
+  function docFileMail(buf) {
+    const X = window.XLSX, wb = X.read(buf, { type: 'array' });
+    const COT = [['email', /^(e ?mail|mail|dia chi mail|dia chi e ?mail|mail cong ty)$/], ['tk', /^(ten dang nhap|tai khoan|tai khoan dang nhap|username|user)$/],
+      ['ma', /^(ma nv|ma nhan vien|ma so nhan vien|ma)$/], ['ten', /^(ho ten|ho va ten|ten nhan vien|nhan vien|ten)$/]];
+    for (const ten of wb.SheetNames) {
+      const ws = wb.Sheets[ten]; if (!ws || !ws['!ref']) continue;
+      const aoa = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+      for (let r = 0; r < Math.min(aoa.length, 15); r++) {
+        const k = {};
+        (aoa[r] || []).forEach((v, c) => { const t = khongDau(String(v)).replace(/[^a-z0-9]+/g, ' ').trim(), m = COT.find(x => x[1].test(t)); if (m && k[m[0]] == null) k[m[0]] = c; });
+        if (k.email == null || (k.tk == null && k.ma == null && k.ten == null)) continue;
+        const rows = [];
+        for (let i = r + 1; i < Math.min(aoa.length, r + 1 + 600); i++) {
+          const a = aoa[i] || [], lay = c => c == null ? '' : String(a[c] == null ? '' : a[c]).trim();
+          const x = { dong: i + 1, taikhoan: lay(k.tk), maNv: lay(k.ma), hoTen: lay(k.ten), email: lay(k.email) };
+          if (x.taikhoan || x.maNv || x.hoTen || x.email) rows.push(x);
+        }
+        return { sheet: ten, rows };
+      }
+    }
+    return null;
+  }
+  async function taiMauMail() {
+    await C.napXLSX();
+    const X = window.XLSX, ds = (TK.data || []).filter(r => r.ganMail && r.hoatDong);
+    const ws = X.utils.aoa_to_sheet([['Tên đăng nhập', 'Mã nhân viên', 'Họ tên', 'Mail']].concat(ds.map(r => [r.taiKhoan, r.maNv || '', r.hoTen, r.email || ''])));
+    ws['!cols'] = [{ wch: 18 }, { wch: 14 }, { wch: 28 }, { wch: 34 }];
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Mail');
+    X.writeFile(wb, 'mail-tai-khoan-BMB.xlsx');
+  }
+  function moNhapMail() {
+    const N = { rows: null, kq: null, loc: 'tat' };
+    const TEN = { moi: ['Gắn mới', 'xanh'], doi: ['Đổi mail', 'cam'], xac_nhan: ['Xác nhận mail cũ', 'xanh'], giu: ['Giữ nguyên', 'xam'], loi: ['Lỗi', 'do'] };
+    const d = moLop('📥 Nhập mail từ Excel', `
+      <div class="mns-goiy">Bước 1: bấm <b>Tải danh sách mẫu</b> (đủ tài khoản bạn gắn được, kèm mail đang có), điền cột <b>Mail</b>. Bước 2: chọn file, xem trước từng dòng. Bước 3: bấm Lưu. <b>Chưa bấm Lưu thì chưa ghi gì.</b>
+        Máy nhận người theo cột Tên đăng nhập, rồi Mã nhân viên, rồi Họ tên (chỉ khi khớp đúng 1 người). Mỗi người được gắn nhận 1 mail báo.</div>
+      <div class="mns-cuoi" style="justify-content:flex-start;margin-top:8px"><button type="button" class="btn btn-ghost" id="mnsMauMail">⬇️ Tải danh sách mẫu</button></div>
+      <label class="mns-tha" id="mnsThaMail"><div class="big">📄</div><b id="mnsTenFileMail">Bấm để chọn file Excel</b><br><small>hoặc kéo thả file vào đây (.xlsx)</small><input type="file" id="mnsFileMail" accept=".xlsx,.xls,.csv" hidden></label>
+      <div id="mnsKqMail"></div>`);
+    const noi = d.querySelector('#mnsKqMail');
+    d.querySelector('#mnsMauMail').onclick = e => chay(e.currentTarget, taiMauMail);
+    const ve = () => {
+      const k = N.kq; if (!k) return;
+      const t = k.tong, q = khongDau((d.querySelector('#mnsTimMail') || {}).value || '');
+      const ds = k.rows.filter(r => (N.loc === 'tat' || r.trangThai === N.loc) && (!q || khongDau(r.taiKhoan + ' ' + r.hoTen + ' ' + r.email + ' ' + r.lyDo).includes(q)));
+      const ghiDuoc = t.moi + t.doi + t.xac_nhan;
+      const nutLoc = Object.entries(TEN).filter(([v]) => t[v]).map(([v, [ten]]) => `<button type="button" class="btn btn-sm ${N.loc === v ? 'btn-y' : 'btn-ghost'}" data-locmail="${v}">${ten} ${t[v]}</button>`).join('');
+      const cu = d.querySelector('#mnsTimMail'), dangGo = cu && document.activeElement === cu, viTri = cu ? cu.selectionStart : 0;
+      noi.innerHTML = `<div class="mns-cuoi" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn btn-sm ${N.loc === 'tat' ? 'btn-y' : 'btn-ghost'}" data-locmail="tat">Tất cả ${k.rows.length}</button>${nutLoc}</div>
+        <input id="mnsTimMail" placeholder="🔎 Tìm tên, tài khoản, mail…" value="${esc(q ? d.querySelector('#mnsTimMail').value : '')}" style="margin-top:6px">
+        <div class="mns-ds" style="margin-top:6px;max-height:46vh">${ds.length ? ds.map(r => `<div style="padding:8px 10px;border-bottom:1px solid var(--line-soft)">
+          <span class="mns-chip ${TEN[r.trangThai][1]}">${TEN[r.trangThai][0]}</span> <b>${esc(r.hoTen || r.taiKhoan || '—')}</b> ${r.taiKhoan ? '<span class="mns-chip xam">' + esc(r.taiKhoan) + '</span>' : ''} <small style="color:var(--txt-mute)">dòng ${r.dong}</small>
+          <div style="font-size:13px;margin-top:2px">${r.emailCu && r.emailCu !== r.email ? '<s style="color:var(--txt-mute)">' + esc(r.emailCu) + '</s> → ' : ''}${esc(r.email || '')}${r.lyDo ? ' <span style="color:' + (r.trangThai === 'loi' ? 'var(--bad)' : 'var(--warn)') + '">· ' + esc(r.lyDo) + '</span>' : ''}</div></div>`).join('') : '<div class="mns-trong">Không có dòng khớp.</div>'}</div>
+        <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Đóng</button><button type="button" class="btn btn-y" id="mnsLuuMail" ${ghiDuoc ? '' : 'disabled'}>Lưu ${ghiDuoc} dòng</button></div>`;
+      const o = d.querySelector('#mnsTimMail');
+      o.oninput = () => ve();
+      if (dangGo) { const o2 = d.querySelector('#mnsTimMail'); o2.focus(); try { o2.setSelectionRange(viTri, viTri); } catch (x) {} }
+      noi.querySelectorAll('[data-locmail]').forEach(b => { b.onclick = () => { N.loc = b.dataset.locmail; ve(); }; });
+      d.querySelector('#mnsLuuMail').onclick = e => chay(e.currentTarget, async () => {
+        const j = await goi('hrm_mail_nhap', { rows: N.rows, luu: true });
+        dongLop(); await taiLaiTK();
+        C.toast('Đã gắn mail cho ' + j.ghi + ' người.' + (j.loiLuu && j.loiLuu.length ? ' ' + j.loiLuu.length + ' dòng chưa ghi được (mail vừa bị người khác dùng), xem lại file.' : ''), j.loiLuu && j.loiLuu.length ? 'bad' : 'ok');
+      });
+    };
+    const doc = async f => {
+      if (!f) return;
+      noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang đọc file…</div>';
+      try {
+        await C.napXLSX();
+        const kq = docFileMail(new Uint8Array(await f.arrayBuffer()));
+        if (!kq || !kq.rows.length) { noi.innerHTML = '<div class="mns-bao">Không thấy bảng có cột <b>Mail</b> cùng cột <b>Tên đăng nhập</b>, <b>Mã nhân viên</b> hoặc <b>Họ tên</b>. Dùng file mẫu cho chắc.</div>'; return; }
+        N.rows = kq.rows; N.loc = 'tat';
+        d.querySelector('#mnsTenFileMail').textContent = f.name + ' · sheet ' + kq.sheet + ' · ' + kq.rows.length + ' dòng';
+        N.kq = await goi('hrm_mail_nhap', { rows: N.rows }); ve();
+      } catch (e) { noi.innerHTML = '<div class="mns-bao">' + esc(e.j ? loiTxt(e) : 'Không đọc được file này. Lưu lại dạng .xlsx rồi thử lại.') + '</div>'; }
+    };
+    const tha = d.querySelector('#mnsThaMail');
+    d.querySelector('#mnsFileMail').onchange = e => { const f = e.target.files[0]; e.target.value = ''; doc(f); };
+    tha.addEventListener('dragover', e => { e.preventDefault(); tha.classList.add('keo'); });
+    tha.addEventListener('dragleave', () => tha.classList.remove('keo'));
+    tha.addEventListener('drop', e => { e.preventDefault(); tha.classList.remove('keo'); doc(e.dataTransfer.files[0]); });
+  }
+
   function moTkMk(u) {
     const r = tkCua(u);
     const d = moLop('🔑 Đặt lại mật khẩu · ' + r.hoTen, `<div class="mns-bao">Mật khẩu cũ của <b>${esc(r.taiKhoan)}</b> hết tác dụng ngay, mọi máy đang đăng nhập bị đăng xuất. ${r.datLaiMk === 'tg' ? (r.telegram ? 'Người này giữ quyền tiền hoặc đứng đầu: mật khẩu tạm chỉ gửi qua Telegram riêng của họ, không hiện cho ai.' : 'Người này giữ quyền tiền hoặc đứng đầu và chưa nối Telegram, nên chỉ admin đặt lại được.') : r.telegram ? 'Người này đã nối Telegram: mật khẩu tạm gửi thẳng cho họ, màn hình này không hiện.' : 'Người này chưa nối Telegram: nếu họ đã gắn mail, mật khẩu tạm gửi qua mail; không thì hiện một lần ở đây để bạn đưa cho họ.'}</div>
@@ -756,6 +868,8 @@
     else if (a === 'vungSua') moVung(t.dataset.ma);
     else if (a === 'tkMoi') { if (TK) moTkMoi(); }
     else if (a === 'tkMk') moTkMk(t.dataset.u);
+    else if (a === 'tkMail') moTkMail(t.dataset.u);
+    else if (a === 'tkNhapMail') { if (TK) moNhapMail(); }
     else if (a === 'tkHienAQ') { HIEN_AQ = !HIEN_AQ; veNoi(); }
     else if (a === 'phDuyet') phDuyet(Number(t.dataset.id), t);
     else if (a === 'phTuChoi') phTuChoi(Number(t.dataset.id));
