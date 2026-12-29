@@ -342,30 +342,56 @@ kb('Thanh toán · khôi phục quyền về một mốc: xem trước, khớp m
   dung(xem2.ok && xem2.thu.length === 1 && xem2.cap.length === 1, 'mốc trước lần khôi phục = hoàn tác được: ' + JSON.stringify([xem2.cap.length, xem2.thu.length]));
 });
 
-kb('Thanh toán · lộ trình theo ngưỡng: Vận hành ≥5tr → TGĐ duyệt nhu cầu; >20tr thêm TGĐ sau KTT; QC theo dòng 5tr / tổng 20tr', async () => {
-  const m = await ttChuanBi();
+kb('Thanh toán · lộ trình theo ngưỡng: Vận hành, QC duyệt nhu cầu không xét số tiền; từ 20tr trở xuống KTT, trên 20tr thêm TGĐ; ngưỡng không ai sửa được', async () => {
+  const m = await ttChuanBi(), tk = m.tk;
   const d1 = so => [{ noiDung: 'Hàng', luong: 'dichvu', soTien: so, loaiChungTu: 'hddt' }];
   const lt = async o => (await m.gui(await m.lapPhieu(o), o.nguoi)).loTrinh.join();
-  bang(await lt({ dong: d1(4999999) }), 'NC_VH,KIEM,KTT,CHI');
-  bang(await lt({ dong: d1(5000000) }), 'NC_CAO,KIEM,KTT,CHI');
-  bang(await lt({ dong: d1(25000000) }), 'NC_CAO,KIEM,KTT,TGD,CHI');
-  bang(await lt({ nguoi: 'qc1', boPhan: 'qc', dong: [{ noiDung: 'A', soTien: 5000000, loaiChungTu: 'hddt' }, { noiDung: 'B', soTien: 5000000, loaiChungTu: 'hddt' }] }), 'NC_QC,KIEM,KTT,CHI');
-  bang(await lt({ nguoi: 'qc1', boPhan: 'qc', dong: d1(5000001) }), 'NC_CAO,KIEM,KTT,CHI', 'QC 1 việc > 5tr');
-  bang(await lt({ nguoi: 'qc1', boPhan: 'qc', dong: [1, 2, 3, 4, 5].map(i => ({ noiDung: 'V' + i, soTien: 4100000, loaiChungTu: 'hddt' })) }), 'NC_CAO,KIEM,KTT,TGD,CHI', 'QC tổng > 20tr (vượt luôn ngưỡng KTT)');
-  // Phiếu > 20tr đi đủ tới TGĐ
-  const ma = await m.lapPhieu({ dong: [{ noiDung: 'Máy lạnh', luong: 'dichvu', soTien: 25000000, loaiChungTu: 'hddt' }] });
-  await m.gui(ma);
+  for (const so of [1000, 5000000, 19999999, 20000000]) bang(await lt({ dong: d1(so) }), 'NC_VH,KIEM,KTT,CHI', 'VH ' + so);
+  for (const so of [20000001, 25000000, 300000000]) bang(await lt({ dong: d1(so) }), 'NC_VH,KIEM,KTT,TGD,CHI', 'VH ' + so);
+  bang(await lt({ nguoi: 'qc1', boPhan: 'qc', dong: d1(15000000) }), 'NC_QC,KIEM,KTT,CHI', 'QC 1 việc 15tr');
+  bang(await lt({ nguoi: 'qc1', boPhan: 'qc', dong: [1, 2, 3, 4, 5].map(i => ({ noiDung: 'V' + i, soTien: 4100000, loaiChungTu: 'hddt' })) }), 'NC_QC,KIEM,KTT,TGD,CHI', 'QC tổng 20,5tr');
+  // Phiếu > 20tr: Vận hành duyệt nhu cầu → KTT → TGĐ → mới tới bước chi
+  const ma = await m.lapPhieu({ dong: d1(25000000) });
+  await m.gui(ma); bang(m.buoc(ma), 'NC_VH');
   await m.kiemHet(ma);
-  dung((await m.goi('tt_duyet', { ma }, m.tk.ktt)).ok);
-  bang(m.buoc(ma), 'TGD');
-  bang((await m.goi('tt_duyet', { ma }, m.tk.tgd)).error, 'DA_LAM_BUOC_KHAC', 'TGĐ đã duyệt nhu cầu rồi');
-  // Cài đặt đổi giữa chừng không làm đổi phiếu đang chạy (lộ trình chụp lúc gửi)
-  dung((await m.goi('tt_caidat_luu', { caiDat: { tt_nguong_tgd: '100.000.000' } }, m.tk.ktt)).ok);
-  bang(m.sql(`SELECT gia_tri g FROM cai_dat WHERE khoa='tt_nguong_tgd'`)[0].g, '100000000');
-  bang(m.buoc(ma), 'TGD');
-  bang(await lt({ dong: d1(25000000) }), 'NC_CAO,KIEM,KTT,CHI', 'phiếu mới theo ngưỡng mới');
-  dung((await m.goi('tt_caidat_luu', { caiDat: { tt_nhu_cau_bat: 'N' } }, m.tk.ktt)).ok);
+  dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok); bang(m.buoc(ma), 'TGD');
+  dung(!(await m.goi('tt_chi', { ma, soUnc: 'U1', ngayChi: '2026-12-29' }, tk.ktchi)).ok, 'chưa có TGĐ thì chưa chi');
+  dung((await m.goi('tt_duyet', { ma }, tk.tgd)).ok, 'TGĐ duyệt được'); bang(m.buoc(ma), 'CHI');
+  // Không ai đổi được ngưỡng: qua app bị từ chối, có dòng sẵn trong cai_dat cũng không có tác dụng
+  for (const u of ['ktt', 'admin']) dung(!(await m.goi('tt_caidat_luu', { caiDat: { tt_nguong_tgd: '100.000.000' } }, tk[u])).ok, u + ' không sửa được ngưỡng');
+  bang(m.sql(`SELECT COUNT(*) n FROM cai_dat WHERE khoa='tt_nguong_tgd'`)[0].n, 0);
+  m.sql(`INSERT INTO cai_dat (khoa, gia_tri, cap_nhat_luc, cap_nhat_boi) VALUES ('tt_nguong_tgd','100000000',0,'x'),('tt_nc_vh_tong','1',0,'x')`);
+  bang(await lt({ dong: d1(25000000) }), 'NC_VH,KIEM,KTT,TGD,CHI', 'giá trị cũ trong bảng bị bỏ qua');
+  dung((await m.goi('tt_caidat_luu', { caiDat: { tt_nhu_cau_bat: 'N' } }, tk.ktt)).ok);
   bang(await lt({ dong: d1(1000) }), 'KIEM,KTT,CHI', 'tắt bước nhu cầu');
+});
+
+kb('Thanh toán · tài khoản thanh toán chung (quyền Mua hàng): tiền nhà > 20tr qua TGĐ, tiền điện KTT duyệt; báo trùng khoản hằng tháng; không tự lập lệnh cho phiếu mình', async () => {
+  const m = await ttChuanBi(), tk = m.tk, ncc = await m.nccMoi();
+  m.sql(`INSERT OR IGNORE INTO tt_hang_muc (ma, ten, tao_luc) VALUES ('HM-030','Thuê mặt bằng',0),('HM-034','Tiền điện',0),('HM-001','Lương',0)`);
+  const cn = m.sql(`SELECT ten FROM chi_nhanh WHERE id='CN01'`)[0].ten, cn2 = m.sql(`SELECT ten FROM chi_nhanh WHERE id='CN02'`)[0].ten;
+  const lap = async (nguoi, hm, tien, o = {}, p = {}) => { const ma = await m.lapPhieu(Object.assign({ nguoi, loai: 'tra_ncc', dong: [Object.assign({ noiDung: 'Khoản tháng', luong: 'dichvu', soTien: tien, loaiChungTu: 'hddt', nccMa: ncc, hangMucMa: hm, ngayChungTu: '2026-12-05' }, o)] }, p)); return { ma, r: await m.gui(ma, nguoi) }; };
+  const mh = { boPhan: 'mua_hang' };
+  const nha = await lap('muahang', 'HM-030', 45000000, { noiNhan: cn }, mh);
+  bang(nha.r.loTrinh.join(), 'KIEM,KTT,TGD,CHI'); bang(nha.r.trung.kyPhi.length, 0);
+  const dien = await lap('muahang', 'HM-034', 12000000, { noiNhan: cn }, mh);
+  bang(dien.r.loTrinh.join(), 'KIEM,KTT,CHI'); bang(dien.r.trung.kyPhi.length, 0, 'khác hạng mục thì không báo');
+  // Quản lý chi nhánh lập lại tiền điện cùng tháng, NCC khác → vẫn báo nhờ cùng chi nhánh
+  m.sql(`INSERT INTO tt_ncc (ma, ten, tao_luc) VALUES ('NCC-900001','Điện lực khác',0)`);
+  const lai = await lap('ql01', 'HM-034', 12000000, { nccMa: 'NCC-900001' });
+  bang(lai.r.trung.kyPhi.map(x => x.ma + x.thang).join(), dien.ma + '2026-12');
+  bang((await m.goi('tt_chi_tiet', { ma: dien.ma }, tk.ktt)).data.trung.kyPhi[0].ma, lai.ma, 'người duyệt mở phiếu kia cũng thấy');
+  // Tháng khác, chi nhánh khác (NCC khác), hạng mục thường: không báo
+  bang((await lap('ql01', 'HM-034', 1000, { ngayChungTu: '2026-11-05' })).r.trung.kyPhi.length, 0);
+  bang((await lap('muahang', 'HM-034', 1000, { noiNhan: cn2, nccMa: 'NCC-900001', ngayChungTu: '2026-10-05' }, mh)).r.trung.kyPhi.length, 0);
+  await lap('ql01', 'HM-001', 1000); bang((await lap('ql01', 'HM-001', 2000)).r.trung.kyPhi.length, 0);
+  // Người vừa lập phiếu vừa có quyền lập lệnh: không xuất được lệnh cho phiếu của mình, người khác thì được
+  m.sql(`UPDATE tt_ncc SET ngan_hang='ACB', so_tk='0001234', chu_tk='A' WHERE ma=?`, ncc);
+  await m.kiemHet(dien.ma); dung((await m.goi('tt_duyet', { ma: dien.ma }, tk.ktt)).ok); bang(m.buoc(dien.ma), 'CHI');
+  for (const q of ['LAP_LENH', 'XEM_STK']) dung((await m.goi('quyen_cap', { taikhoan: 'muahang', quyen: 'THANHTOAN.' + q, phamVi: 'TATCA' }, tk.admin)).ok);
+  const tu = await m.goi('tt_xuat_ck', { ma: [dien.ma] }, tk.muahang);
+  dung(!m.phieu(dien.ma).lenh_luc, 'không ghi đã lập lệnh'); dung(!tu.ok || (tu.soPhieu === 0 && /chính bạn lập/.test(tu.boQua[0].lyDo)), JSON.stringify(tu));
+  const kh = await m.goi('tt_xuat_ck', { ma: [dien.ma] }, tk.ktth); dung(kh.ok && kh.soPhieu === 1, JSON.stringify(kh));
 });
 
 kb('Thanh toán · trả về + gửi lại: về người lập + báo trưởng Vận hành; đi tiếp đúng bước; dòng sửa thì kiểm lại; tiền tăng thì duyệt lại nhu cầu', async () => {
@@ -1446,7 +1472,7 @@ kb('Thanh toán · mỗi vai chỉ thấy phiếu liên quan tới việc của 
   const kho = [{ noiDung: 'Bia', luong: 'kho', soTien: 90000, loaiChungTu: 'ban_le' }], dv = so => [{ noiDung: 'Sửa', luong: 'dichvu', soTien: so || 70000, loaiChungTu: 'ban_le' }];
   const lap = async o => { const ma = await m.lapPhieu(o); await m.gui(ma, o.nguoi || 'ql01'); return ma; };
   const P = {
-    vhKho: await lap({ dong: kho }), vhDv: await lap({ dong: dv() }), vhLon: await lap({ dong: dv(6000000) }),
+    vhKho: await lap({ dong: kho }), vhDv: await lap({ dong: dv() }), vhLon: await lap({ dong: dv(26000000) }),
     qcKho: await lap({ boPhan: 'qc', dong: kho }), qcDv: await lap({ boPhan: 'qc', dong: dv() }), qcLon: await lap({ boPhan: 'qc', dong: dv(21000000) }),
     ncc: await lap({ loai: 'tra_ncc', dong: [{ ...dv()[0], nccMa: ncc }] })
   };

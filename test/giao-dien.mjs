@@ -1869,10 +1869,12 @@ kb('Thanh toán · điện thoại 360px: màn lập phiếu, danh mục, cài �
     await trang.click('.mtt-tabs [data-tab="cd"]');
     await trang.waitForSelector('[data-act="luuCd"]');
     bang(await tranNgang(trang), 0, 'cài đặt');
-    await trang.fill('[data-cd="tt_nguong_tgd"]', '30.000.000');
+    bang(await trang.locator('[data-cd="tt_nguong_tgd"],[data-cd^="tt_nc_"]').count(), 0, 'ngưỡng tiền không có ô sửa');
+    dung(/Trên 20 triệu: thêm Tổng Giám đốc/.test(await trang.textContent('.mtt-co-dinh')));
+    await trang.fill('[data-cd="tt_lam_tron"]', '400');
     await trang.click('[data-act="luuCd"]');
     await trang.waitForFunction(() => /Đã lưu cài đặt/.test(document.querySelector('#toast').textContent), null, { timeout: 8000 });
-    bang(m.sql(`SELECT gia_tri g FROM cai_dat WHERE khoa='tt_nguong_tgd'`)[0].g, '30000000');
+    bang(m.sql(`SELECT gia_tri g FROM cai_dat WHERE khoa='tt_lam_tron'`)[0].g, '400');
     await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '37-tt-cai-dat-360.png') });
     await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
     await dangNhapUI(trang, 'admin');
@@ -3308,6 +3310,46 @@ kb('QC chi nhánh (điện thoại 390px + máy tính): nạp checklist, tạo t
     await mt.trang.screenshot({ path: join(ANH_CHUP, 'qc-4-cau-hinh.png') });
     bang(mt.loiJS.length, 0, 'lỗi JS: ' + mt.loiJS.join(' | '));
   } finally { await mt.trinh.close(); }
+});
+
+kb('Thanh toán · thanh toán chung (điện thoại 390px): lập tiền nhà theo chi nhánh; trên 20 triệu có Tổng Giám đốc; trùng khoản hằng tháng thì phiếu hiện cảnh báo', async () => {
+  const m = await ttDuLieu(), mh = await m.dangNhap('muahang');
+  const cn = m.sql(`SELECT ten FROM chi_nhanh WHERE id='CN01'`)[0].ten;
+  dung((await m.goi('tt_ncc_luu', { ten: 'Chủ nhà CN thử', nganHang: 'VCB', soTk: '0123456789', chuTk: 'CHU NHA' }, mh)).ok);
+  m.sql(`INSERT OR IGNORE INTO tt_hang_muc (ma, ten, tao_luc) VALUES ('HM-030','Chi phí thuê mặt bằng',0)`);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    await dangNhapUI(trang, 'muahang');
+    await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
+    const lap = async () => {
+      await trang.click('.mtt-tabs [data-act="lap"]');
+      await trang.waitForSelector('.mtt-lop[data-ten="sua"]');
+      const d = '.mtt-sd[data-i="0"] ';
+      await trang.fill('[data-f="noiDung"]', 'Tiền nhà tháng 12');
+      await trang.click(d + '[data-luong="dichvu"]');
+      await trang.fill(d + '[data-k="noiDung"]', 'Tiền nhà tháng 12');
+      await trang.fill(d + '[data-k="soTien"]', '45000000');
+      await trang.fill(d + '[data-k="nccTim"]', 'Chủ nhà CN thử'); await trang.dispatchEvent(d + '[data-k="nccTim"]', 'change');
+      await trang.selectOption(d + '[data-k="hangMucMa"]', 'HM-030');
+      dung((await trang.textContent('.mtt-sd[data-i="0"]')).includes('chi nhánh chịu chi phí'));
+      await trang.fill(d + '[data-k="noiNhan"]', cn);
+      await trang.selectOption(d + '[data-k="loaiChungTu"]', 'khong');
+      await trang.fill(d + '[data-k="ngayChungTu"]', '2026-12-05');
+      bang(await tranNgang(trang), 0, 'form không tràn ngang');
+      await trang.click('[data-act="luuGui"]');
+      await trang.waitForSelector('.mtt-lop[data-ten="sua"]', { state: 'detached', timeout: 10000 });
+      await trang.waitForSelector('.mtt-lop[data-ten="ct"]', { timeout: 10000 });   // gửi xong app mở luôn phiếu vừa gửi
+      return m.sql('SELECT * FROM tt_yeu_cau ORDER BY ma DESC LIMIT 1')[0];
+    };
+    const a = await lap(); bang(JSON.parse(a.lo_trinh).join(), 'KIEM,KTT,TGD,CHI');
+    await trang.click('.mtt-lop[data-ten="ct"] [data-act="dong"]'); await trang.waitForSelector('.mtt-lop[data-ten="ct"]', { state: 'detached' });
+    const b = await lap(); dung(b.ma !== a.ma);
+    await trang.waitForSelector('.mtt-canh [data-mo2="' + a.ma + '"]', { timeout: 8000 });
+    dung(/Khoản hằng tháng đã có phiếu/.test(await trang.textContent('.mtt-lop')) && /thuê mặt bằng tháng 12\/2026/.test(await trang.textContent('.mtt-lop')));
+    bang(await tranNgang(trang), 0, 'chi tiết không tràn ngang');
+    await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '140-tt-trung-khoan-thang.png') });
+    bang(loiJS.length, 0, loiJS.join('; '));
+  } finally { await trinh.close(); }
 });
 
 await chayTatCa();

@@ -131,7 +131,9 @@ export async function chayTatCa() {
   let dat = 0;
   const loi = [];
   // CHI_CHAY="chuỗi" → chỉ chạy kịch bản có tên chứa chuỗi đó (sửa lỗi nhanh; trước khi giao vẫn chạy đủ)
-  const ds = process.env.CHI_CHAY ? KQ.filter(k => k.ten.includes(process.env.CHI_CHAY)) : KQ;
+  // CHIA="1/4" → chia đều kịch bản thành 4 phần, chạy phần 1 (mở 4 cửa sổ chạy cùng lúc cho nhanh)
+  const [phan, soPhan] = (process.env.CHIA || '1/1').split('/').map(Number);
+  const ds = (process.env.CHI_CHAY ? KQ.filter(k => k.ten.includes(process.env.CHI_CHAY)) : KQ).filter((k, i) => i % soPhan === phan - 1);
   for (const { ten, fn } of ds) {
     try { await fn(); dat++; console.log('  ✅ ' + ten); }
     catch (e) { loi.push(ten); console.log('  ❌ ' + ten + '\n     → ' + (e && e.message || e)); }
