@@ -113,7 +113,7 @@
         '<label><span>Nhóm lỗi</span><select data-nhieu id="mbcNhom"><option value="">Tất cả nhóm lỗi</option>' + NHOM.map(x => '<option value="' + x[0] + '">' + esc(x[1]) + '</option>').join('') + '</select></label>' +
         '<label><span>Mức độ</span><select data-nhieu id="mbcMuc"><option value="">Mọi mức độ</option>' + MUC.map(m => '<option value="' + m[0] + '">' + m[2] + ' ' + m[1] + '</option>').join('') + '</select></label>' +
         '</div>' +
-      '<div class="mbc-duoi"><div class="mbc-nhanh" id="mbcNhanh"><button type="button" data-k="thang">Tháng này</button><button type="button" data-k="thangtruoc">Tháng trước</button>' +
+      '<div class="mbc-duoi"><div class="mbc-nhanh" id="mbcNhanh"><button type="button" data-k="tuan">Tuần này</button><button type="button" data-k="tuantruoc">Tuần trước</button><button type="button" data-k="thang">Tháng này</button><button type="button" data-k="thangtruoc">Tháng trước</button>' +
         '<button type="button" data-k="30">30 ngày qua</button><button type="button" data-k="nam">Năm nay</button><button type="button" data-k="tatca">Tất cả</button></div>' +
         '<div class="mbc-act"><button class="btn btn-ghost btn-sm" type="button" id="mbcLamMoi">🔄 Làm mới</button>' +
         '<button class="btn btn-y btn-sm" type="button" id="mbcXuat">📥 Xuất Excel dashboard</button></div></div></div>' +
@@ -124,11 +124,14 @@
     $('mbcLamMoi').addEventListener('click', () => tai(true));
     $('mbcXuat').addEventListener('click', xuatExcel);
     DUNG = true;
-    datKhoang('thang');
+    datKhoang('tuan');   // báo cáo tuần là việc hay dùng nhất (29/12/2026)
   }
   function datKhoang(k) {
     const h = new Date(); let tu, den = ymd(h);
-    if (k === 'thang') tu = ymd(new Date(h.getFullYear(), h.getMonth(), 1));
+    const thu2 = new Date(h.getFullYear(), h.getMonth(), h.getDate() - ((h.getDay() + 6) % 7));   // thứ Hai của tuần này
+    if (k === 'tuan') tu = ymd(thu2);
+    else if (k === 'tuantruoc') { tu = ymd(new Date(thu2.getTime() - 7 * 86400000)); den = ymd(new Date(thu2.getTime() - 86400000)); }
+    else if (k === 'thang') tu = ymd(new Date(h.getFullYear(), h.getMonth(), 1));
     else if (k === 'thangtruoc') { tu = ymd(new Date(h.getFullYear(), h.getMonth() - 1, 1)); den = ymd(new Date(h.getFullYear(), h.getMonth(), 0)); }
     else if (k === '30') tu = ymd(new Date(h.getTime() - 29 * 86400000));
     else if (k === 'nam') tu = h.getFullYear() + '-01-01';
@@ -140,14 +143,15 @@
   function tomNhanh() {
     const k = $('mbcNhanh').dataset.k || '';
     const tu = $('mbcTu').value, den = $('mbcDen').value, h = new Date();
-    const kh = { thang: [ymd(new Date(h.getFullYear(), h.getMonth(), 1)), ymd(h)], thangtruoc: [ymd(new Date(h.getFullYear(), h.getMonth() - 1, 1)), ymd(new Date(h.getFullYear(), h.getMonth(), 0))],
+    const thu2 = new Date(h.getFullYear(), h.getMonth(), h.getDate() - ((h.getDay() + 6) % 7));
+    const kh = { tuan: [ymd(thu2), ymd(h)], tuantruoc: [ymd(new Date(thu2.getTime() - 7 * 86400000)), ymd(new Date(thu2.getTime() - 86400000))], thang: [ymd(new Date(h.getFullYear(), h.getMonth(), 1)), ymd(h)], thangtruoc: [ymd(new Date(h.getFullYear(), h.getMonth() - 1, 1)), ymd(new Date(h.getFullYear(), h.getMonth(), 0))],
       '30': [ymd(new Date(h.getTime() - 29 * 86400000)), ymd(h)], nam: [h.getFullYear() + '-01-01', ymd(h)], tatca: ['', ''] };
     let on = '';
     for (const x in kh) if (kh[x][0] === tu && kh[x][1] === den) on = x;
     $('mbcNhanh').dataset.k = on;
     $('mbcNhanh').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === on));
   }
-  const thamSo = () => ({ action: 'suco_baocao', tu: $('mbcTu').value || undefined, den: $('mbcDen').value || undefined, theo: $('mbcTheo').value, chinhanhIds: $('mbcCN') ? giaTriLoc('mbcCN') : undefined, nhoms: giaTriLoc('mbcNhom'), mucDos: giaTriLoc('mbcMuc').map(Number) });
+  const thamSo = () => ({ action: 'suco_baocao', tuan: true, tu: $('mbcTu').value || undefined, den: $('mbcDen').value || undefined, theo: $('mbcTheo').value, chinhanhIds: $('mbcCN') ? giaTriLoc('mbcCN') : undefined, nhoms: giaTriLoc('mbcNhom'), mucDos: giaTriLoc('mbcMuc').map(Number) });
 
   async function tai(tay) {
     if (!DUNG) return;
@@ -174,8 +178,29 @@
       MUC.map(m => '<tr><td>' + m[2] + ' ' + m[1] + '</td>' + hang(muc[m[0]]) + '</tr>').join('') +
       '<tr class="tc"><td>Tổng cộng</td>' + hang(muc.all) + '</tr></tbody></table></div>';
   }
+  /** Báo cáo tuần (29/12/2026): phát sinh / đã xử lý / tồn đọng (kể cả phiếu cũ) + cảnh báo việc chưa xử lý xếp theo ưu tiên. */
+  function kyHtml(d) {
+    const k = d.ky; if (!k) return '';
+    const the = (ten, v, mau, phu) => '<div class="mbc-the" style="--mau:' + mau + '"><small>' + ten + '</small><b>' + so(v) + '</b><span>' + phu + '</span></div>';
+    const muc = o => MUC.map(m => m[2] + so(o[m[0]])).join(' ');
+    const nn = Object.entries(k.nguyenNhan || {}).sort((a, b) => b[1] - a[1]).map(x => '<span>' + esc(x[0]) + ': <b>' + so(x[1]) + '</b></span>').join('');
+    const ds = d.tonUuTien || [];
+    const canh = x => x.quaHanGio > 0 ? '<span class="mbc-pc xau">Quá hạn SLA ' + (x.quaHanGio >= 48 ? Math.round(x.quaHanGio / 24) + ' ngày' : x.quaHanGio + ' giờ') + '</span>' : (x.tuoiNgay >= 7 ? '<span class="mbc-pc vua">Tồn ' + x.tuoiNgay + ' ngày</span>' : '<span class="mbc-pc tot">Trong hạn</span>');
+    return '<div class="mbc-kpi">' +
+        the('PHÁT SINH TRONG KỲ', k.phatSinh.tong, 'var(--pri)', muc(k.phatSinh)) +
+        the('ĐÃ XỬ LÝ TRONG KỲ', k.daXuLy.tong, 'var(--ok)', 'kỹ thuật báo xong, kể cả phiếu báo từ trước') +
+        the('TỒN ĐỌNG ĐẾN CUỐI KỲ', k.tonDong.tong, k.tonDong.tong ? 'var(--bad)' : 'var(--ok)', 'trong đó ' + so(k.tonDong.cu) + ' từ trước kỳ · ' + so(k.tonDong.quaSla) + ' quá hạn SLA') +
+        the('CHỜ XÁC NHẬN / ĐÓNG', k.tonDong.choXacNhanDong, 'var(--acc)', 'kỹ thuật đã xong, chờ chi nhánh / người đóng') +
+      '</div>' +
+      '<div class="mbc-box"><h4>🚨 Cảnh báo: việc chưa xử lý <small>xếp theo mức độ, quá hạn SLA, tồn lâu — ' + so(k.tonDong.tong) + ' phiếu' + (ds.length < k.tonDong.tong ? ', hiện ' + ds.length + ' phiếu đầu; danh sách đầy đủ trong file Excel' : '') + '</small></h4>' +
+        (ds.length ? '<div class="mbc-cuon"><table class="mbc-bang"><thead><tr><th>Mức độ</th><th>Mã</th><th>Chi nhánh</th><th>Nhóm lỗi · mô tả</th><th>Trạng thái</th><th>Báo ngày</th><th>Cảnh báo</th></tr></thead><tbody>' +
+          ds.map(x => '<tr><td>' + MUC[x.mucDo - 1][2] + ' ' + MUC[x.mucDo - 1][1] + '</td><td>' + esc(x.ma) + '</td><td>' + esc(x.chiNhanh) + '</td><td>' + esc(x.nhom) + ' · ' + esc((x.moTa || '').slice(0, 80)) + '</td><td>' + esc(x.trangThai) + '</td><td>' + dmy((x.taoLuc || '').slice(0, 10)) + '</td><td>' + canh(x) + '</td></tr>').join('') + '</tbody></table></div>'
+          : '<div class="mbc-trong">🎉 Không còn phiếu chưa xử lý trong phạm vi này.</div>') + '</div>' +
+      '<div class="mbc-box"><h4>🔎 Nguyên nhân của phiếu đã xử lý trong kỳ <small>kỹ thuật chọn khi báo xong; phiếu cũ chưa có thì ghi "Chưa ghi nhận"</small></h4><div class="mbc-top">' + (nn || '<span>Chưa có phiếu xử lý trong kỳ.</span>') + '</div></div>';
+  }
   function ve() {
     const d = DL, t = d.tong.all, nd = $('mbcNoiDung');
+    if (!t.tong && d.ky) { nd.innerHTML = kyHtml(d) + '<div class="mbc-box"><div class="mbc-trong">Không có ticket nào được báo trong khoảng đã chọn (xem phần tồn đọng ở trên).</div></div>'; return; }
     if (!t.tong) { nd.innerHTML = '<div class="mbc-box"><div class="mbc-trong">Không có ticket nào trong khoảng đã chọn.</div></div>'; return; }
     const mauHT = t.tyLeHoanThanh >= 0.85 ? 'var(--ok)' : t.tyLeHoanThanh >= 0.6 ? 'var(--warn)' : 'var(--bad)';
     const mauSla = d.tong.all.tyLeSla == null ? 'var(--txt-mute)' : d.tong.all.tyLeSla >= 0.85 ? 'var(--ok)' : d.tong.all.tyLeSla >= 0.6 ? 'var(--warn)' : 'var(--bad)';
@@ -194,7 +219,7 @@
         '<i class="t" style="flex:' + a.tonDong + ';animation-delay:' + i * 60 + 'ms"></i><i class="d" style="flex:' + a.dong + ';animation-delay:' + i * 60 + 'ms"></i></div><small>T' + mo + '/' + y + '</small></div>'; }).join('');
     const cnHtml = d.chiNhanh.map(c => { const a = c.muc.all;
       return '<details class="mbc-cn"><summary><b>' + esc(c.ten) + '</b><span>' + so(a.tong) + ' ticket</span><span>' + so(a.tonDong) + ' tồn</span><span class="mbc-pc ' + lopPct(a.tyLeHoanThanh) + '">' + pct(a.tyLeHoanThanh) + '</span><span class="mbc-pc ' + lopPct(a.tyLeSla) + '">SLA ' + pct(a.tyLeSla) + '</span></summary><div class="ct">' + bangMuc(c.muc, 'Chi nhánh ' + c.ten) + '</div></details>'; }).join('');
-    nd.innerHTML =
+    nd.innerHTML = kyHtml(d) +
       '<div class="mbc-kpi">' +
         '<div class="mbc-the" style="--mau:var(--pri)"><small>TỔNG SỐ TICKET</small><b>' + so(t.tong) + '</b><span>' + esc(khoang) + (d.khoang.theo === 'dong' ? ' · theo ngày đóng' : '') + '</span></div>' +
         '<div class="mbc-the" style="--mau:var(--ok)"><small>ĐÃ ĐÓNG</small><b>' + so(t.dong) + '</b><span>đã xử lý xong và đóng</span></div>' +
@@ -338,6 +363,74 @@
       w3['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 11 }, { wch: 18 }, { wch: 22 }, { wch: 26 }, { wch: 20 }, { wch: 50 }, { wch: 12 }, { wch: 20 }, { wch: 11 }, { wch: 10 }];
       w3['!autofilter'] = { ref: w3['!ref'] }; w3['!rows'] = h3.map(h => h ? { hpx: h } : undefined);
       XL.utils.book_append_sheet(wb, w3, 'Chi tiết ticket');
+      // ── Báo cáo tuần cho quản lý vùng (29/12/2026): tổng hợp · tồn đọng ưu tiên · đã xử lý (nguyên nhân + giải pháp) · tham khảo
+      if (d.ky) {
+        const urlAnh = u => typeof driveImgUrl === 'function' ? driveImgUrl(u, 1600) : u;
+        const DONG_TOI_DA = 6;   // ô nhiều chữ: giới hạn cao dòng ~6 dòng
+        const taoSheet = (ten, tieuDe, phuDe, khoi, rong) => {
+          const w = {}, hc = [], mg = []; let rr = 0;
+          const o = (r2, c, v, st, lien) => { const x = { t: typeof v === 'number' ? 'n' : 's', v: v == null ? '' : v, s: st }; if (lien) x.l = { Target: lien }; w[XL.utils.encode_cell({ r: r2, c })] = x; };
+          const nc = rong.length;
+          for (let c = 0; c < nc; c++) o(rr, c, c ? '' : tieuDe, { font: { bold: true, sz: 16, color: { rgb: VANG } }, fill: { fgColor: { rgb: TIM } }, alignment: { vertical: 'center', indent: 1 } });
+          mg.push({ s: { r: rr, c: 0 }, e: { r: rr, c: nc - 1 } }); hc[rr++] = 30;
+          for (let c = 0; c < nc; c++) o(rr, c, c ? '' : phuDe, { font: { sz: 10, italic: true, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { vertical: 'center', indent: 1, wrapText: true } });
+          mg.push({ s: { r: rr, c: 0 }, e: { r: rr, c: nc - 1 } }); hc[rr++] = 26; rr++;
+          let dauBang = -1, cuoiBang = -1;
+          khoi.forEach((k, bi) => {
+            if (k.tieu) { for (let c = 0; c < nc; c++) o(rr, c, c ? '' : k.tieu, { font: { bold: true, sz: 12, color: { rgb: TIM } }, fill: { fgColor: { rgb: 'FFF4C2' } }, alignment: { vertical: 'center', indent: 1 } }); mg.push({ s: { r: rr, c: 0 }, e: { r: rr, c: nc - 1 } }); hc[rr++] = 24; }
+            k.cot.forEach((x, c) => o(rr, c, x, { font: { bold: true, sz: 10.5, color: { rgb: VANG } }, fill: { fgColor: { rgb: TIM } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: vien() }));
+            if (bi === 0) dauBang = rr; hc[rr++] = 30;
+            k.hang.forEach((h, i) => {
+              let dong = 1;
+              h.forEach((val, c) => {
+                const x = (val && typeof val === 'object') ? val : { v: val };
+                const so1 = typeof x.v === 'number';
+                const st = Object.assign({ font: { sz: 10, color: { rgb: x.chu || '2B1400' }, bold: !!x.dam }, fill: { fgColor: { rgb: x.nen || (i % 2 ? 'F3EAFB' : 'FFFFFF') } }, alignment: { vertical: 'top', wrapText: true, horizontal: so1 || x.giua ? 'center' : 'left' }, border: vien('E4D9F0') }, {});
+                o(rr, c, x.v, st, x.l);
+                if (!so1) dong = Math.max(dong, Math.ceil(String(x.v || '').length / Math.max(8, (rong[c] || 12) * 1.05)) + String(x.v || '').split('\n').length - 1);
+              });
+              hc[rr++] = Math.min(DONG_TOI_DA, dong) * 14 + 8;
+            });
+            cuoiBang = rr - 1; rr++;
+          });
+          w['!ref'] = XL.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(rr, 1), c: nc - 1 } });
+          w['!cols'] = rong.map(x => ({ wch: x })); w['!merges'] = mg; w['!rows'] = hc.map(h => h ? { hpx: h } : undefined);
+          if (khoi.length === 1 && khoi[0].loc) w['!autofilter'] = { ref: XL.utils.encode_range({ s: { r: dauBang, c: 0 }, e: { r: cuoiBang, c: nc - 1 } }) };
+          XL.utils.book_append_sheet(wb, w, ten);
+        };
+        const phu = khoang + ' · ' + cnTen + ' · xuất lúc ' + d.taoLuc.replace('T', ' ').slice(0, 16);
+        const NEN = { 1: 'FADBD8', 2: 'FDEBD0', 3: 'FCF3CF', 4: 'D5F5E3' }, CH = { 1: 'C0392B', 2: 'AF601A', 3: '9A7D0A', 4: '1E8449' };
+        const mucO = m => ({ v: (MUC.find(x => x[0] === m) || [, m])[1], dam: true, giua: true, nen: NEN[m], chu: CH[m] });
+        const k = d.ky;
+        const hangKy = (ten, o, quaHan) => [{ v: ten, dam: true }, o.tong, o[1] || 0, o[2] || 0, o[3] || 0, o[4] || 0, quaHan == null ? '—' : quaHan];
+        const nnHang = Object.entries(k.nguyenNhan || {}).sort((a, b) => b[1] - a[1]).map(x => [x[0], x[1]]);
+        taoSheet('Báo cáo tuần', 'BÁO CÁO TUẦN — BẢO TRÌ & SỬA CHỮA', phu, [
+          { tieu: '1 · Tổng hợp trong kỳ', cot: ['Hạng mục', 'Tổng', 'Khẩn cấp', 'Cao', 'Trung bình', 'Thấp', 'Quá hạn SLA'],
+            hang: [hangKy('Phát sinh trong kỳ (phiếu mới báo)', k.phatSinh), hangKy('Đã xử lý trong kỳ (kỹ thuật báo xong, kể cả phiếu cũ)', k.daXuLy, k.daXuLy.quaSla),
+              hangKy('Tồn đọng đến cuối kỳ (kể cả phiếu từ trước)', k.tonDong, k.tonDong.quaSla),
+              [{ v: 'Trong tồn đọng: phiếu báo từ trước kỳ', dam: false }, k.tonDong.cu, '', '', '', '', ''], [{ v: 'Chờ chi nhánh xác nhận / chờ đóng (không tính vào tồn đọng)' }, k.tonDong.choXacNhanDong, '', '', '', '', '']] },
+          { tieu: '2 · Nguyên nhân của phiếu đã xử lý trong kỳ (kỹ thuật chọn khi báo xong; phiếu cũ chưa có thì "Chưa ghi nhận")', cot: ['Nguyên nhân', 'Số phiếu', '', '', '', '', ''], hang: nnHang.length ? nnHang.map(x => [x[0], x[1], '', '', '', '', '']) : [['Chưa có phiếu xử lý trong kỳ', 0, '', '', '', '', '']] }
+        ], [58, 11, 12, 12, 13, 12, 14]);
+        const canhBao = x => x.quaHanGio > 0 ? 'QUÁ HẠN SLA ' + (x.quaHanGio >= 48 ? Math.round(x.quaHanGio / 24) + ' ngày' : x.quaHanGio + ' giờ') : (x.tuoiNgay >= 7 ? 'Tồn ' + x.tuoiNgay + ' ngày' : 'Trong hạn');
+        taoSheet('Tồn đọng ưu tiên', 'CẢNH BÁO — HẠNG MỤC CHƯA XỬ LÝ (ưu tiên từ trên xuống)', phu + ' · xếp theo mức độ, quá hạn SLA, tồn lâu', [{
+          loc: true, cot: ['No', 'Mức độ', 'Cảnh báo', 'Mã sự cố', 'Chi nhánh', 'Nhóm lỗi', 'Loại sự cố', 'Phòng / Vị trí', 'Mô tả', 'Trạng thái', 'Ngày báo', 'Số ngày tồn', 'Trao đổi gần nhất'],
+          hang: (d.dsTon || []).map((x, i) => [i + 1, mucO(x.mucDo), { v: canhBao(x), dam: x.quaHanGio > 0, chu: x.quaHanGio > 0 ? 'C0392B' : '2B1400' }, x.ma, x.chiNhanh, x.nhom, x.loai || '—', x.phong || '—', x.moTa || '—', x.trangThai, dmy((x.taoLuc || '').slice(0, 10)), x.tuoiNgay, x.traoDoi || ''])
+        }], [5, 12, 20, 12, 18, 22, 22, 16, 46, 18, 11, 10, 40]);
+        taoSheet('Đã xử lý', 'PHIẾU ĐÃ XỬ LÝ TRONG KỲ — NGUYÊN NHÂN & GIẢI PHÁP', phu + ' · "Chưa ghi nhận" = không có dữ liệu, không suy đoán', [{
+          loc: true, cot: ['No', 'Mức độ', 'Mã sự cố', 'Chi nhánh', 'Nhóm lỗi', 'Loại sự cố', 'Phòng / Vị trí', 'Mô tả sự cố', 'Ngày báo', 'Ngày xong', 'Nguyên nhân', 'Giải pháp (kỹ thuật ghi khi báo xong)', 'Trạng thái'],
+          hang: (d.dsXuLy || []).map((x, i) => [i + 1, mucO(x.mucDo), x.ma, x.chiNhanh, x.nhom, x.loai || '—', x.phong || '—', x.moTa || '—', dmy((x.taoLuc || '').slice(0, 10)), dmy((x.xongLuc || x.dongLuc || '').slice(0, 10)), x.nguyenNhan || 'Chưa ghi nhận', x.giaiPhap || 'Chưa ghi nhận', x.trangThai])
+        }], [5, 12, 12, 18, 22, 22, 16, 44, 11, 11, 26, 44, 18]);
+        // Tài liệu tham khảo: bảng mức độ + SLA đang áp dụng, và ảnh / trao đổi theo từng phiếu
+        const moTaMuc = { 1: 'Nguy hiểm cho người/tài sản, cả chi nhánh ngừng bán, hoặc không khoá được chi nhánh.', 2: 'Ít nhất 1 phòng KHÔNG bán được, hoặc khu dùng chung bị ảnh hưởng nặng.', 3: 'Phòng VẪN bán được nhưng khách kém thoải mái / thiếu một phần.', 4: 'Chỉ thẩm mỹ, khách gần như không để ý — gộp đợt bảo trì định kỳ.' };
+        const vistrung = {}, dsAnh = [];
+        [].concat(d.dsTon || [], d.dsXuLy || [], d.chiTiet || []).forEach(x => { if (!vistrung[x.ma] && ((x.anhBaoLoi || []).length || (x.anhHoanThanh || []).length || x.traoDoi)) { vistrung[x.ma] = 1; dsAnh.push(x); } });
+        const lk = (mang, ten) => (mang && mang.length) ? { v: ten + ' (' + mang.length + ' ảnh)', l: urlAnh(mang[0]), chu: '0563C1' } : { v: '—', giua: true };
+        taoSheet('Tham khảo', 'TÀI LIỆU THAM KHẢO', phu, [
+          { tieu: '1 · Cách phân mức độ và thời hạn xử lý (SLA) đang áp dụng', cot: ['Mức độ', 'Khi nào chọn', 'Thời hạn xử lý', ''], hang: MUC.map(m => [mucO(m[0]), moTaMuc[m[0]], gioSla(d.sla[m[0]]), '']) },
+          { tieu: '2 · Ảnh và trao đổi theo từng phiếu (bấm vào chữ xanh để mở ảnh)', cot: ['Mã sự cố', 'Chi nhánh · mô tả', 'Ảnh báo lỗi', 'Ảnh sau khi xử lý'], hang: dsAnh.slice(0, 1500).map(x => [x.ma, x.chiNhanh + ' · ' + (x.moTa || '') + (x.traoDoi ? '\nTrao đổi: ' + x.traoDoi : ''), lk(x.anhBaoLoi, 'Xem ảnh báo lỗi'), lk(x.anhHoanThanh, 'Xem ảnh hoàn thành')]) }
+        ], [24, 80, 28, 28]);
+        wb.SheetNames = ['Báo cáo tuần', 'Tồn đọng ưu tiên', 'Đã xử lý', 'Dashboard', 'Theo chi nhánh', 'Chi tiết ticket', 'Tham khảo'];
+      }
       XL.writeFile(wb, 'BMB-BaoCaoSuCo-' + (d.khoang.tu || 'tatca') + '_' + (d.khoang.den || ymd(new Date())) + '_xuat-' + dauGioFile() + '.xlsx');
       C.toast('Đã xuất báo cáo dashboard (' + ds.length + ' ticket chi tiết).', 'ok');
     } catch (e) { C.toast('Không xuất được Excel. Kiểm tra mạng rồi thử lại.', 'bad'); }

@@ -971,7 +971,7 @@ kb('Báo cáo sự cố (08/12/2026): tab hiện theo quyền, dashboard đúng 
     const ben = await trang.$('#sideNav .nav-i[data-go="baocao"]');
     if (ben && await ben.isVisible()) await ben.click(); else await trang.click('.tab[data-t="baocao"]');
     await trang.waitForSelector('.mbc-the', { timeout: 10000 });
-    const kpi = (await trang.$$eval('.mbc-the b', d => d.map(e => e.textContent.trim())));
+    const kpi = (await trang.evaluate(() => [...[...document.querySelectorAll('.mbc-kpi')].pop().querySelectorAll('.mbc-the b')].map(e => e.textContent.trim())));
     bang(kpi[0], '4', 'tổng ticket'); bang(kpi[1], '2', 'đã đóng'); bang(kpi[2], '2', 'tồn đọng');
     dung((await trang.textContent('.mbc-vong i')).includes('50%'), '% hoàn thành 50%');
     dung((await trang.textContent('#mbcNoiDung')).includes('Âm thanh') && (await trang.textContent('#mbcNoiDung')).includes('Top 3'), 'có nhóm lỗi + Top 3');

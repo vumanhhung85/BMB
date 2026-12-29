@@ -772,6 +772,50 @@ kb('Báo cáo: tổng/đã đóng/tồn đọng theo mức độ, nhóm lỗi, S
   bang(bd.tong.all.tong, 2, 'theo ngày đóng: 2 ticket đã đóng');
   bang((await m.goi('suco_baocao', { tu: 'abc' }, m.tk.admin)).error, 'BAD_INPUT', 'ngày sai');
 });
+kb('Báo cáo tuần cho quản lý vùng: chỉ thấy chi nhánh trong vùng (cả khi xuất chi tiết); phát sinh / đã xử lý / tồn đọng cũ; nguyên nhân + giải pháp', async () => {
+  const m = await chuanBi({ caiDat: { sla_m1_xuly_phut: 1440, sla_m2_xuly_phut: 2880, sla_m3_xuly_phut: 21600, sla_m4_xuly_phut: 43200 } }); napLoaiThat(m);
+  m.sql(`INSERT INTO chi_nhanh (id, ten, ten_ngan, lat, lng, toa_do_chinh_xac, sdt) VALUES ('CN03','Boom Music Box Vùng Khác','Vùng Khác',10.8,106.7,1,'0900000000')`);
+  dung((await m.goi('taikhoan_them', { taikhoan: 'vung1', hoten: 'Quản lý vùng thử', vaitro: 'nghiepvu', matkhau: '1234' }, m.tk.admin)).ok, 'tạo vung1');
+  for (const cn of ['CN01', 'CN03']) dung((await m.goi('quyen_cap', { taikhoan: 'vung1', quyen: 'BAOTRI.XEM', phamVi: cn }, m.tk.admin)).ok, 'cấp xem ' + cn);
+  m.tk.vung1 = await m.dangNhap('vung1');
+  const tao = async (u, loai, moTa, mu) => { const r = await m.goi('suco_tao', { loaiLoi: loai, moTa, phong: 'P' + Math.random() }, m.tk[u]); dung(r.ok, 'tạo: ' + r.error); return r.maSuCo; };
+  const ngay = n => Date.now() - n * 86400000;
+  const cu = await tao('ql01', 'mic_phong', 'mic cũ chưa xử lý');          // CN01, báo 10 ngày trước, vẫn mở
+  const moiNay = await tao('ql01', 'khoa_chinh', 'khoá mới hỏng');        // CN01, báo hôm nay, mở
+  const xongTuan = await m.taoVaGiao('Loa rè');                            // CN01, báo 10 ngày trước, xong tuần này
+  const ngoai = await tao('ql02', 'mang_1duong', 'mạng chập CN02');        // CN02: NGOÀI vùng
+  const cn3 = await tao('ql02', 'den_khuvuc', 'đèn CN03');                 // chuyển sang CN03: TRONG vùng
+  m.sql('UPDATE su_co SET chi_nhanh_id=? WHERE ma_su_co=?', 'CN03', cn3);
+  m.sql('UPDATE su_co SET tao_luc=? WHERE ma_su_co=?', ngay(10), cu);
+  m.sql('UPDATE su_co SET tao_luc=? WHERE ma_su_co=?', ngay(10), xongTuan);
+  const bx = await m.goi('suco_baoxong', { maSuCo: xongTuan, ghiChu: 'Thay mic mới', nguyenNhan: 'hao_mon' }, m.tk.kt1);
+  dung(bx.ok, 'báo xong: ' + bx.error);
+  const homNay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), bayNgay = new Date(Date.now() + 7 * 3600e3 - 6 * 86400000).toISOString().slice(0, 10);
+  const tuan = { tu: bayNgay, den: homNay, tuan: true, chiTiet: true };
+  const v = await m.goi('suco_baocao', tuan, m.tk.vung1);
+  dung(v.ok, 'vùng xem: ' + v.error);
+  bang(v.ky.phatSinh.tong, 2, 'phát sinh trong tuần của vùng: moiNay + cn3 (không tính phiếu cũ, không tính CN02)');
+  bang(v.ky.daXuLy.tong, 1, 'đã xử lý trong tuần: 1 (phiếu báo từ 10 ngày trước)');
+  bang(v.ky.tonDong.tong, 3, 'tồn đọng đến cuối tuần: cu + moiNay + cn3');
+  bang(v.ky.tonDong.cu, 1, 'trong đó 1 phiếu tồn từ trước tuần');
+  bang(v.ky.tonDong.choXacNhanDong, 1, 'chờ xác nhận tính riêng');
+  const maTon = v.dsTon.map(x => x.ma);
+  dung(!maTon.includes(ngoai) && !v.chiTiet.some(x => x.ma === ngoai) && !v.dsXuLy.some(x => x.ma === ngoai), 'phiếu CN02 không lọt vào bất kỳ danh sách nào');
+  bang(v.dsTon[0].ma, moiNay, 'ưu tiên: mức Khẩn cấp xếp trước');
+  const xl = v.dsXuLy.find(x => x.ma === xongTuan);
+  bang(xl.giaiPhap, 'Thay mic mới', 'giải pháp lấy từ ghi chú báo xong'); bang(xl.nguyenNhan, 'Hao mòn / hết tuổi thọ thiết bị', 'nguyên nhân');
+  bang(v.ky.nguyenNhan['Hao mòn / hết tuổi thọ thiết bị'], 1, 'thống kê nguyên nhân'); 
+  bang(v.dsTon.find(x => x.ma === cu).nguyenNhan, '', 'phiếu chưa xong không có nguyên nhân (không bịa)');
+  bang((await m.goi('suco_baocao', { ...tuan, chinhanhIds: ['CN02'] }, m.tk.vung1)).error, 'FORBIDDEN', 'chọn chi nhánh ngoài vùng bị chặn');
+  bang((await m.goi('suco_baocao', tuan, m.tk.kt1)).error, 'FORBIDDEN', 'kỹ thuật không xem');
+  // mã nguyên nhân lạ không được lưu
+  const lap = await m.taoVaGiao('Đèn nháy');
+  await m.goi('suco_baoxong', { maSuCo: lap, nguyenNhan: 'bay_bay' }, m.tk.kt1);
+  bang(m.sql('SELECT nguyen_nhan n FROM su_co WHERE ma_su_co=?', lap)[0].n, '', 'mã nguyên nhân lạ bị bỏ');
+  // quản lý chi nhánh 1 (không phải vùng) vẫn chỉ thấy CN01
+  const q1 = await m.goi('suco_baocao', tuan, m.tk.ql01);
+  dung(q1.dsTon.every(x => x.chiNhanh === 'Tây Hòa'), 'ql01 chỉ thấy chi nhánh mình ở danh sách tồn');
+});
 kb('Nhóm lỗi của loại sự cố: có sẵn ánh xạ mặc định, admin đổi được, loại mới mặc định "Thiết bị phòng - Khác"', async () => {
   const m = await chuanBi(); napLoaiThat(m);
   const ds = (await m.goi('loaisuco_list', {}, m.tk.admin)).data;
