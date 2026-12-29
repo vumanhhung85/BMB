@@ -948,5 +948,6 @@ await import('./kb-nhan-su.mjs');   // Nhân sự & phân công quản lý chi n
 await import('./kb-marketing.mjs');   // Marketing: chương trình, kho mã iPOS, trò chơi (23/12/2026)
 await import('./kb-bao-tri-tach.mjs');   // Bảo trì tách khỏi admin (25/12/2026)
 await import('./kb-hrm.mjs');   // Nhóm quyền HRM trong tab Nhân sự (28/12/2026)
+await import('./kb-qc.mjs');   // QC chi nhánh đợt 1 (29/12/2026)
 
 await chayTatCa();

@@ -3263,4 +3263,51 @@ kb('Thanh toán · tạm ứng (' + ten + '): xin ứng, lập thanh toán tự 
   } finally { await trinh.close(); }
 });
 
+kb('QC chi nhánh (điện thoại 390px + máy tính): nạp checklist, tạo ticket, rà, ghi lỗi CCP, đính ảnh, gửi; không tràn ngang, không lỗi JS', async () => {
+  const m = await taoMoiTruong();
+  const ad = await m.dangNhap('admin');
+  for (const u of ['qc1', 'truongqc']) dung((await m.goi('taikhoan_them', { taikhoan: u, hoten: 'Người ' + u, vaitro: 'nghiepvu', matkhau: '1234' }, ad)).ok, 'tạo ' + u);
+  for (const [u, q] of [['qc1', 'QC.TAO'], ['truongqc', 'QC.XEM'], ['truongqc', 'QC.DANHMUC']]) dung((await m.goi('quyen_cap', { taikhoan: u, quyen: q, phamVi: 'TATCA' }, ad)).ok, 'cấp ' + q);
+  const tq = await m.dangNhap('truongqc');
+  dung((await m.goi('qc_checklist_nhap', { hinhThuc: 'ch', ban: 'Ver 5', rows: [{ nhom: 'Vệ sinh', ten: 'Sảnh sạch, không mùi' }, { nhom: 'Vệ sinh', ten: 'Toilet sạch' }] }, tq)).ok, 'nạp');
+  const dt = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    const { trang, loiJS } = dt;
+    await dangNhapUI(trang, 'qc1');
+    bang(await trang.$eval('.tab[data-t="qc"]', b => getComputedStyle(b).display !== 'none'), true, 'có tab QC');
+    await trang.waitForSelector('#mod_qc .mqc', { state: 'visible', timeout: 10000 });   // QC-only: mở thẳng tab QC
+    await trang.click('#mod_qc [data-moi]');
+    await trang.fill('#mqcDk', 'Quản lý ca tối');
+    await trang.click('#mod_qc [data-tao]');
+    await trang.waitForSelector('#mod_qc [data-tick]');
+    await trang.screenshot({ path: join(ANH_CHUP, 'qc-1-checklist-dien-thoai.png') });
+    for (let i = 0; i < 2; i++) { await trang.locator('#mod_qc [data-kq="dat"]').nth(i).click(); await trang.waitForTimeout(250); }
+    await trang.waitForSelector('#mod_qc .mqc-pan h3:has-text("(2/2)")');
+    await trang.locator('#mod_qc [data-kq="khong"]').nth(1).click();   // Toilet: Không đạt
+    await trang.waitForTimeout(300);
+    await trang.selectOption('#mqcMd', 'CCP'); await trang.fill('#mqcMt', 'Toilet có chuột');
+    await trang.click('#mod_qc [data-loiluu]');
+    await trang.waitForSelector('#mod_qc .mqc-loi');
+    await trang.setInputFiles('#mod_qc input[data-anh]', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: await (async () => Buffer.from(await trang.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#0ea5a4'; g.fillRect(0, 0, 300, 200); return c.toDataURL('image/jpeg').split(',')[1]; }), 'base64'))() });
+    await trang.waitForSelector('#mod_qc .mqc-anh img', { timeout: 10000 });
+    await trang.screenshot({ path: join(ANH_CHUP, 'qc-2-loi-dien-thoai.png') });
+    const rong = await trang.evaluate(() => document.documentElement.scrollWidth);
+    dung(rong <= 390, 'không tràn ngang (' + rong + 'px)');
+    await trang.click('#mod_qc [data-gui]');
+    await trang.waitForSelector('#mod_qc .mqc-chip:has-text("Đã gửi")', { timeout: 10000 });
+    bang(m.sql('SELECT trang_thai FROM qc_ticket')[0].trang_thai, 'cho_sm');
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await dt.trinh.close(); }
+  const mt = await moTrinhDuyet(m, { width: 1360, height: 900 });
+  try {
+    await dangNhapUI(mt.trang, 'truongqc');
+    await mt.trang.waitForSelector('#mod_qc .mqc-the', { state: 'visible', timeout: 10000 });
+    await mt.trang.screenshot({ path: join(ANH_CHUP, 'qc-3-truong-may-tinh.png') });
+    await mt.trang.click('#mod_qc [data-cauhinh]');
+    await mt.trang.waitForSelector('#mqcClTxt');
+    await mt.trang.screenshot({ path: join(ANH_CHUP, 'qc-4-cau-hinh.png') });
+    bang(mt.loiJS.length, 0, 'lỗi JS: ' + mt.loiJS.join(' | '));
+  } finally { await mt.trinh.close(); }
+});
+
 await chayTatCa();
