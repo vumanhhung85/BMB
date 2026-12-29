@@ -213,6 +213,8 @@
 .mtt-xuat{position:sticky;bottom:78px;z-index:5;display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--pri);color:var(--on-pri);border-radius:14px;padding:8px 12px;margin-top:10px;box-shadow:var(--shadow)}
 .mtt-lop{position:fixed;inset:0;z-index:180;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center;animation:mttMo .18s both}
 @keyframes mttMo{from{opacity:0}}
+.mtt-tam.mtt-lac{animation:mttLac .32s ease}
+@keyframes mttLac{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}85%{transform:translateX(-3px)}}
 .mtt-tam{width:min(860px,100%);max-height:94vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -20px 60px -20px rgba(0,0,0,.5);animation:mttKeo .25s both;-webkit-overflow-scrolling:touch}
 @media(min-width:900px){.mtt-lop{align-items:center}.mtt-tam{width:min(1100px,94vw);border-radius:22px;max-height:94vh}}
 @media(min-width:900px){.mtt-lop[data-ten="qr"] .mtt-tam{width:860px;max-width:94vw}}
@@ -571,7 +573,14 @@
     const d = document.createElement('div');
     d.className = 'mtt-lop'; d.dataset.ten = ten || '';
     d.innerHTML = `<div class="mtt-tam" role="dialog" aria-modal="true">${html}</div>`;
-    d.addEventListener('click', e => { if (e.target === d) dongLop(); });
+    // Bấm ra vùng tối chỉ đóng lớp để XEM. Lớp đang nhập liệu thì không đóng, và phải bấm xuống + thả ra đều ở vùng tối:
+    // bôi chữ trong ô rồi thả chuột ngoài khung cũng sinh ra 'click' vào vùng tối (BMB 29/12: đang lập phiếu bị thoát ra).
+    let xuong = null; d.addEventListener('pointerdown', e => { xuong = e.target; });
+    d.addEventListener('click', e => {
+      if (e.target !== d || xuong !== d) return;
+      if (!['sua', 'kep'].includes(ten) && !d.querySelector('input:not([type="hidden"]):not([type="file"]),textarea,select')) return dongLop();
+      const t = d.firstElementChild; t.classList.remove('mtt-lac'); void t.offsetWidth; t.classList.add('mtt-lac');
+    });
     d.addEventListener('click', bamChung); d.addEventListener('change', doiChung); d.addEventListener('input', goChung);
     document.body.appendChild(d); LOP.push(d); C.moModalCoBack(); document.body.style.overflow = 'hidden';
     return d;
@@ -586,6 +595,24 @@
     return true;
   }
   const lopTen = ten => LOP.find(d => d.dataset.ten === ten);
+  /** Đóng đúng lớp d (việc chạy xong mới đóng mà người dùng đã tự đóng lớp đó thì thôi, không đóng nhầm lớp bên dưới). */
+  const dongDung = d => { if (d && LOP[LOP.length - 1] === d) dongLop(); };
+  /** Phiếu đang lập có gì chưa lưu? So với lúc mở form. File đã ở máy chủ (có id) thêm / xoá là lưu ngay nên không tính. */
+  const dauSua = s => JSON.stringify([s.loai, s.muaNcc, s.boPhan, s.bgdDuyet, s.chiNhanhId, s.gap, s.lyDoGap, s.noiDung, s.hanThanhToan, s.nhanTen, s.nhanNganHang, s.nhanStk, s.ung || [], s.nccTk || {}, s.files.filter(f => !f.id).map(f => f.k),
+    s.dong.map(x => [x.noiDung, x.luong, x.hangMucMa, x.nccMa, x.tenTrenChungTu, x.loaiChungTu, x.soHoaDon, x.ngayChungTu, String(x.soTien), String(x.soTienChungTu), x.maSuCo, x.noiNhan,
+      (x.kep || []).filter(k => !(x.kepCu || []).some(id => 's' + id === k)), (x.kepCu || []).filter(id => !(x.kep || []).includes('s' + id) && s.files.some(f => f.id === id))])]);
+  const chuaLuu = () => !!SUA && (SUA.dangLuu || dauSua(SUA) !== SUA.goc);
+  /** Trước khi đóng form lập phiếu. true = giữ form lại (đang lưu, hoặc còn phần chưa lưu nên hỏi trước). */
+  function giuSua() {
+    if (!chuaLuu()) return false;
+    if (SUA.dangLuu) { C.toast('Đang lưu phiếu, chờ một chút.', 'bad'); return true; }
+    const d = moLop(`<div class="mtt-dau"><h4>📝 Phiếu chưa lưu</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
+      <div class="mtt-than" style="padding-bottom:16px"><p style="margin:0 0 14px">Phần bạn vừa nhập chưa được lưu. Đóng bây giờ sẽ mất.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-y" data-act="dong">✍️ Nhập tiếp</button><button type="button" class="btn btn-ok" id="mttThoatLuu">💾 Lưu nháp</button><button type="button" class="btn btn-ghost" id="mttThoatBo" style="color:var(--bad,#DC2626)">Bỏ phần vừa nhập</button></div></div>`, 'thoat');
+    d.querySelector('#mttThoatLuu').onclick = () => { dongDung(d); luuSua(false, lopTen('sua').querySelector('[data-act="luuNhap"]')); };
+    d.querySelector('#mttThoatBo').onclick = () => { dongDung(d); dongDung(lopTen('sua')); };
+    return true;
+  }
 
   /* ───────── chi tiết phiếu ───────── */
   async function moChiTiet(ma) {
@@ -1176,8 +1203,8 @@
         ${canhBao.map(c => `<div class="mtt-canh">${txt(c)}</div>`).join('')}
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn btn-y" id="mttChonLai">↩️ Chọn lại</button><button type="button" class="btn btn-ghost" id="mttVanChon">Vẫn chọn</button></div></div>`, 'lech');
       let xong = false;
-      d.querySelector('#mttVanChon').onclick = () => { xong = true; dongLop(); ok(true); };
-      d.querySelector('#mttChonLai').onclick = () => { xong = true; dongLop(); ok(false); };
+      d.querySelector('#mttVanChon').onclick = () => { xong = true; dongDung(d); ok(true); };
+      d.querySelector('#mttChonLai').onclick = () => { xong = true; dongDung(d); ok(false); };
       new MutationObserver((_, o) => { if (!d.isConnected) { o.disconnect(); if (!xong) ok(false); } }).observe(document.body, { childList: true });
     });
   }
@@ -1308,7 +1335,7 @@
         <div class="mtt-than" style="padding-bottom:16px"><p style="margin:0 0 12px">${esc(cau)}</p>
         <div style="display:flex;gap:8px"><button type="button" class="btn btn-y" id="mttDongY">${esc(nut)}</button><button type="button" class="btn btn-ghost" data-act="dong">Thôi</button></div></div>`, 'hoi');
       let xong = false;
-      d.querySelector('#mttDongY').onclick = () => { xong = true; dongLop(); ok(true); };
+      d.querySelector('#mttDongY').onclick = () => { xong = true; dongDung(d); ok(true); };
       new MutationObserver((_, o) => { if (!d.isConnected) { o.disconnect(); if (!xong) ok(false); } }).observe(document.body, { childList: true });
     });
   }
@@ -1337,7 +1364,7 @@
         <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn btn-y" id="mttHoiOk">Xác nhận</button><button type="button" class="btn btn-ghost" data-act="dong">Thôi</button></div></div>`, 'hoi');
       let xong = false;
       const t = d.querySelector('#mttHoi'); setTimeout(() => t.focus(), 50);
-      d.querySelector('#mttHoiOk').onclick = () => { const v = t.value.trim(); if (batBuoc && !v) return C.toast('Nhập lý do.', 'bad'); xong = true; const c = d.querySelector('[name="mttVe"]:checked'); dongLop(); ok(traChon ? { chu: v, chon: c ? c.value : '' } : v); };
+      d.querySelector('#mttHoiOk').onclick = () => { const v = t.value.trim(); if (batBuoc && !v) return C.toast('Nhập lý do.', 'bad'); xong = true; const c = d.querySelector('[name="mttVe"]:checked'); dongDung(d); ok(traChon ? { chu: v, chon: c ? c.value : '' } : v); };
       new MutationObserver((_, o) => { if (!d.isConnected) { o.disconnect(); if (!xong) ok(null); } }).observe(document.body, { childList: true });
     });
   }
@@ -1521,6 +1548,7 @@
       ung: d.loai === 'hoan_tien' ? (d.ung || []).map(u => u.ma) : undefined }
       : { ma: '', loai: bpMoi === 'mua_hang' ? 'tra_ncc' : 'hoan_tien', muaNcc: bpMoi === 'mua_hang', boPhan: bpMoi, bgdDuyet: '', chiNhanhId: cn.length === 1 ? cn[0].id : '', gap: false, lyDoGap: '', noiDung: '', hanThanhToan: '', ...tkCuaToi(), dong: [dongMoi()], files: [] };
     if (them) Object.assign(SUA, them);   // mở từ nút "quyết toán khoản này"
+    SUA.goc = dauSua(SUA);
     const cu = lopTen('sua');
     if (!NH) napNH().then(() => veLaiSua());
     if (cu) cu.querySelector('.mtt-tam').innerHTML = htmlSua(); else moLop(htmlSua(), 'sua');
@@ -1658,7 +1686,7 @@
     d.querySelector('#mttHOk').onclick = () => lamRoi(async () => {
       const g = id => d.querySelector(id).value.trim();
       const j = await goi('tt_hm_luu', { ten: g('#mttHTen'), luongGoiY: g('#mttHLuong'), maKeToan: g('#mttHMa') });
-      await taiDM(); dongLop();
+      await taiDM(); dongDung(d);
       if (SUA && SUA.dong[i]) SUA.dong[i].hangMucMa = j.ma;
       veLaiSua(); C.toast('Đã thêm hạng mục ' + j.ma, 'ok');
     }, d.querySelector('#mttHOk'));
@@ -1679,7 +1707,7 @@
     d.querySelector('#mttNOk').onclick = () => lamRoi(async () => {
       const g = id => d.querySelector(id).value.trim();
       const j = await goi('tt_ncc_luu', { ten: g('#mttNTen'), mst: g('#mttNMst'), sdt: g('#mttNSdt'), nganHang: g('[data-nh]'), maNh: g('[data-manh]'), soTk: g('#mttNStk'), chuTk: g('#mttNChu'), maKeToan: g('#mttNMa') });
-      await taiDM(); dongLop();
+      await taiDM(); dongDung(d);
       if (SUA && SUA.dong[i]) SUA.dong[i].nccMa = j.ma;
       veLaiSua(); C.toast('Đã thêm nhà cung cấp ' + j.ma, 'ok');
     }, d.querySelector('#mttNOk'));
@@ -1690,6 +1718,7 @@
     if (gui && s.boPhan === 'truc_tiep') { const k = s.dong.findIndex(d => !d.hangMucMa); if (k >= 0) return C.toast(LOI.CAN_HANG_MUC.replace('{dong}', k + 1), 'bad'); }
     const thieu = s.loai === 'tam_ung' ? -1 : s.dong.findIndex(d => !d.luong);
     if (thieu >= 0) { C.toast(LOI.CAN_LUONG.replace('{dong}', thieu + 1), 'bad'); const o = lopTen('sua').querySelector('.mtt-sd[data-i="' + thieu + '"]'); if (o) o.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    s.dangLuu = true;
     await lamRoi(async () => {
       if (s.loai === 'hoan_tien' && !s.ungCo) await napUng();
       let ma = s.ma;
@@ -1712,11 +1741,12 @@
         tb = 'Đã gửi ' + ma + ' → ' + tenBuoc(g.buoc);
         if (coTrung(g.trung)) C.toast('⚠️ Phiếu có dấu hiệu trùng — kế toán sẽ kiểm tra.', 'bad');
       }
-      dongLop();
+      const l = lopTen('sua'); while (l && LOP.includes(l)) dongLop();   // có lớp nào mở thêm trong lúc lưu thì đóng cùng
       C.toast(tb, 'ok');
       await moChiTiet(ma);
       taiDS(true);
     }, nut);
+    s.dangLuu = false;
   }
 
   /* ───────── danh mục / cài đặt ───────── */
@@ -1792,7 +1822,7 @@
       const b = { ma: n.ma || undefined };
       d.querySelectorAll('[data-n]').forEach(el => { b[el.dataset.n] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
       b.nganHang = d.querySelector('[data-nh]').value.trim(); b.maNh = d.querySelector('[data-manh]').value;
-      await goi('tt_ncc_luu', b); await taiDM(); dongLop(); veDanhMuc(); C.toast('Đã lưu nhà cung cấp.', 'ok');
+      await goi('tt_ncc_luu', b); await taiDM(); dongDung(d); veDanhMuc(); C.toast('Đã lưu nhà cung cấp.', 'ok');
     }, d.querySelector('#mttNccOk'));
   }
   function moHmForm(h) {
@@ -1808,7 +1838,7 @@
     d.querySelector('#mttHmOk').onclick = () => lamRoi(async () => {
       const b = { ma: h.ma || undefined };
       d.querySelectorAll('[data-h]').forEach(el => { b[el.dataset.h] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
-      await goi('tt_hm_luu', b); await taiDM(); dongLop(); veDanhMuc(); C.toast('Đã lưu hạng mục.', 'ok');
+      await goi('tt_hm_luu', b); await taiDM(); dongDung(d); veDanhMuc(); C.toast('Đã lưu hạng mục.', 'ok');
     }, d.querySelector('#mttHmOk'));
   }
   /* ───────── nhập danh mục từ file Excel của MIS ───────── */
@@ -1866,7 +1896,7 @@
         <button type="button" class="btn btn-y" id="mttMisOk">✅ Nhập vào hệ thống</button></div>`, 'mis');
       d.querySelector('#mttMisOk').onclick = () => lamRoi(async () => {
         const r = await goi('tt_nhap_mis', body);
-        await taiDM(); AX = null; dongLop(); veDanhMuc();
+        await taiDM(); AX = null; dongDung(d); veDanhMuc();
         C.toast('Đã nhập ' + r.ncc.moi + ' nhà cung cấp, ' + r.hangMuc.moi + ' hạng mục, ' + r.boPhan.luu + ' mã bộ phận.', 'ok');
       }, d.querySelector('#mttMisOk'));
     });
@@ -2261,7 +2291,7 @@
       d.querySelector('#mttHmLuu').onclick = e => {
         const ds = o.filter(x => x.checked).map(x => x.value), an = j.giao.filter(m => !j.hangMuc.some(h => h.ma === m));   // mục đang ẩn: giữ nguyên
         if (!ds.length) return C.toast('Chọn ít nhất 1 hạng mục. Muốn ngừng hẳn quyền lập đề nghị thì báo admin.', 'bad');
-        lamRoi(async () => { await goi('tt_hm_giao_luu', { taikhoan: u, ds: ds.concat(an) }); dongLop(); UQ.soHm = Object.assign({}, UQ.soHm, { [u]: ds.length }); uqVeDs(); C.toast('Đã lưu ' + ds.length + ' hạng mục cho ' + ten + '.', 'ok'); }, e.currentTarget);
+        lamRoi(async () => { await goi('tt_hm_giao_luu', { taikhoan: u, ds: ds.concat(an) }); dongDung(d); UQ.soHm = Object.assign({}, UQ.soHm, { [u]: ds.length }); uqVeDs(); C.toast('Đã lưu ' + ds.length + ' hạng mục cho ' + ten + '.', 'ok'); }, e.currentTarget);
       };
     }, a);
   }
@@ -2363,7 +2393,7 @@
     const the = t.closest('[data-mo]'); if (the && !t.closest('[data-act]')) return moChiTiet(the.dataset.mo);
     const a = t.closest('[data-act]'); if (!a) return;
     const act = a.dataset.act;
-    if (act === 'dong') { const l = a.closest('.mtt-lop'); if (l && LOP[LOP.length - 1] === l) dongLop(); return; }
+    if (act === 'dong') { const l = a.closest('.mtt-lop'); if (l && LOP[LOP.length - 1] === l && !(l.dataset.ten === 'sua' && giuSua())) dongLop(); return; }
     if (act === 'lap') return moSua(null);
     if (act === 'taiLai') return taiDS();
     if (act === 'kbView') { VIEW = a.dataset.v === 'ds' ? 'ds' : 'kb'; try { localStorage.setItem('bmb_tt_view', VIEW); } catch (e2) {} return veDS(); }
@@ -2673,6 +2703,7 @@
     dongKhiBack: function () {
       const d = LOP[LOP.length - 1]; if (!d) return false;
       if (d._dong) { d._dong(); return true; }
+      if (d.dataset.ten === 'sua' && chuaLuu()) { C.moModalCoBack(); giuSua(); return true; }   // còn phần chưa lưu: trả lại nấc vừa lùi, giữ form
       return dongLop(true);
     }
   };

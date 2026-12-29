@@ -3421,6 +3421,56 @@ kb('Thanh toán · ô ngày kiểu Việt Nam và hạng mục gõ để tìm ('
   } finally { await trinh.close(); }
 });
 
+for (const [ten, rong, cao] of [['điện thoại 390px', 390, 844], ['máy tính', 1280, 860]])
+kb('Thanh toán · đang lập phiếu không bị thoát ra (' + ten + '): bôi chữ kéo ra ngoài, bấm vùng tối, Back, ✕ đều giữ phần đang gõ; đóng lớp con không đóng nhầm form', async () => {
+  const m = await ttDuLieu();
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: rong, height: cao });
+  try {
+    await dangNhapUI(trang, 'ql01');
+    await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero');
+    const S = '.mtt-lop[data-ten="sua"]', T = '.mtt-lop[data-ten="thoat"]', ND = S + ' [data-f="noiDung"]', cho = () => trang.waitForTimeout(350);
+    const con = async nhan => { await cho(); dung(await trang.$(S), nhan + ': form còn mở'); bang(await trang.inputValue(ND), 'Mua đồ dùng phòng hát', nhan + ': còn chữ'); };
+    const mo = async () => { await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(S); await cho(); };
+    // chưa gõ gì: Back / ✕ đóng luôn, không hỏi
+    await mo(); await trang.goBack(); await trang.waitForSelector(S, { state: 'detached' });
+    await mo(); await trang.click(S + ' .mtt-dau [data-act="dong"]'); await trang.waitForSelector(S, { state: 'detached' }); await cho();
+    await mo(); await trang.fill(ND, 'Mua đồ dùng phòng hát');
+    // vùng tối còn chừa: máy tính ở hai bên, điện thoại ở phía trên khung
+    const khung = await (await trang.$(S + ' .mtt-tam')).boundingBox(), ngoai = khung.x > 10 ? [khung.x / 2, 300] : [200, khung.y / 2];
+    dung(ngoai[0] > 2 && ngoai[1] > 2, 'có vùng tối để bấm');
+    const b = await (await trang.$(ND)).boundingBox();
+    await trang.mouse.move(b.x + 60, b.y + b.height / 2); await trang.mouse.down(); await trang.mouse.move(...ngoai, { steps: 6 }); await trang.mouse.up(); await con('bôi chữ rồi thả chuột ngoài khung');
+    await trang.mouse.click(...ngoai); await con('bấm vùng tối'); dung(!(await trang.$(T)), 'bấm vùng tối không hỏi');
+    await trang.goBack(); await trang.waitForSelector(T); await con('Back lần 1');
+    await trang.waitForTimeout(200); await trang.screenshot({ path: join(ANH_CHUP, '145-tt-phieu-chua-luu-' + rong + '.png') });
+    await trang.goBack(); await trang.waitForSelector(T, { state: 'detached' }); await con('Back lần 2 = nhập tiếp');
+    await trang.click(S + ' .mtt-dau [data-act="dong"]'); await trang.click(T + ' .btn-y'); await trang.waitForSelector(T, { state: 'detached' }); await con('✕ rồi Nhập tiếp');
+    // lớp con: bấm đúp ✕ và bấm vùng tối
+    const nccMoi = await trang.$(S + ' [data-act="nccNhanh"]'); dung(nccMoi, 'có nút thêm nhà cung cấp');
+    await nccMoi.click(); await trang.waitForSelector('.mtt-lop[data-ten="ncc"]'); await trang.dblclick('.mtt-lop[data-ten="ncc"] [data-act="dong"]'); await cho();
+    if (await trang.$(T)) { await trang.click(T + ' .btn-y'); await cho(); }
+    await con('bấm đúp ✕ lớp con');
+    // xem ảnh rồi bấm đúp nút đóng
+    const [fc] = await Promise.all([trang.waitForEvent('filechooser'), trang.click(S + ' [data-act="suaThemFile"]')]);
+    await fc.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+    await trang.click(S + ' [data-act="xemMuc"]'); await trang.waitForSelector('#anhXemModal.show'); await cho();
+    await trang.evaluate(() => { dongAnhXemNut(); dongAnhXemNut(); }); await con('bấm đúp nút đóng ảnh');
+    // hai lớp tự đóng liền nhau thì lớp dưới cùng vẫn còn
+    await trang.evaluate(() => { moModalCoBack(); moModalCoBack(); dongModalCoBack(); dongModalCoBack(); }); await con('đóng hai lớp liền nhau');
+    // ✕ → Lưu nháp: vào máy chủ, đóng form, mở phiếu
+    await trang.click(S + ' [data-luong="dichvu"]');
+    await trang.fill(S + ' [data-i="0"] [data-k="noiDung"]', 'Pin remote'); await trang.fill(S + ' [data-i="0"] [data-k="soTien"]', '95000');
+    await trang.click(S + ' .mtt-dau [data-act="dong"]'); await trang.click('#mttThoatLuu');
+    await trang.waitForSelector(S, { state: 'detached', timeout: 8000 }).catch(async () => { throw new Error('chưa lưu: ' + await trang.textContent('#toast')); });
+    await trang.waitForSelector('.mtt-lop[data-ten="ct"]'); bang(m.sql('SELECT noi_dung, trang_thai FROM tt_yeu_cau').map(x => x.noi_dung + '|' + x.trang_thai).join(), 'Mua đồ dùng phòng hát|nhap');
+    await cho(); await trang.goBack(); await trang.waitForSelector('.mtt-lop', { state: 'detached' });
+    // ✕ → Bỏ phần vừa nhập
+    await mo(); await trang.fill(ND, 'bỏ'); await trang.click(S + ' .mtt-dau [data-act="dong"]'); await trang.click('#mttThoatBo'); await trang.waitForSelector('.mtt-lop', { state: 'detached' }); await cho();
+    bang(m.sql('SELECT COUNT(*) n FROM tt_yeu_cau')[0].n, 1); dung(await trang.isVisible('.mtt-hero'), 'vẫn ở tab Thanh toán');
+    bang(loiJS.length, 0, loiJS.join('; '));
+  } finally { await trinh.close(); }
+});
+
 for (const [ten, rong, cao] of [['điện thoại 360px', 360, 780], ['máy tính', 1280, 860]])
 kb('Thanh toán · kế toán trưởng chỉnh hạng mục cho người đề nghị trực tiếp (' + ten + '): tìm, tick, bỏ tick, lưu; chỉ người admin đã cấp quyền mới có nút', async () => {
   const m = await ttDuLieu(), admin = await m.dangNhap('admin'), ktt = await m.dangNhap('ktt');

@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.29-8">
+<meta name="bmb-phien-ban" content="2026.12.29-9">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -4245,7 +4245,8 @@ function vuaAnh(){ ZOOM.s = 1; ZOOM.x = ZOOM.y = 0; ZOOM.ngon.clear(); const i =
 })();
 /** Đóng "bằng tay" (nút ✕/tap ra ngoài/phím Esc) — trả lại đúng 1 nấc lịch sử đã mượn lúc mở, không
  *  thì bấm back điện thoại sau đó bị lệch (xem khối "Xử lý nút back điện thoại" cạnh modal Lịch sử). */
-function dongAnhXemNut(){ closeXemAnh(); dongModalCoBack(); }
+function dongAnhXemNut(){ if(!$('anhXemModal').classList.contains('show')) return;   // bấm đúp nút đóng: chỉ đóng ảnh, không lùi thêm nấc của lớp bên dưới
+  closeXemAnh(); dongModalCoBack(); }
 /** Vuốt ngang trên điện thoại để đổi ảnh — ngưỡng 50px tránh nhận nhầm lúc chỉ chạm nhẹ. Vuốt sang
  *  trái (kéo tay từ phải qua trái, dx âm) = ảnh kế tiếp; vuốt phải = ảnh trước, đúng thói quen lướt
  *  ảnh thông thường trên điện thoại. */
@@ -4288,12 +4289,14 @@ function dongLichSuNut(){ closeLichSu(); dongModalCoBack(); }
    tức — đây là giới hạn chung mọi app web/PWA; nếu app được mở từ icon riêng/bookmark như thường lệ,
    đây là nấc lịch sử đầu tiên của phiên nên back tiếp theo sẽ thoát hẳn) (mới, 20/09/2026). */
 let NGAN_XEP_MODAL = 0;          // đang mượn bao nhiêu nấc lịch sử cho modal (0 = màn hình chính)
+let CHO_LUI_MODAL = 0;           // số nấc tự lùi còn chờ: đóng 2 lớp liền nhau thì lùi lần lượt, không để lần lùi thứ hai bị hiểu là người dùng bấm Back
 let DANG_TU_DONG_MODAL = false;  // true khi chính ta vừa gọi history.back() để đóng modal — bỏ qua popstate đó, không xử lý lại
 
 function moModalCoBack(){ NGAN_XEP_MODAL++; history.pushState({ bmbModal:true }, ''); }
 function dongModalCoBack(){   // gọi khi NGƯỜI DÙNG tự đóng modal bằng tay (nút ✕/tap ra ngoài/phím Esc)
   if(NGAN_XEP_MODAL <= 0) return;
   NGAN_XEP_MODAL--;
+  if(++CHO_LUI_MODAL > 1) return;   // đang chờ lần lùi trước xong (popstate bên dưới lùi tiếp)
   DANG_TU_DONG_MODAL = true;
   history.back();
 }
@@ -4305,7 +4308,7 @@ function dongModalTrenCungKhiBack(){   // trả về true nếu vừa đóng đ�
   return false;
 }
 window.addEventListener('popstate', () => {
-  if(DANG_TU_DONG_MODAL){ DANG_TU_DONG_MODAL = false; return; }
+  if(DANG_TU_DONG_MODAL){ if(--CHO_LUI_MODAL > 0) history.back(); else DANG_TU_DONG_MODAL = false; return; }
   if(dongModalTrenCungKhiBack()) return;
   if($('veQLBT').style.display !== 'none'){ veQuanLyBaoTri(); history.pushState({ bmbBase:true }, ''); return; }   // Back ở trang con = về trang mẹ
   if(!confirm('Bạn có chắc muốn thoát ứng dụng?')) history.pushState({ bmbBase:true }, '');
