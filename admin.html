@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.29-11">
+<meta name="bmb-phien-ban" content="2026.12.29-12">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -552,6 +552,10 @@ button.stat:hover{border-color:var(--pri);transform:translateY(-1px)}
   border:2px solid var(--info);border-radius:50%;box-shadow:0 0 0 5px var(--info-bg),0 4px 10px rgba(0,0,0,.3)}
 
 /* modal "Lịch sử & trao đổi" */
+#banMoi{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:160;display:flex;align-items:center;gap:10px;white-space:nowrap;
+  padding:8px 8px 8px 16px;border-radius:999px;background:linear-gradient(90deg,#6d28d9,#db2777,#ea580c);color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(40,10,80,.35);animation:banMoiVao .35s ease both}
+#banMoi button{border:0;border-radius:999px;padding:7px 14px;font:inherit;background:#ffd23f;color:#2a0f4a;cursor:pointer}
+@keyframes banMoiVao{from{opacity:0;transform:translate(-50%,140%)}}
 .bmb-lac{animation:bmbLac .32s ease}
 @keyframes bmbLac{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 #modalOverlay{position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(3px);
@@ -2021,17 +2025,62 @@ const MODULES = {
   daotao: { src:'mod/daotao.js', ten:'Đào tạo' },   // 28/12/2026: học viên = nhân viên có tài khoản riêng; L&D theo quyền DAOTAO.*   // 23/12/2026: chương trình khuyến mãi, trò chơi, kho mã iPOS — quyền MARKETING.* (Phòng Marketing)   // 19/12/2026: nhân viên, giao quản lý chi nhánh (1 chi nhánh 1 quản lý), trực thay, vùng — quyền NHANSU.PHANCONG   // 14/12/2026: đề nghị thanh toán + duyệt + UNC; chỉ hiện khi được tick quyền THANHTOAN.*   // 24/11/2026: giao diện Đặt phòng; DỮ LIỆU đơn + thông báo vẫn ở vỏ
 };
 let MOD_VIEW_CHO = '', MOD_VIEW_HIEN = '';   // view con được yêu cầu / đang hiện (để tô thanh bên + tiêu đề)
+/* ─── CÓ BẢN MỚI (29/12/2026: "chuNgay is not defined") ───
+   Module mod/*.js tải khi mở tab lần đầu và máy chủ web luôn trả file MỚI NHẤT, còn trang này có thể đã mở từ trước lần đưa bản.
+   Trang cũ + module mới là lỗi. Nên trước khi tải module phải hỏi số bản: đã cũ thì tải lại cả trang (đang gõ dở thì hỏi trước).
+   Quay lại app hoặc để mở lâu thì chỉ hiện nút "Tải lại", không tự tải (đi chụp ảnh rồi quay lại không được mất form). */
+let BAN_MOI = '', HOI_BAN = null, HOI_BAN_LUC = 0;
+const soBan = v => String(v || '').split(/\D+/).map(Number);
+const moiHon = (a, b) => { const x = soBan(a), y = soBan(b); for(let i = 0; i < 4; i++){ if((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; };
+function hoiBanMoi(){
+  if(HOI_BAN && Date.now() - HOI_BAN_LUC < 30000) return HOI_BAN;   // vừa hỏi xong thì dùng lại
+  HOI_BAN_LUC = Date.now();
+  HOI_BAN = Promise.race([
+    fetch(location.pathname, { cache:'no-cache' }).then(r => r.ok ? r.text() : ''),
+    new Promise(ok => setTimeout(ok, 4000, ''))
+  ]).then(t => {
+    const v = (/<meta name="bmb-phien-ban" content="([^"]+)"/.exec(t) || [])[1] || '';
+    if(v && PHIEN_BAN_GD && moiHon(v, PHIEN_BAN_GD)) BAN_MOI = v;
+    return BAN_MOI;
+  }).catch(() => BAN_MOI);
+  return HOI_BAN;
+}
+const DA_GO = new Set();   // ô người dùng đã gõ (xem lớp chặn KHUNG_NOI)
+const dangGoDo = () => !!khungTrenCung() || [...DA_GO].some(o => o.isConnected && o.value && o.value !== o.defaultValue)
+  || !!((window.SC_ANH && window.SC_ANH.length) || (window.SC_ANH_XONG && window.SC_ANH_XONG.length));
+const hoiTaiLai = () => confirm('App vừa có bản mới. Tải lại trang ngay? Phần đang gõ dở sẽ mất.');
+function baoBanMoi(){
+  if($('banMoi')) return;
+  const d = document.createElement('div'); d.id = 'banMoi'; d.setAttribute('role', 'status');
+  d.innerHTML = '<span>✨ App có bản mới</span><button type="button">Tải lại</button>';
+  d.querySelector('button').onclick = () => { if(!dangGoDo() || hoiTaiLai()) location.reload(); };
+  document.body.appendChild(d);
+}
+async function chanBanCu(tab){
+  const v = await hoiBanMoi(); if(!v) return;
+  // Đã tải lại vì bản này mà vẫn nhận trang cũ (mạng phân phối chưa cập nhật xong) → không tải lại vòng vòng
+  if(sessionStorage.getItem('bmb_tai_lai') === v) return baoBanMoi();
+  if(dangGoDo() && !hoiTaiLai()){ baoBanMoi(); throw new Error('BAN_CU'); }
+  sessionStorage.setItem('bmb_tai_lai', v);
+  if(tab) history.replaceState(history.state, '', location.pathname + location.search + '#' + tab);   // mở lại đúng tab (nếu tab đó có đường dẫn)
+  location.reload();
+  await new Promise(() => {});   // chờ trang tải lại, không nạp gì thêm
+}
+function kiemBanDinhKy(){ if(!document.hidden && SESSION) hoiBanMoi().then(v => { if(v) baoBanMoi(); }); }
+document.addEventListener('visibilitychange', kiemBanDinhKy);
+setInterval(kiemBanDinhKy, 10 * 60000);
 const _napMod = {};
 function napModule(k){
   if(window.BMB_MOD && window.BMB_MOD[k]) return Promise.resolve(window.BMB_MOD[k]);
   if(_napMod[k]) return _napMod[k];
-  _napMod[k] = new Promise((ok, loi) => {
+  _napMod[k] = chanBanCu(k).then(() => new Promise((ok, loi) => {
     const s = document.createElement('script');
     s.src = MODULES[k].src + '?v=' + MOD_VER;
-    s.onload = () => (window.BMB_MOD && window.BMB_MOD[k]) ? ok(window.BMB_MOD[k]) : (delete _napMod[k], loi(new Error('MODULE')));
-    s.onerror = () => { delete _napMod[k]; loi(new Error('MODULE')); };
+    s.onload = () => (window.BMB_MOD && window.BMB_MOD[k]) ? ok(window.BMB_MOD[k]) : loi(new Error('MODULE'));
+    s.onerror = () => loi(new Error('MODULE'));
     document.head.appendChild(s);
-  });
+  }));
+  _napMod[k].catch(() => { delete _napMod[k]; });
   return _napMod[k];
 }
 /* Module PHỤ (không phải tab): nạp khi cần, vd hộp "Phân quyền" (mod/quyen.js). Cùng cầu nối MOD_CTX. */
@@ -2043,13 +2092,14 @@ const _napPhu = {};
 function napModulePhu(k){
   if(window.BMB_MOD && window.BMB_MOD[k]) return Promise.resolve(window.BMB_MOD[k]);
   if(_napPhu[k]) return _napPhu[k];
-  _napPhu[k] = new Promise((ok, loi) => {
+  _napPhu[k] = chanBanCu('').then(() => new Promise((ok, loi) => {
     const s = document.createElement('script');
     s.src = MODULES_PHU[k].src + '?v=' + MOD_VER;
-    s.onload = () => (window.BMB_MOD && window.BMB_MOD[k]) ? ok(window.BMB_MOD[k]) : (delete _napPhu[k], loi(new Error('MODULE')));
-    s.onerror = () => { delete _napPhu[k]; loi(new Error('MODULE')); };
+    s.onload = () => (window.BMB_MOD && window.BMB_MOD[k]) ? ok(window.BMB_MOD[k]) : loi(new Error('MODULE'));
+    s.onerror = () => loi(new Error('MODULE'));
     document.head.appendChild(s);
-  });
+  }));
+  _napPhu[k].catch(() => { delete _napPhu[k]; });
   return _napPhu[k];
 }
 /* ─── MODULE BẢO TRÌ (mod/baotri.js, 24/11/2026) ───
@@ -2104,6 +2154,7 @@ async function moModule(k){
     if(TAB !== k) return;   // người dùng đã chuyển tab khác trong lúc chờ
     m.mo(khung, MOD_CTX, view);
   }catch(e){
+    if(e.message === 'BAN_CU'){ khung.innerHTML = '<div class="empty"><div class="big">✨</div>App vừa có bản mới. Gõ xong phần đang dở rồi tải lại trang để mở '+esc(MODULES[k].ten)+'.<br><br><button class="btn btn-y btn-sm" type="button" onclick="location.reload()">Tải lại trang</button></div>'; return; }
     khung.innerHTML = '<div class="empty"><div class="big">📡</div>Không tải được '+esc(MODULES[k].ten)+'. Kiểm tra mạng rồi thử lại.<br><br>'+
       '<button class="btn btn-y btn-sm" type="button" onclick="switchTab(document.querySelector(\'.tab[data-t=&quot;'+k+'&quot;]\'))">Thử lại</button></div>';
   }
@@ -4349,6 +4400,7 @@ function lacKhung(k){
   const ghi = e => {
     const o = e.target;
     if(!e.isTrusted || !o.matches || !laO(o) || o.matches('.o-tim > .o-chu') || o.closest('[data-giu-bo]')) return;
+    if(o.closest('#app')) DA_GO.add(o);
     const k = o.closest(KHUNG_NOI); if(k) k._giuDaGo = true;
   };
   document.addEventListener('input', ghi, true);

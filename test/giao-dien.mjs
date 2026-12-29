@@ -3365,6 +3365,48 @@ kb('Thanh toán · thanh toán chung (điện thoại 390px): lập tiền nhà 
   } finally { await trinh.close(); }
 });
 
+kb('Đưa bản mới khi trang đang mở (29/12, "chuNgay is not defined"): mở tab mới thì tải lại trang rồi mới nạp; đang gõ dở thì hỏi; quay lại app chỉ hiện nút; không tải lại vòng vòng (điện thoại 390px)', async () => {
+  const m = await ttDuLieu();
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 800 });
+  const goc = readFileSync(join(GOC, 'admin.html'), 'utf8'), BAN = /name="bmb-phien-ban" content="([^"]+)"/.exec(goc)[1];
+  const moi = goc.replace('content="' + BAN + '"', 'content="2099.01.01-1"');
+  let coBan = false, trangMoi = true, soLanTai = 0; const hoi = []; let dongY = false;
+  // coBan: máy chủ đã có bản mới; trangMoi = false: mạng phân phối còn trả trang cũ khi tải lại
+  await trang.route(/bmb\.test\/admin\.html/, route => {
+    const laTrang = route.request().resourceType() === 'document'; if (laTrang) soLanTai++;
+    route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: coBan && (!laTrang || trangMoi) ? moi : goc });
+  });
+  trang.on('dialog', d => { hoi.push(d.message()); dongY ? d.accept() : d.dismiss(); });
+  const ban = () => trang.evaluate(() => PHIEN_BAN_GD);
+  const quayLai = () => trang.evaluate(() => { HOI_BAN_LUC = 0; document.dispatchEvent(new Event('visibilitychange')); });
+  try {
+    await dangNhapUI(trang, 'ql01'); await trang.waitForTimeout(600);
+    bang(await ban(), BAN); dung(!(await trang.$('#banMoi')), 'chưa có bản mới thì không hiện gì');
+    // quay lại app: chỉ hiện nút, không tự tải
+    coBan = true; soLanTai = 0; await quayLai(); await trang.waitForSelector('#banMoi', { timeout: 5000 });
+    bang(soLanTai, 0, 'không tự tải lại'); await trang.waitForTimeout(600); await trang.screenshot({ path: join(ANH_CHUP, '147-co-ban-moi.png') });
+    // mở tab chưa tải module → tải lại trang, vào đúng tab, rồi mới nạp module
+    await trang.evaluate(() => { HOI_BAN_LUC = 0; });
+    await trang.click('.tab[data-t="thanhtoan"]');
+    await trang.waitForFunction(() => typeof PHIEN_BAN_GD !== 'undefined' && PHIEN_BAN_GD === '2099.01.01-1', null, { timeout: 10000 });
+    await trang.waitForSelector('.mtt-hero', { timeout: 10000 }); bang(soLanTai, 1); bang(hoi.length, 0, 'chưa gõ gì thì không hỏi');
+    // đang gõ dở ở màn khác: hỏi, chọn ở lại thì không tải lại, không nạp module
+    coBan = false; await trang.evaluate(() => sessionStorage.clear()); await trang.goto('https://bmb.test/admin.html'); await trang.waitForSelector('#app .main'); await trang.waitForTimeout(800);
+    await trang.click('.tab[data-t="baotri"]'); await trang.waitForTimeout(400);
+    await trang.evaluate(() => { const t = document.createElement('textarea'); t.id = 'thuGo'; document.querySelector('#baotri').prepend(t); });
+    await trang.fill('#thuGo', 'đang mô tả lỗi'); coBan = true; soLanTai = 0; await trang.evaluate(() => { HOI_BAN_LUC = 0; });
+    await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('#banMoi', { timeout: 5000 });
+    await trang.waitForFunction(() => /vừa có bản mới/.test(document.getElementById('mod_thanhtoan').textContent));
+    bang(hoi.length, 1, 'hỏi trước'); bang(soLanTai, 0); bang(await trang.inputValue('#thuGo'), 'đang mô tả lỗi', 'chữ còn nguyên');
+    // mạng phân phối còn trả trang cũ: chỉ tải lại một lần
+    trangMoi = false; dongY = true; soLanTai = 0; await trang.evaluate(() => { HOI_BAN_LUC = 0; });
+    await trang.click('.tab[data-t="baotri"]'); await trang.click('.tab[data-t="thanhtoan"]');
+    await trang.waitForSelector('.mtt-hero', { timeout: 15000 }); await trang.waitForTimeout(1200);
+    bang(soLanTai, 1, 'không tải lại vòng vòng'); bang(await ban(), BAN);
+    bang(await tranNgang(trang), 0); bang(loiJS.length, 0, loiJS.join('; '));
+  } finally { await trinh.close(); }
+});
+
 kb('Trang khách index.html · khung giữ phòng: đã gõ tên thì bấm nền hay kéo chuột ra ngoài không đóng; chưa gõ gì thì bấm nền đóng; ✕ luôn đóng (điện thoại 390px)', async () => {
   const m = await taoMoiTruong();
   const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 800 });
