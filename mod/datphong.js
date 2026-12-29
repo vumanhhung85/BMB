@@ -130,7 +130,7 @@
     return '<article class="bk" data-s="' + esc(d.status) + '" id="mdp-' + esc(d.code) + '">' +
       '<div class="bk-top"><div>' +
         '<div class="bk-name">' + esc(d.name) + ' <span class="pill-s ' + esc(d.status) + '">' + label + '</span></div>' +
-        '<div style="font-size:13px;color:var(--txt-mute)">' + esc(d.branchName) + ' · gửi lúc ' + esc(String(d.createdAt || '').replace('T', ' ').slice(0, 16)) + '</div>' +
+        '<div style="font-size:13px;color:var(--txt-mute)">' + esc(d.branchName) + ' · gửi lúc ' + esc(chuNgay(d.createdAt)) + '</div>' +
       '</div><span class="bk-code">' + esc(d.code) + '</span></div>' +
       '<div class="bk-grid">' +
         '<div class="r"><i>Ngày</i><b>' + day.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' }) + '</b></div>' +
@@ -140,7 +140,7 @@
         (d.email ? '<div class="r"><i>Email</i><b style="font-weight:500;font-size:12.5px">' + esc(d.email) + '</b></div>' : '') +
       '</div>' +
       (d.note ? '<div class="bk-note">💬 ' + esc(d.note) + '</div>' : '') +
-      (d.handledBy ? '<div style="font-size:12.5px;color:var(--txt-mute);margin-bottom:10px">Xử lý bởi ' + esc(d.handledBy) + ' · ' + esc(String(d.handledAt || '').replace('T', ' ').slice(0, 16)) + '</div>' : '') +
+      (d.handledBy ? '<div style="font-size:12.5px;color:var(--txt-mute);margin-bottom:10px">Xử lý bởi ' + esc(d.handledBy) + ' · ' + esc(chuNgay(d.handledAt)) + '</div>' : '') +
       '<div class="bk-act">' +
         '<a class="btn btn-ghost btn-sm" href="tel:' + esc(d.phone) + '">📞 Gọi khách</a>' +
         (d.status === 'pending' && duyet ? nut('duyet', 'btn-ok', '✓ Duyệt') + nut('tuchoi', 'btn-bad', '✕ Từ chối') : '') +
@@ -162,7 +162,7 @@
     }
     var cu = { status: d.status, handledBy: d.handledBy, handledAt: d.handledAt }, p = C.phien() || {};
     btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Đang xử lý…';
-    d.status = status; d.handledBy = p.fullName || p.user; d.handledAt = new Date().toISOString();
+    d.status = status; d.handledBy = p.fullName || p.user; d.handledAt = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19);   // giờ Việt Nam, giống máy chủ trả về
     C.donDaDoi();                                    // số đếm trên tab + vẽ lại ngay (lạc quan)
     try {
       var j = await C.api({ action: 'update', code: code, status: status, reason: reason });
@@ -227,7 +227,7 @@
     var cols = ['code', 'branchName', 'date', 'startTime', 'endTime', 'duration', 'guests', 'name', 'phone', 'email', 'note', 'status', 'handledBy', 'handledAt', 'createdAt'];
     var head = ['Mã', 'Chi nhánh', 'Ngày', 'Bắt đầu', 'Kết thúc', 'Số giờ', 'Số người', 'Khách', 'Điện thoại', 'Email', 'Ghi chú', 'Trạng thái', 'Người xử lý', 'Lúc xử lý', 'Lúc đặt'];
     var csv = '﻿' + [head.join(',')].concat(rows.map(function (r) {
-      return cols.map(function (c) { return '"' + String(r[c] == null ? '' : r[c]).replace(/"/g, '""') + '"'; }).join(',');
+      return cols.map(function (c) { return '"' + (/^(date|handledAt|createdAt)$/.test(c) ? chuNgay(r[c]) : String(r[c] == null ? '' : r[c])).replace(/"/g, '""') + '"'; }).join(',');
     })).join('\r\n');
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

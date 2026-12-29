@@ -641,7 +641,7 @@
     const trungKy = kyPhi.length ? `<div class="mtt-canh">📅 <b>Khoản hằng tháng đã có phiếu:</b> ${kyPhi.map(t => esc(((DM.hangMuc || []).find(h => h.ma === t.hangMuc) || {}).ten || t.hangMuc) + ' tháng ' + esc(t.thang.slice(5) + '/' + t.thang.slice(0, 4)) + ' ở <a href="#" data-mo2="' + esc(t.ma) + '">' + esc(t.ma) + '</a>').join('; ')}. Kiểm tra xem có trả hai lần không.</div>` : '';
     const trung = trungKy + (d.trung && (d.trung.hoaDon.length || d.trung.file.length)
       ? `<div class="mtt-canh">⚠️ <b>Có thể trùng:</b> ${d.trung.hoaDon.map(t => 'số HĐ ' + esc(t.soHoaDon) + ' đã có ở <a href="#" data-mo2="' + esc(t.ma) + '">' + esc(t.ma) + '</a>').join('; ')}${d.trung.hoaDon.length && d.trung.file.length ? '; ' : ''}${d.trung.file.length ? 'file chứng từ giống phiếu ' + d.trung.file.map(x => '<a href="#" data-mo2="' + esc(x) + '">' + esc(x) + '</a>').join(', ') : ''}. Kiểm tra trước khi duyệt.</div>` : '');
-    const ls = (d.lichSu || []).map(l => `<div><b>${esc(HANH_DONG[l.hanhDong] || l.hanhDong)}</b>${l.buoc ? ' · ' + esc(tenBuoc(l.buoc)) : ''} — ${esc(l.tenNguoi)} <small>${gio(l.luc)}</small>${l.ghiChu ? '<br><small>' + esc(l.ghiChu) + '</small>' : ''}</div>`).join('');
+    const ls = (d.lichSu || []).map(l => `<div><b>${esc(HANH_DONG[l.hanhDong] || l.hanhDong)}</b>${l.buoc ? ' · ' + esc(tenBuoc(l.buoc)) : ''} — ${esc(l.tenNguoi)} <small>${gio(l.luc)}</small>${l.ghiChu ? '<br><small>' + esc(chuNgay(l.ghiChu)) + '</small>' : ''}</div>`).join('');
     const nut = [];
     const bh = d.buocHienTai;
     if (d.coTheSua) { nut.push('<button type="button" class="btn btn-ghost" data-act="sua">✏️ Sửa phiếu</button>', `<button type="button" class="btn btn-y" data-act="gui">📤 ${d.trangThai === 'can_bo_sung' ? 'Gửi lại' : 'Gửi duyệt'}</button>`); }
@@ -1592,14 +1592,14 @@
     const themHm = !tt && (coQ('DM') || coQ('MUA'));   // thêm hạng mục mới ngay trên phiếu   // nhà cung cấp riêng của chi nhánh đứng đầu danh sách
     const noiDl = '<datalist id="mttNoiNhanDl"><option value="Kho tổng"></option>' + (C.chiNhanh() || []).map(c => `<option value="${esc(c.ten)}"></option>`).join('') + '</datalist>';
     const nccDl = noiDl + '<datalist id="mttNccDl">' + [...new Set([...cuaCN, ...(DM.ncc || []).filter(n => n.hoatDong)])].map(n => `<option value="${esc(nccNhan(n))}"></option>`).join('') + '</datalist>';
-    const hmOpt = v => `<option value="">${tt ? '— Chọn hạng mục được giao —' : '— Hạng mục (không bắt buộc) —'}</option>` + (DM.hangMuc || []).filter(h => h.ma === v || (h.hoatDong && (!tt || (DM.hmGiao || []).includes(h.ma)))).map(h => `<option value="${esc(h.ma)}" ${h.ma === v ? 'selected' : ''}>${esc(h.ten)}</option>`).join('');
+    const hmOpt = v => `<option value="">${tt ? '— Chọn hạng mục được giao —' : '— Hạng mục (không bắt buộc) —'}</option>` + (DM.hangMuc || []).filter(h => h.ma === v || (h.hoatDong && (!tt || (DM.hmGiao || []).includes(h.ma)))).map(h => `<option value="${esc(h.ma)}" data-tim="${esc(h.ma + ' ' + (h.maKeToan || ''))}" ${h.ma === v ? 'selected' : ''}>${esc(h.ten)}</option>`).join('');
     const ctOpt = v => Object.entries(DM.loaiChungTu).map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
     const dongHtml = s.dong.map((x, i) => ung ? `<div class="mtt-sd" data-i="${i}">
       <div class="so"><b>Khoản ${i + 1}</b>${s.dong.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-act="xoaDong" aria-label="Xoá dòng">🗑</button>' : ''}</div>
       <div class="mtt-hai">
         <label class="mtt-truong" style="grid-column:1/-1">Ứng để làm gì *<input data-k="noiDung" value="${esc(x.noiDung)}" maxlength="300" placeholder="vd: Mua đèn LED thay cho phòng 5, 6, 7"></label>
         <label class="mtt-truong">Số tiền xin ứng *<input data-k="soTien" inputmode="numeric" value="${x.soTien === '' ? '' : (Number(x.soTien) || 0).toLocaleString('vi-VN')}" placeholder="0"></label>
-        <label class="mtt-truong">Hạng mục${tt ? ' *' : ''}<select data-k="hangMucMa">${hmOpt(x.hangMucMa)}</select></label>
+        <label class="mtt-truong">Hạng mục${tt ? ' *' : ''}<select data-tim data-k="hangMucMa">${hmOpt(x.hangMucMa)}</select></label>
       </div></div>` : `<div class="mtt-sd" data-i="${i}">
       <div class="so"><b>Dòng ${i + 1}</b><div class="mtt-seg ${x.luong ? '' : 'can'}" style="flex:1;max-width:330px"><button type="button" data-luong="dichvu" class="${x.luong === 'dichvu' ? 'on' : ''}">🔧 Dịch vụ</button><button type="button" data-luong="kho" class="${x.luong === 'kho' ? 'on' : ''}">📦 Hàng nhập kho</button></div>
         ${s.dong.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-act="xoaDong" aria-label="Xoá dòng">🗑</button>' : ''}</div>
@@ -1608,7 +1608,7 @@
         <label class="mtt-truong">Số tiền đề nghị *<input data-k="soTien" inputmode="numeric" value="${x.soTien === '' ? '' : (Number(x.soTien) || 0).toLocaleString('vi-VN')}" placeholder="0"></label>
         <label class="mtt-truong">Số tiền trên chứng từ<input data-k="soTienChungTu" inputmode="numeric" value="${x.soTienChungTu === '' || x.soTienChungTu == null ? '' : Number(x.soTienChungTu).toLocaleString('vi-VN')}" placeholder="nếu làm tròn"></label>
         <label class="mtt-truong mtt-c3">Nhà cung cấp ${kieu !== 'le' ? '*' : ''}<span style="display:flex;gap:6px"><input data-k="nccTim" list="mttNccDl" autocomplete="off" value="${esc(x.nccMa ? nccNhanMa(x.nccMa) : '')}" placeholder="Gõ tên hoặc mã MIS để tìm…" style="flex:1;min-width:0"><button type="button" class="btn btn-ghost btn-sm" data-act="nccNhanh" data-i="${i}" title="Thêm nhà cung cấp mới">➕ Mới</button></span>${cuaCN.length && !x.nccMa ? `<span class="mtt-goi-ncc">Của chi nhánh: ${cuaCN.slice(0, 4).map(n => `<button type="button" class="mtt-uq-chip" data-act="nccGoi" data-ma="${esc(n.ma)}">${esc(nccNhan(n))}</button>`).join('')}</span>` : ''}</label>
-        <label class="mtt-truong mtt-c3">Hạng mục${tt ? ' *' : ''}<span style="display:flex;gap:6px"><select data-k="hangMucMa" style="flex:1;min-width:0">${hmOpt(x.hangMucMa)}</select>${themHm ? `<button type="button" class="btn btn-ghost btn-sm" data-act="hmNhanh" data-i="${i}">➕ Mới</button>` : ''}</span></label>
+        <label class="mtt-truong mtt-c3">Hạng mục${tt ? ' *' : ''}<span style="display:flex;gap:6px"><select data-tim data-k="hangMucMa" style="flex:1;min-width:0">${hmOpt(x.hangMucMa)}</select>${themHm ? `<button type="button" class="btn btn-ghost btn-sm" data-act="hmNhanh" data-i="${i}">➕ Mới</button>` : ''}</span></label>
         <label class="mtt-truong">Loại chứng từ<select data-k="loaiChungTu">${ctOpt(x.loaiChungTu)}</select></label>
         <label class="mtt-truong">Số hoá đơn / chứng từ<input data-k="soHoaDon" value="${esc(x.soHoaDon)}" maxlength="40"></label>
         <label class="mtt-truong">Ngày chứng từ<input data-k="ngayChungTu" type="date" value="${esc(x.ngayChungTu)}"></label>

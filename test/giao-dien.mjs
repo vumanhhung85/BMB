@@ -34,10 +34,16 @@ async function taoAnhThu(trang) {
   return { name: 'day-mic.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(b64, 'base64') };
 }
 
-async function moTrinhDuyet(m, kichThuoc) {
+async function moTrinhDuyet(m, kichThuoc, ngonNgu = 'vi-VN') {
   const trinh = await playwright.chromium.launch({ executablePath: CHROMIUM, headless: true });
-  const ctx = await trinh.newContext({ viewport: kichThuoc || { width: 1360, height: 900 }, deviceScaleFactor: 1, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh' });
+  const ctx = await trinh.newContext({ viewport: kichThuoc || { width: 1360, height: 900 }, deviceScaleFactor: 1, locale: ngonNgu, timezoneId: 'Asia/Ho_Chi_Minh' });
   const loiJS = [];
+  // QUET_NGAY=1: soi chữ + ô nhập đang hiện, có ngày kiểu máy yyyy-mm-dd thì in ra (app chỉ được hiện dd/mm/yyyy)
+  if (process.env.QUET_NGAY) await ctx.addInitScript(() => { const thay = new Set(); setInterval(() => { if (!document.body) return;
+    const w = document.createTreeWalker(document.body, 4); let n; const ds = [];
+    while ((n = w.nextNode())) if (n.parentElement.offsetParent && !/^(SCRIPT|STYLE)$/.test(n.parentElement.tagName)) ds.push(n.data);
+    document.querySelectorAll('input:not([aria-hidden]),textarea').forEach(i => i.offsetParent && ds.push(i.value || i.placeholder));
+    for (const t of ds) if (/\b20\d\d-\d\d-\d\d/.test(t) && !thay.has(t)) { thay.add(t); console.log('NGAY_MAY ' + location.hash + ' · ' + t.trim().slice(0, 140)); } }, 350); });
   await ctx.route('**/*', async route => {
     const req = route.request(), url = new URL(req.url());
     if (url.origin === 'https://bmb.test') {
@@ -57,6 +63,7 @@ async function moTrinhDuyet(m, kichThuoc) {
   });
   const trang = await ctx.newPage();
   trang.on('pageerror', e => loiJS.push(String(e.message || e)));
+  if (process.env.QUET_NGAY) trang.on('console', c => { if (c.text().startsWith('NGAY_MAY')) console.log(c.text()); });
   return { trinh, trang, loiJS };
 }
 
@@ -777,6 +784,7 @@ kb('Module Đặt phòng (mod/datphong.js): tải lười 1 lần; lọc, báo c
     // xuất CSV
     const [tai] = await Promise.all([trang.waitForEvent('download'), trang.click('button:has-text("Xuất Excel")')]);
     dung(/boom-donphong-\d{4}-\d\d-\d\d_\d\dh\d\dm\d\d\.csv$/.test(tai.suggestedFilename()), 'tên file CSV có giờ phút giây');
+    const csvDon = readFileSync(await tai.path(), 'utf8'); dung(/\d\d\/\d\d\/20\d\d/.test(csvDon) && !/\b20\d\d-\d\d-\d\d/.test(csvDon), 'ngày trong CSV là dd/mm/yyyy');
     // đơn mới khi đang mở tab → tự hiện (vỏ tải định kỳ → module vẽ lại)
     await dat('CN02', '22:00', 'Khách Bốn', '0912345604');
     await trang.evaluate(() => loadBookings(false, true));
@@ -2739,6 +2747,9 @@ kb('Marketing · trưởng phòng: tạo chương trình mẫu 9 ô, nhập kho 
     await trang.screenshot({ path: join(ANH_CHUP, '64-marketing-dien-thoai.png') });
     await trang.click('[data-sua]'); await trang.waitForSelector('.mmk-lop .mmk-o-dong'); await trang.waitForTimeout(400);
     bang(await tranNgang(trang), 0, 'màn sửa không tràn 390px');
+    await trang.click('#mmkTu_vn'); await trang.keyboard.type('5/1/2027 08:30'); await trang.press('#mmkTu_vn', 'Tab');
+    bang(await trang.inputValue('#mmkTu'), '2027-01-05T08:30', 'ngày giờ gõ kiểu Việt Nam'); bang(await trang.inputValue('#mmkTu_vn'), '05/01/2027 08:30');
+    await trang.fill('#mmkDen', '2027-02-10T23:59'); bang(await trang.inputValue('#mmkDen_vn'), '10/02/2027 23:59');
     await trang.screenshot({ path: join(ANH_CHUP, '65-marketing-sua-dien-thoai.png') });
   } finally { await trinh.close(); }
   // Quản lý chi nhánh: chỉ Kho mã (tra) + Báo cáo chi nhánh mình; kỹ thuật không có Marketing
@@ -3350,6 +3361,62 @@ kb('Thanh toán · thanh toán chung (điện thoại 390px): lập tiền nhà 
     dung(/Khoản hằng tháng đã có phiếu/.test(await trang.textContent('.mtt-lop')) && /thuê mặt bằng tháng 12\/2026/.test(await trang.textContent('.mtt-lop')));
     bang(await tranNgang(trang), 0, 'chi tiết không tràn ngang');
     await trang.waitForTimeout(450); await trang.screenshot({ path: join(ANH_CHUP, '140-tt-trung-khoan-thang.png') });
+    bang(loiJS.length, 0, loiJS.join('; '));
+  } finally { await trinh.close(); }
+});
+
+for (const [ten, rong, cao] of [['điện thoại 360px', 360, 780], ['máy tính', 1280, 860]])
+kb('Thanh toán · ô ngày kiểu Việt Nam và hạng mục gõ để tìm (' + ten + '), trình duyệt tiếng Anh: gõ, chọn bằng phím và bấm, ngày sai thì báo, lưu đúng, mở lại đúng', async () => {
+  const m = await ttDuLieu(); await m.goi('tt_danhmuc', {}, await m.dangNhap('muahang'));   // tạo bảng
+  for (const [ma, tenHm] of [['HM-046', 'Chi phí công tác'], ['HM-030', 'Chi phí thuê mặt bằng'], ['HM-031', 'Chi phí lương nhân viên'], ['HM-032', 'Đồng phục nhân viên']])
+    m.sql(`INSERT OR REPLACE INTO tt_hang_muc (ma, ten, tao_luc) VALUES ('${ma}','${tenHm}',0)`);
+  dung((await m.goi('tt_ncc_luu', { ten: 'Nhà xe thử', nganHang: 'VCB', soTk: '0123456789', chuTk: 'NHA XE' }, await m.dangNhap('muahang'))).ok);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: rong, height: cao }, 'en-US');
+  try {
+    await dangNhapUI(trang, 'muahang');
+    await trang.waitForSelector('.mtt-hero', { timeout: 8000 });
+    await trang.click('.mtt-tabs [data-act="lap"]');
+    await trang.waitForSelector('.mtt-lop[data-ten="sua"]');
+    const d = '.mtt-sd[data-i="0"] ', ngay = d + '.o-ngay:has([data-k="ngayChungTu"]) .o-chu', hm = d + '.o-tim .o-chu', ds = d + '.o-tim-ds';
+    const goc = () => trang.$eval(d + '[data-k="ngayChungTu"]', e => e.value), hmGoc = () => trang.$eval(d + '[data-k="hangMucMa"]', e => e.value);
+    // ngày: gõ liền 8 số, dấu / tự thêm
+    bang(await trang.getAttribute(ngay, 'placeholder'), 'dd/mm/yyyy');
+    await trang.click(ngay); await trang.keyboard.type('13112026');
+    bang(await trang.inputValue(ngay), '13/11/2026'); bang(await goc(), '2026-11-13', 'ô gốc giữ dạng máy');
+    for (const [go, hien, may] of [['5/1/26', '05/01/2026', '2026-01-05'], ['5.12.2026', '05/12/2026', '2026-12-05'], ['1/11/2026', '01/11/2026', '2026-11-01']]) {
+      await trang.fill(ngay, ''); await trang.click(ngay); await trang.keyboard.type(go); await trang.press(ngay, 'Tab');
+      bang(await trang.inputValue(ngay), hien, go); bang(await goc(), may, go);
+    }
+    // 31/02 không có, 11/13 là kiểu Mỹ: báo sai, không lưu gì
+    for (const sai of ['31/02/2026', '11/13/2026']) {
+      await trang.fill(ngay, ''); await trang.click(ngay); await trang.keyboard.type(sai); await trang.press(ngay, 'Tab');
+      dung(await trang.$eval(ngay, e => e.classList.contains('o-sai')), sai + ' phải báo đỏ'); bang(await goc(), '');
+      dung(/ngày\/tháng\/năm/.test(await trang.textContent('#toast')));
+    }
+    await trang.fill(d + '[data-k="ngayChungTu"]', '2026-11-13'); bang(await trang.inputValue(ngay), '13/11/2026', 'chọn trên lịch thì ô chữ đổi theo');
+    // hạng mục: gõ không dấu
+    await trang.click(hm); await trang.waitForSelector(ds, { state: 'visible' });
+    dung((await trang.$$(ds + ' > div')).length >= 4);
+    await trang.keyboard.type('cong tac');
+    bang((await trang.$$eval(ds + ' > div', x => x.map(e => e.textContent))).join(), 'Chi phí công tác');
+    await trang.waitForTimeout(250); await trang.screenshot({ path: join(ANH_CHUP, '141-tt-tim-hang-muc-' + rong + '.png') });
+    bang(await tranNgang(trang), 0, 'danh sách mở không tràn ngang');
+    await trang.keyboard.press('Enter'); bang(await hmGoc(), 'HM-046'); bang(await trang.inputValue(hm), 'Chi phí công tác');
+    await trang.click(hm); await trang.keyboard.type('nhan vien'); bang((await trang.$$(ds + ' > div')).length, 2);
+    await trang.click(ds + ' > div:has-text("Đồng phục")'); bang(await hmGoc(), 'HM-032'); dung(!(await trang.isVisible(ds)));
+    await trang.click(hm); await trang.keyboard.type('khong co muc nay'); dung(/Không có mục nào khớp/.test(await trang.textContent(ds)));
+    await trang.press(hm, 'Tab'); bang(await trang.inputValue(hm), 'Đồng phục nhân viên', 'gõ không khớp thì giữ mục cũ'); bang(await hmGoc(), 'HM-032');
+    await trang.click(hm); await trang.click(ds + ' > div:has-text("Bỏ chọn")'); bang(await hmGoc(), '');
+    await trang.click(hm); await trang.keyboard.type('HM-046'); await trang.keyboard.press('Enter'); bang(await hmGoc(), 'HM-046', 'gõ mã cũng ra');
+    // lưu nháp → máy chủ đúng, chi tiết và màn sửa lại đúng
+    await trang.fill('[data-f="noiDung"]', 'Vé xe đi công tác'); await trang.click(d + '[data-luong="dichvu"]');
+    dung((await trang.inputValue(ngay)) === '13/11/2026' && (await trang.inputValue(hm)) === 'Chi phí công tác', 'vẽ lại form vẫn giữ');
+    await trang.fill(d + '[data-k="noiDung"]', 'Vé xe'); await trang.fill(d + '[data-k="soTien"]', '350000');
+    await trang.fill(d + '[data-k="nccTim"]', 'Nhà xe thử'); await trang.dispatchEvent(d + '[data-k="nccTim"]', 'change');
+    await trang.waitForTimeout(200); await trang.locator(d).screenshot({ path: join(ANH_CHUP, '142-tt-ngay-viet-nam-' + rong + '.png') });
+    await trang.click('.mtt-lop[data-ten="sua"] [data-act="luuNhap"]');
+    await trang.waitForFunction(() => /nháp/i.test(document.querySelector('#toast').textContent), null, { timeout: 6000 }).catch(async () => { throw new Error('chưa lưu: ' + await trang.textContent('#toast')); });
+    const x = m.sql('SELECT ngay_chung_tu, hang_muc_ma FROM tt_dong')[0]; bang(x.ngay_chung_tu, '2026-11-13'); bang(x.hang_muc_ma, 'HM-046');
     bang(loiJS.length, 0, loiJS.join('; '));
   } finally { await trinh.close(); }
 });

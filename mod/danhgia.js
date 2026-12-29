@@ -62,7 +62,7 @@
     '.mdg-hang{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}',
     '.mdg-hang>*{flex:1 1 150px;min-width:0}',
     '.mdg-tuy{display:none;gap:8px;margin-top:10px}.mdg-tuy.hien{display:flex}.mdg-tuy>*{flex:1;min-width:0}',
-    '.mdg input[type=date],.mdg input[type=search],.mdg select,.mdg textarea{width:100%;padding:9px 12px;min-height:40px;border-radius:12px;background:var(--input-bg);border:1px solid var(--line);color:var(--txt);font:inherit;font-size:14px;outline:none}',
+    '.mdg input[type=date],.mdg input.o-chu,.mdg input[type=search],.mdg select,.mdg textarea{width:100%;padding:9px 12px;min-height:40px;border-radius:12px;background:var(--input-bg);border:1px solid var(--line);color:var(--txt);font:inherit;font-size:14px;outline:none}',
     '.mdg input:focus,.mdg select:focus,.mdg textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--sel)}',
     '.mdg-ghichu{font-size:12.5px;color:var(--txt-mute);margin-top:8px}.mdg-ghichu:empty{display:none}',
     /* KPI */

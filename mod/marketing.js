@@ -685,7 +685,7 @@
       const wb = XLSX.utils.book_new();
       const them = (ten, rows, rong) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = rong.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, ten); };
       const t = bc.tong;
-      them('Tổng hợp', [['BÁO CÁO CHƯƠNG TRÌNH', c.ten], ['Khoảng ngày', (tu || '…') + ' → ' + (den || '…')], ['Nguồn', 'Lượt, mã cấp: website · Đã dùng: file iPOS đã đối soát'], [],
+      them('Tổng hợp', [['BÁO CÁO CHƯƠNG TRÌNH', c.ten], ['Khoảng ngày', chuNgay((tu || '…') + ' → ' + (den || '…'))], ['Nguồn', 'Lượt, mã cấp: website · Đã dùng: file iPOS đã đối soát'], [],
         ['Lượt tham gia', t.luot], ['Máy khác nhau', t.may], ['Mã đã cấp', t.maCap], ['Mã đã dùng (iPOS)', t.maDung], ['Tỉ lệ dùng (%)', t.tyLeDung]], [26, 50]);
       them('Theo ngày', [['Ngày', 'Lượt (web)', 'Mã cấp (web)'], ...bc.theoNgay.map(x => [ngay(x.ngay), x.luot, x.maCap])], [14, 12, 14]);
       them('Theo chi nhánh', [['Chi nhánh', 'Lượt (web)', 'Mã cấp (web)', 'Đã dùng (iPOS)'], ...bc.theoChiNhanh.map(x => [x.ten, x.luot, x.maCap, x.maDung])], [32, 12, 14, 16]);
@@ -728,7 +728,7 @@
           try {
             const r = await goi('mk_doi_soat', { ct: c.ma, rows: rowsDs, tenFile, xacNhan: ghi });
             const tt = r.tomTat, ct = r.chiTiet;
-            const nhom = (k, ten) => ct[k].length ? `<details><summary><b>${so(ct[k].length)}</b> ${ten}</summary><div class="mmk-ls mmk-cuon-dai" style="margin-top:6px">${ct[k].slice(0, 100).map(x => `<div><span class="mmk-ma" style="font-size:13px">${esc(x.ma)}</span> · ${esc(x.ngay)} · ${esc(x.cn || '')}${x.hoaDon ? ' · HĐ ' + esc(x.hoaDon) : ''}${x.cnCap ? ' · khách chọn ' + esc(x.cnCap) : ''}${x.han ? ' · hạn ' + ngay(x.han) : ''}</div>`).join('')}</div></details>` : '';
+            const nhom = (k, ten) => ct[k].length ? `<details><summary><b>${so(ct[k].length)}</b> ${ten}</summary><div class="mmk-ls mmk-cuon-dai" style="margin-top:6px">${ct[k].slice(0, 100).map(x => `<div><span class="mmk-ma" style="font-size:13px">${esc(x.ma)}</span> · ${esc(chuNgay(x.ngay))} · ${esc(x.cn || '')}${x.hoaDon ? ' · HĐ ' + esc(x.hoaDon) : ''}${x.cnCap ? ' · khách chọn ' + esc(x.cnCap) : ''}${x.han ? ' · hạn ' + ngay(x.han) : ''}</div>`).join('')}</div></details>` : '';
             $('mmkDsKq').innerHTML = `<div class="mmk-tile"><div><b>${so(tt.soDong)}</b><span>dòng trong file</span></div><div><b>${so(tt.khop)}</b><span>${ghi ? 'mã đã đánh dấu dùng' : 'mã sẽ đánh dấu dùng'}</span></div>
               <div><b>${so(tt.daDungTruoc)}</b><span>đã đối soát trước đó</span></div><div class="${tt.chuaCap ? 'xau' : ''}"><b>${so(tt.chuaCap)}</b><span>dùng mà web chưa cấp</span></div>
               <div class="${tt.khacChiNhanh ? 'xau' : ''}"><b>${so(tt.khacChiNhanh)}</b><span>khác chi nhánh khách chọn</span></div><div class="${tt.quaHan ? 'xau' : ''}"><b>${so(tt.quaHan)}</b><span>dùng quá hạn</span></div>
@@ -950,7 +950,7 @@
     el.innerHTML = '⏳';
     try {
       const r = await goi('mk_lich_su', {});
-      el.innerHTML = r.data.length ? dsDai(r.data.map(x => { const t = `${LS_ICON[x.hanhDong] || '•'} <b>${ngayGio(x.luc)}</b> · ${esc(x.nguoi)}${x.ct ? ' · ' + esc(x.ct) : ''}<br>${esc(x.noiDung)}`; return `<div data-k="${dk(t)}">${t}</div>`; }), { goiY: 'Tìm theo người, nội dung, ngày…' }) : '<div class="mmk-trong">Chưa có thay đổi nào.</div>';
+      el.innerHTML = r.data.length ? dsDai(r.data.map(x => { const t = `${LS_ICON[x.hanhDong] || '•'} <b>${ngayGio(x.luc)}</b> · ${esc(x.nguoi)}${x.ct ? ' · ' + esc(x.ct) : ''}<br>${esc(chuNgay(x.noiDung))}`; return `<div data-k="${dk(t)}">${t}</div>`; }), { goiY: 'Tìm theo người, nội dung, ngày…' }) : '<div class="mmk-trong">Chưa có thay đổi nào.</div>';
     } catch (e) { el.innerHTML = '<div class="mmk-canh">' + esc(loiTxt(e)) + '</div>'; }
   }
 

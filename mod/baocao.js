@@ -32,13 +32,14 @@
 /* 6 ô lọc chia đều 1 hàng trên máy tính, tự xuống 3 / 2 cột trên màn nhỏ (10/12/2026) */
 .mbc-loc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,40vw),1fr));gap:10px 12px;align-items:end;position:relative}
 .mbc-loc>label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;min-width:0}
-.mbc-loc>label>span{opacity:.85;letter-spacing:.02em}
+.mbc-loc>label>span:not(.o-ngay){opacity:.85;letter-spacing:.02em}
+.mbc-loc .o-chu::placeholder{color:inherit;opacity:.7}
 .mbc-loc>label>input,.mbc-loc>label>select,.mbc-loc .ln,.mbc-loc .ln-nut{width:100%}
 .mbc-loc .ln-nut{height:40px;min-height:40px;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1.5px solid var(--hdr-line);background:var(--hdr-soft);color:var(--hdr-txt);font-size:13.5px;font-weight:600}
 .mbc-loc .ln-chu{flex:1}
 .mbc-loc .ln.co .ln-nut{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
 .mbc-loc .ln-dem{background:var(--acc);color:var(--on-acc)}
-.mbc-loc>label>input,.mbc-loc>label>select{padding:8px 10px;border-radius:10px;border:1.5px solid var(--hdr-line);background:var(--hdr-soft);color:var(--hdr-txt);font:inherit;font-size:13.5px;height:40px;min-height:40px;box-sizing:border-box}
+.mbc-loc>label>input,.mbc-loc .o-chu,.mbc-loc>label>select{padding:8px 10px;border-radius:10px;border:1.5px solid var(--hdr-line);background:var(--hdr-soft);color:var(--hdr-txt);font:inherit;font-size:13.5px;height:40px;min-height:40px;box-sizing:border-box}
 .mbc-loc select option{color:#1b1030}
 .mbc-duoi{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;position:relative}
 .mbc-nhanh{display:flex;gap:6px;flex-wrap:wrap}
@@ -272,7 +273,7 @@
       tron(0, 0, NC - 1, '🎤 BOOM MUSIC BOX — BÁO CÁO SỰ CỐ BẢO TRÌ', bang); hangCao[0] = 36;
       tron(1, 0, NC - 1, 'Thời gian: ' + khoang + (d.khoang.theo === 'dong' ? ' (theo ngày đóng)' : ' (theo ngày báo)') + '  ·  ' + cnTen + (dsNhomLoc.length && typeof tenNhomLoi === 'function' ? '  ·  Nhóm lỗi: ' + dsNhomLoc.map(tenNhomLoi).join(', ') : '') +
         (dsMucLoc.length ? '  ·  Mức độ: ' + dsMucLoc.map(m => (MUC.find(x => x[0] === m) || [, m])[1]).join(', ') : ''), { font: { sz: 11, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
-      tron(2, 0, NC - 1, 'Xuất lúc ' + d.taoLuc.replace('T', ' ').slice(0, 16) + ' · số liệu từ hệ thống bảo trì BMB', { font: { sz: 9, italic: true, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
+      tron(2, 0, NC - 1, 'Xuất lúc ' + chuNgay(d.taoLuc) + ' · số liệu từ hệ thống bảo trì BMB', { font: { sz: 9, italic: true, color: { rgb: 'E3C9F5' } }, fill: { fgColor: { rgb: TIM2 } }, alignment: { horizontal: 'left', indent: 1 } });
       // KPI tiles (5 ô, mỗi ô 2 cột, cột K để trống làm lề)
       const t = d.tong.all, mauNen = v => v == null ? 'EEEEEE' : v >= 0.85 ? 'D5F5E3' : v >= 0.6 ? 'FCF3CF' : 'FADBD8';
       const mauChu = v => v == null ? '666666' : v >= 0.85 ? '1E8449' : v >= 0.6 ? '9A7D0A' : 'C0392B';
@@ -398,7 +399,7 @@
           if (khoi.length === 1 && khoi[0].loc) w['!autofilter'] = { ref: XL.utils.encode_range({ s: { r: dauBang, c: 0 }, e: { r: cuoiBang, c: nc - 1 } }) };
           XL.utils.book_append_sheet(wb, w, ten);
         };
-        const phu = khoang + ' · ' + cnTen + ' · xuất lúc ' + d.taoLuc.replace('T', ' ').slice(0, 16);
+        const phu = khoang + ' · ' + cnTen + ' · xuất lúc ' + chuNgay(d.taoLuc);
         const NEN = { 1: 'FADBD8', 2: 'FDEBD0', 3: 'FCF3CF', 4: 'D5F5E3' }, CH = { 1: 'C0392B', 2: 'AF601A', 3: '9A7D0A', 4: '1E8449' };
         const mucO = m => ({ v: (MUC.find(x => x[0] === m) || [, m])[1], dam: true, giua: true, nen: NEN[m], chu: CH[m] });
         const k = d.ky;

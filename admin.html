@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.29-6">
+<meta name="bmb-phien-ban" content="2026.12.29-7">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -644,6 +644,24 @@ select.ln-goc{display:none!important}
 #veQLBT{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:10px 18px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#D9632B,#E8A12B);box-shadow:var(--shadow);animation:veQLBTvao .35s both}
 #veQLBT:hover{filter:brightness(1.08)}
 @keyframes veQLBTvao{from{opacity:0;transform:translateX(10px)}}
+/* Ô nhập dùng chung: ngày dd/mm/yyyy và danh sách gõ để tìm (xem O_CHUNG) */
+.o-ngay,.o-tim{position:relative;display:block;width:100%;min-width:0}
+.o-ngay[hidden],.o-tim[hidden]{display:none}
+.o-ngay>input.o-chu,.o-tim>input.o-chu{width:100%;box-sizing:border-box;padding-right:38px!important}
+.o-ngay.co-gio>input.o-chu{padding-left:9px!important;padding-right:32px!important;letter-spacing:-.25px}
+.o-ngay>input:not(.o-chu){position:absolute!important;right:0;top:0;width:40px!important;min-width:0!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0;cursor:pointer}
+.o-ngay>input:not(.o-chu)::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.o-ngay::after{content:'📅';position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:15px;line-height:1;pointer-events:none}
+.o-ngay>input.o-sai{border-color:#DC2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.18)!important}
+.o-tim>select{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;pointer-events:none}
+.o-tim::after{content:'🔍';position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:13px;line-height:1;pointer-events:none}
+.o-tim-ds{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--txt);border:1.5px solid var(--pri);border-radius:12px;box-shadow:0 14px 34px rgba(40,10,80,.28);padding:4px;font-size:14px;font-weight:500;text-align:left;animation:oTimMo .14s ease-out}
+.o-tim-ds[hidden]{display:none}
+.o-tim-ds>div{padding:9px 11px;border-radius:8px;cursor:pointer;line-height:1.35}
+.o-tim-ds>div:hover,.o-tim-ds>div.tro{background:var(--sel)}
+.o-tim-ds>div.chon{font-weight:800;color:var(--pri)}
+.o-tim-ds>div.rong{color:var(--txt-mute);cursor:default;background:none}
+@keyframes oTimMo{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -1789,23 +1807,23 @@ const TRANG_THAI_LABEL = {
   da_nhan:'Kỹ thuật đã nhận', dang_xu_ly:'Đang xử lý', cho_xac_nhan:'Chờ chi nhánh xác nhận',
   cho_dong:'Chờ đóng ticket', dong:'Đã đóng'
 };
-/** Định dạng "hh:mm dd/mm/yy" từ chuỗi ISO server trả về (yyyy-MM-ddTHH:mm:ss, giờ Việt Nam, không
+/** Định dạng "hh:mm dd/mm/yyyy" từ chuỗi ISO server trả về (yyyy-MM-ddTHH:mm:ss, giờ Việt Nam, không
  *  có hậu tố Z nên trình duyệt hiểu đúng là giờ địa phương, không lệch múi giờ). */
 function fmtVN(iso){
   if(!iso) return '';
   const d = new Date(String(iso));
   if(isNaN(d)) return String(iso).replace('T',' ').slice(0,16);
   const p2 = n => String(n).padStart(2,'0');
-  return p2(d.getHours())+':'+p2(d.getMinutes())+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2);
+  return p2(d.getHours())+':'+p2(d.getMinutes())+' '+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();
 }
-/** Chỉ lấy phần ngày "dd/mm/yy", bỏ giờ:phút — dùng cho cột "Ngày tạo yêu cầu" trong Bảng theo dõi
+/** Chỉ lấy phần ngày "dd/mm/yyyy", bỏ giờ:phút — dùng cho cột "Ngày tạo yêu cầu" trong Bảng theo dõi
  *  sự cố (xem/xuất CSV/xuất Excel), theo yêu cầu chỉ cần biết ngày, không cần xem giờ phút ở cột này. */
 function fmtVNNgay(iso){
   if(!iso) return '';
   const d = new Date(String(iso));
   if(isNaN(d)) return String(iso).slice(0,10);
   const p2 = n => String(n).padStart(2,'0');
-  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2);
+  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear();
 }
 /** Khoảng cách thời gian giữa 2 mốc ISO, dạng ngắn gọn (vd "2g 15p", "3 ngày 4g") — dùng để biết
  *  chi nhánh xác nhận sau khi kỹ thuật báo xong bao lâu, phục vụ tính KPI thời gian xử lý. */
@@ -2511,6 +2529,120 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const norm = s => String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
 
 function toast(m,k=''){const t=$('toast');t.textContent=m;t.className='show '+k;clearTimeout(t._t);t._t=setTimeout(()=>t.className='',4000);}
+/* ═══ Ô NHẬP DÙNG CHUNG (29/12/2026) ═══
+   1) Ngày kiểu Việt Nam. <input type="date"> hiện theo ngôn ngữ của trình duyệt (máy tiếng Anh ra tháng/ngày/năm) → mọi ô ngày trong app được
+      thay bằng ô chữ dd/mm/yyyy + nút lịch. Ô gốc vẫn ở đó (nằm dưới nút lịch), .value vẫn là yyyy-mm-dd nên module không phải sửa gì.
+   2) <select data-tim> thành ô gõ để tìm (không cần dấu); ô gốc vẫn giữ giá trị và bắn sự kiện change như cũ. */
+const O_CHUNG = (() => {
+  const p2 = n => String(n).padStart(2, '0');
+  const khongDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+  /** Theo dõi mọi lần đặt .value bằng mã (el.value = …) để ô hiển thị đổi theo. */
+  function theoDoi(goc, lop, ve) {
+    const g = Object.getOwnPropertyDescriptor(lop.prototype, 'value');
+    Object.defineProperty(goc, 'value', { configurable: true, get() { return g.get.call(goc); }, set(v) { g.set.call(goc, v); ve(); } });
+    goc.addEventListener('input', ve); goc.addEventListener('change', ve);
+  }
+  const bao = goc => { goc.dispatchEvent(new Event('input', { bubbles: true })); goc.dispatchEvent(new Event('change', { bubbles: true })); };
+  /** Tạo ô chữ đứng trước ô gốc, cùng class / kiểu; nhãn trỏ sang ô chữ; bật tắt theo ô gốc. */
+  function boc(goc, lopBoc, goiY) {
+    const o = document.createElement('span'), chu = document.createElement('input');
+    o.className = lopBoc; chu.type = 'text'; chu.className = goc.className + ' o-chu'; chu.placeholder = goiY; chu.autocomplete = 'off'; chu.spellcheck = false;
+    const nhan = goc.getAttribute('aria-label') || (goc.labels && goc.labels[0] ? goc.labels[0].textContent.trim().slice(0, 80) : ''); if (nhan) chu.setAttribute('aria-label', nhan);
+    if (goc.id) { chu.id = goc.id + '_vn'; document.querySelectorAll('label[for="' + goc.id + '"]').forEach(l => { l.htmlFor = chu.id; }); }
+    if (goc.getAttribute('style')) { o.setAttribute('style', goc.getAttribute('style')); goc.removeAttribute('style'); }
+    goc.replaceWith(o); o.append(chu, goc); goc.tabIndex = -1; goc.setAttribute('aria-hidden', 'true');
+    goc.focus = () => chu.focus();
+    const tat = () => { chu.disabled = goc.disabled; o.hidden = goc.hidden; };
+    tat(); new MutationObserver(tat).observe(goc, { attributes: true, attributeFilter: ['disabled', 'hidden'] });
+    // sự kiện của ô chữ là việc nội bộ: module chỉ nghe ô gốc
+    ['input', 'change'].forEach(e => chu.addEventListener(e, x => x.stopPropagation()));
+    return { o, chu };
+  }
+
+  function oNgay(goc) {
+    const coGio = goc.type === 'datetime-local';
+    const { chu } = boc(goc, 'o-ngay' + (coGio ? ' co-gio' : ''), coGio ? 'dd/mm/yyyy hh:mm' : 'dd/mm/yyyy');
+    chu.inputMode = coGio ? 'text' : 'numeric'; chu.maxLength = coGio ? 16 : 10;
+    const raChu = v => { const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/.exec(v || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + (coGio && m[4] ? ' ' + m[4] : '') : ''; };
+    /** '' = trống, null = chưa đúng. chat: chỉ nhận năm đủ 4 số (đang gõ dở). */
+    const doc = (t, chat) => {
+      t = t.trim(); if (!t) return '';
+      const m = /^(\d{1,2})[\/.\-\s](\d{1,2})[\/.\-\s](\d{4}|\d{2})(?:\s+(\d{1,2})[:hg](\d{2}))?$/.exec(t) || (!coGio && /^(\d{2})(\d{2})(\d{4})$/.exec(t));
+      if (!m || (chat && m[3].length < 4) || (coGio && chat && !m[4])) return null;
+      const n = +m[1], th = +m[2], nam = m[3].length === 2 ? 2000 + +m[3] : +m[3], d = new Date(Date.UTC(nam, th - 1, n));
+      if (nam < 1900 || d.getUTCDate() !== n || d.getUTCMonth() !== th - 1 || +(m[4] || 0) > 23 || +(m[5] || 0) > 59) return null;
+      return nam + '-' + p2(th) + '-' + p2(n) + (coGio ? 'T' + p2(m[4] || 0) + ':' + (m[5] || '00') : '');
+    };
+    let dangGo = false;
+    const sai = co => { chu.classList.toggle('o-sai', co); chu.setAttribute('aria-invalid', co ? 'true' : 'false'); };
+    theoDoi(goc, HTMLInputElement, () => { if (dangGo) return; chu.value = raChu(goc.value); sai(false); });
+    const ghi = v => { if (goc.value === v) return; dangGo = true; try { goc.value = v; bao(goc); } finally { dangGo = false; } };
+    chu.value = raChu(goc.value);
+    chu.addEventListener('input', e => {
+      if (!/^delete/.test(e.inputType || '')) {   // tự thêm dấu / sau ngày và tháng
+        let t = chu.value.replace(/[.\-]/g, '/').replace(/\/{2,}/g, '/');
+        if (/^\d{8}$/.test(t)) t = t.slice(0, 2) + '/' + t.slice(2, 4) + '/' + t.slice(4);
+        else if (/^\d{2}$/.test(t) || /^\d{1,2}\/\d{2}$/.test(t)) t += '/';
+        else if (/^\d{3}$/.test(t)) t = t.slice(0, 2) + '/' + t.slice(2);
+        else if (/^\d{1,2}\/\d{3}$/.test(t)) t = t.slice(0, -1) + '/' + t.slice(-1);
+        if (t !== chu.value) chu.value = t;
+      }
+      sai(false); const v = doc(chu.value, true); if (v) ghi(v);
+    });
+    chu.addEventListener('blur', () => {
+      const v = doc(chu.value, false);
+      if (v === null) { sai(true); ghi(''); return toast('Ngày "' + chu.value + '" chưa đúng. Nhập ngày/tháng/năm, ví dụ 25/12/2026.', 'bad'); }
+      chu.value = raChu(v); ghi(v);
+    });
+    goc.addEventListener('click', () => { try { goc.showPicker(); } catch (e) { /* máy cũ: chạm vào ô gốc tự mở lịch */ } });
+  }
+
+  function oTim(goc) {
+    const { o, chu } = boc(goc, 'o-tim', (goc.options[0] && !goc.options[0].value ? goc.options[0].text.replace(/^[—\s]+|[—\s]+$/g, '') + ' · ' : '') + 'gõ để tìm');
+    chu.setAttribute('role', 'combobox'); chu.setAttribute('aria-expanded', 'false');
+    const ds = document.createElement('div'); ds.className = 'o-tim-ds'; ds.hidden = true; ds.setAttribute('role', 'listbox'); o.append(ds);
+    let muc = [], tro = -1;
+    const ten = () => { const x = goc.selectedOptions[0]; return x && x.value ? x.text : ''; };
+    const ve = () => { if (ds.hidden) chu.value = ten(); };
+    theoDoi(goc, HTMLSelectElement, ve); ve();
+    const dong = () => { ds.hidden = true; chu.setAttribute('aria-expanded', 'false'); chu.value = ten(); };
+    const danhDau = i => { tro = i; [...ds.children].forEach((d, k) => d.classList.toggle('tro', k === i)); const d = ds.children[i]; if (d && d.scrollIntoView) d.scrollIntoView({ block: 'nearest' }); };
+    function loc(q) {
+      const tu = khongDau(q).split(/\s+/).filter(Boolean);
+      muc = [...goc.options].filter(x => x.value ? (k => tu.every(t => k.includes(t)))(khongDau(x.text + ' ' + (x.dataset.tim || ''))) : (!tu.length && goc.value));
+      ds.replaceChildren(...muc.map((x, i) => {
+        const d = document.createElement('div'); d.setAttribute('role', 'option'); d.className = x.value && x.value === goc.value ? 'chon' : ''; d.textContent = x.value ? x.text : '✕ Bỏ chọn';
+        d.addEventListener('mousedown', e => e.preventDefault());   // giữ con trỏ ở ô gõ
+        d.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); lay(i); });
+        return d;
+      }));
+      if (!muc.length) { const d = document.createElement('div'); d.className = 'rong'; d.textContent = 'Không có mục nào khớp "' + q + '"'; ds.append(d); }
+      danhDau(tu.length && muc.length ? 0 : -1);
+    }
+    function mo() { if (!ds.hidden || chu.disabled) return; ds.hidden = false; chu.setAttribute('aria-expanded', 'true'); loc(''); const c = ds.querySelector('.chon'); if (c) ds.scrollTop = c.offsetTop - 60; ds.scrollIntoView({ block: 'nearest' }); }
+    function lay(i) { const x = muc[i]; if (!x) return; const doi = goc.value !== x.value; goc.value = x.value; dong(); if (doi) bao(goc); }
+    chu.addEventListener('focus', () => { chu.select(); mo(); });
+    chu.addEventListener('click', () => { mo(); if (chu.value === ten()) chu.select(); });   // bấm vào là gõ đè được ngay, khỏi xoá tên cũ
+    chu.addEventListener('input', () => { mo(); loc(chu.value); });
+    chu.addEventListener('blur', () => { if (!ds.hidden && !chu.value.trim() && goc.value) { muc = [goc.options[0]]; if (goc.options[0].value === '') return lay(0); } dong(); });
+    chu.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mo(); if (muc.length) danhDau((tro + (e.key === 'ArrowDown' ? 1 : -1) + muc.length) % muc.length); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (!ds.hidden && tro >= 0) lay(tro); }
+      else if (e.key === 'Escape' && !ds.hidden) { e.preventDefault(); e.stopPropagation(); dong(); }
+    });
+  }
+
+  const CAN = 'input[type="date"],input[type="datetime-local"],select[data-tim]';
+  const nang = g => { if (g._oChung) return; g._oChung = 1; if (g.tagName === 'SELECT') oTim(g); else oNgay(g); };
+  const quet = n => { if (n.nodeType !== 1) return; if (n.matches(CAN)) nang(n); n.querySelectorAll(CAN).forEach(nang); };
+  quet(document.body);
+  new MutationObserver(ds => { for (const d of ds) for (const n of d.addedNodes) if (n.isConnected) quet(n); }).observe(document.body, { childList: true, subtree: true });
+  return { khongDau };
+})();
+/** Đổi mọi ngày kiểu máy (2026-12-29, 2026-12-29T14:05…) nằm trong một câu thành 29/12/2026, 29/12/2026 14:05. Dùng cho ghi chú, lịch sử, file xuất ra. */
+function chuNgay(s){
+  return String(s == null ? '' : s).replace(/\b(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z?)?(?![\d-])/g, (m, y, t, n, g) => n+'/'+t+'/'+y+(g ? ' '+g : ''));
+}
 async function sha256(s){
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -4332,7 +4464,7 @@ async function xemLuuLuongTruyCap(){
     box.innerHTML =
       '<div class="stats" style="margin-bottom:20px">'+
         '<div class="stat"><div class="k">'+(laTrangChu?'Tổng lượt mở trang':'Tổng lượt đăng nhập')+'</div><div class="v">'+d.tongSoLuot+'</div></div>'+
-        '<div class="stat y"><div class="k">Khoảng thời gian</div><div class="v" style="font-size:14px">'+d.tuNgay+' → '+d.denNgay+'</div></div>'+
+        '<div class="stat y"><div class="k">Khoảng thời gian</div><div class="v" style="font-size:14px">'+chuNgay(d.tuNgay+' → '+d.denNgay)+'</div></div>'+
       '</div>'+
       '<h3 class="tt-tit">Theo ngày</h3>'+
       '<div class="tt-hop tt-ngay"><div class="tt-ngay-in">'+barNgay+'</div></div>'+

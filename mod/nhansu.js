@@ -680,7 +680,7 @@
       if (TAB !== 'hrm') return;
       const ds = HLS.filter(r => khop(r.noiDung + ' ' + r.loai));
       $('mnsNoi').innerHTML = ds.length ? '<div class="mns-ls" style="max-height:68vh;overflow:auto">' + ds.map(r => `<div style="--m:${/KHOA|CHO_ADMIN/.test(r.loai) ? '#C2610C' : /DATLAI/.test(r.loai) ? '#DB2777' : '#0D9488'}">
-        <small>${esc(ngayGio(r.luc))}</small> · ${esc(r.noiDung)}</div>`).join('') + '</div>'
+        <small>${esc(ngayGio(r.luc))}</small> · ${esc(chuNgay(r.noiDung))}</div>`).join('') + '</div>'
         : '<div class="mns-trong"><div class="big">🧾</div>Chưa có thao tác nào trong 60 ngày.</div>';
     } catch (e) { $('mnsNoi').innerHTML = '<div class="mns-trong"><div class="big">📡</div>' + esc(loiTxt(e)) + '</div>'; }
   }
