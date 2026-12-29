@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-3">
+<meta name="bmb-phien-ban" content="2026.12.30-4">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -2387,12 +2387,13 @@ async function napDaoTaoToi(){
 /* ─── BMB MAIL (30/12/2026): tab hiện khi người này có hộp thư đang dùng, hoặc quản lý hộp thư (admin / HRM có quyền tài khoản),
    hoặc là chủ hệ thống (bật / tắt). Hỏi máy chủ 1 lệnh nhẹ ht_toi (chạy nền) lúc vào app và mỗi 5 phút để hiện số chưa đọc. ─── */
 let HT_TOI = null, _htToiDang = null, _htNhip = null;
-const coHopThu = () => !!SESSION && !!HT_TOI && ((HT_TOI.bat && !!HT_TOI.hop) || ((HT_TOI.quanLy || HT_TOI.chuHT) && HT_TOI.coKho));
+const soHopChung = () => HT_TOI && HT_TOI.chung ? HT_TOI.chung.length : 0;   // hộp thư chung / hộp người nghỉ việc được giao đọc
+const coHopThu = () => !!SESSION && !!HT_TOI && ((HT_TOI.bat && (!!HT_TOI.hop || soHopChung() > 0)) || ((HT_TOI.quanLy || HT_TOI.chuHT) && HT_TOI.coKho));
 function capNhatTabHopThu(){
   const co = coHopThu();
   capNhatTheMail(co);
   $('tabHopThu').style.display = co ? '' : 'none'; $('sideHopThu').style.display = co ? '' : 'none';
-  const c = $('sideNHopThu'); if(c) c.textContent = HT_TOI && HT_TOI.chuaDoc ? String(HT_TOI.chuaDoc) : '';
+  const c = $('sideNHopThu'); if(c){ const n = HT_TOI ? (HT_TOI.chuaDoc || 0) + (HT_TOI.chung || []).reduce((a, h) => a + (h.chuaDoc || 0), 0) : 0; c.textContent = n ? String(n) : ''; }
   if(!co && TAB==='hopthu') switchTab(document.querySelector('.tab[data-t="caidat"]'));
 }
 async function napHopThuToi(){
@@ -2416,6 +2417,7 @@ function capNhatTheMail(co){
   let t, p;
   if(!HT_TOI){ t = 'BMB Mail'; p = 'Đang kiểm tra hộp thư…'; }
   else if(co && hop){ t = hop.diaChi; p = 'Hộp thư BMB Mail của bạn' + (HT_TOI.chuaDoc ? ' · ' + HT_TOI.chuaDoc + ' thư chưa đọc' : ''); }
+  else if(co && soHopChung()){ t = 'BMB Mail'; p = 'Bạn được giao ' + soHopChung() + ' hộp thư chung: ' + HT_TOI.chung.map(h => h.diaChi).join(', ') + '.'; }
   else if(co){ t = 'BMB Mail'; p = 'Bạn quản lý hộp thư nhưng chưa có hộp thư riêng. Vào tab Mail để giao địa chỉ @' + (HT_TOI.mien || 'bmb.id.vn') + '.'; }
   else if(!HT_TOI.bat){ t = 'BMB Mail chưa bật'; p = 'Hộp thư công ty đang tắt. Khi công ty bật, bạn đăng nhập ở đây là dùng được.'; }
   else { t = 'Tài khoản này chưa có hộp thư'; p = 'Nhờ phòng Nhân sự giao địa chỉ @' + (HT_TOI.mien || 'bmb.id.vn') + ' cho tài khoản ' + (SESSION ? SESSION.user : '') + '.'; }
@@ -2488,7 +2490,7 @@ function tabChinh(){
   if(coMotTrong('DAOTAO', ['NOIDUNG','GAN','CHAM','BAOCAO','PHAN_QUYEN'])) return 'daotao';                   // phòng L&D
   if(coQ('NHANSU.PHANCONG')) return 'nhansu';                                                                 // Nhân sự (HR)
   if(coDaoTao()) return 'daotao';                                                                             // học viên, quản lý trực tiếp, giảng viên
-  if(coHopThu() && HT_TOI.hop && HT_TOI.bat) return 'hopthu';                                                  // chỉ có hộp thư BMB Mail
+  if(coHopThu() && (HT_TOI.hop || soHopChung()) && HT_TOI.bat) return 'hopthu';                                                  // chỉ có hộp thư BMB Mail
   return coQ('DANHGIA.XEM') ? 'danhgia' : 'caidat';
 }
 /** Chỉ chuyển khi người dùng còn đứng ở tab mở đầu (chưa tự bấm đi đâu, không vào bằng link mở thẳng). */
