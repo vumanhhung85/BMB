@@ -3365,6 +3365,94 @@ kb('Thanh toán · thanh toán chung (điện thoại 390px): lập tiền nhà 
   } finally { await trinh.close(); }
 });
 
+kb('Trang khách index.html · khung giữ phòng: đã gõ tên thì bấm nền hay kéo chuột ra ngoài không đóng; chưa gõ gì thì bấm nền đóng; ✕ luôn đóng (điện thoại 390px)', async () => {
+  const m = await taoMoiTruong();
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 800 });
+  try {
+    await trang.goto('https://bmb.test/index.html');
+    await trang.waitForFunction(() => typeof openModal === 'function');
+    const mo = async () => { await trang.evaluate(() => openModal('ovBook')); await trang.waitForSelector('#ovBook.show'); await trang.waitForTimeout(450); };
+    const dangMo = () => trang.evaluate(() => document.getElementById('ovBook').classList.contains('show'));
+    await mo(); await trang.fill('#bName', 'Nguyễn Văn A'); await trang.locator('#bName').scrollIntoViewIfNeeded();
+    const tam = await (await trang.$('#ovBook .modal')).boundingBox(), y = Math.max(4, tam.y / 2);
+    dung(tam.y > 8, 'có vùng tối phía trên khung');
+    const b = await (await trang.$('#bName')).boundingBox();
+    await trang.mouse.move(b.x + 40, b.y + b.height / 2); await trang.mouse.down(); await trang.mouse.move(195, y, { steps: 6 }); await trang.mouse.up(); await trang.waitForTimeout(200);
+    dung(await dangMo(), 'kéo ra ngoài: còn mở');
+    await trang.mouse.click(195, y); await trang.waitForTimeout(200); dung(await dangMo(), 'bấm nền khi đã gõ: còn mở');
+    await trang.fill('#bName', ''); await trang.mouse.click(195, y); await trang.waitForTimeout(300); dung(!(await dangMo()), 'chưa gõ: bấm nền đóng');
+    await mo(); await trang.fill('#bName', 'B'); await trang.click('#ovBook .m-head button'); await trang.waitForTimeout(300); dung(!(await dangMo()), '✕ đóng');
+    const loi = loiJS.filter(x => !/^L is not defined/.test(x)); bang(loi.length, 0, loi.join('; '));   // bản đồ (Leaflet) không nạp trong bài thử
+  } finally { await trinh.close(); }
+});
+
+for (const [ten, rong, cao] of [['điện thoại 390px', 390, 800], ['máy tính', 1280, 860]])
+kb('Khung nhập toàn app không tự đóng (' + ten + '): Nhân sự, Marketing, Đào tạo, Phân quyền, Lịch sử sự cố: kéo chuột ra ngoài, bấm nền giữ nguyên; ✕ và Back hỏi trước; chưa gõ gì thì đóng luôn', async () => {
+  const m = await taoMoiTruong();
+  const admin = await m.dangNhap('admin');
+  dung((await m.goi('taikhoan_them', { taikhoan: 'soan01', hoten: 'Người soạn', vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  for (const q of ['MARKETING.XEM', 'MARKETING.SOAN', 'DAOTAO.NOIDUNG'])
+    dung((await m.goi('quyen_cap', { taikhoan: 'soan01', quyen: q, phamVi: 'TATCA' }, admin)).ok, 'cấp ' + q);
+  const maSC = (await m.goi('suco_tao', { loaiLoi: 'am_thanh', moTa: 'Loa rè', phong: 'P2' }, await m.dangNhap('ql01'))).maSuCo;
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: rong, height: cao });
+  const hoi = []; let dongY = false;
+  trang.on('dialog', d => { hoi.push(d.message()); (dongY || !/chưa lưu/.test(d.message())) ? d.accept() : d.dismiss(); });
+  const cho = () => trang.waitForTimeout(350);
+  /* mo(): mở khung; K: lớp nền; O: ô chữ; X: nút ✕; xem = khung để xem, chưa gõ thì bấm nền vẫn đóng */
+  const thu = async (nhan, mo, K, O, X, xem) => {
+    const dang = async () => !!(await trang.$(K)) && await trang.isVisible(K);
+    const dong = async () => trang.waitForFunction(k => { const e = document.querySelector(k); return !e || !e.getClientRects().length; }, K, { timeout: 4000 }).catch(() => { throw new Error(nhan + ': không đóng'); });
+    const moRa = async () => { await mo(); await trang.waitForSelector(O, { timeout: 8000 }); await cho(); };
+    await moRa(); hoi.length = 0; await trang.click(X); await dong(); await cho(); bang(hoi.length, 0, nhan + ': chưa gõ thì ✕ không hỏi');
+    await moRa(); await trang.goBack(); await dong(); await cho(); bang(hoi.length, 0, nhan + ': chưa gõ thì Back không hỏi');
+    await moRa(); await trang.fill(O, 'đang gõ dở');
+    const con = async b => { await cho(); dung(await dang(), nhan + ' · ' + b + ': khung còn mở'); bang(await trang.inputValue(O), 'đang gõ dở', nhan + ' · ' + b + ': còn chữ'); };
+    const tam = await (await trang.$(K + ' > *')).boundingBox(), ngoai = tam.x > 10 ? [tam.x / 2, 300] : [200, tam.y / 2];
+    if (ngoai[0] > 2 && ngoai[1] > 2) {
+      const b = await (await trang.$(O)).boundingBox();
+      await trang.mouse.move(b.x + 20, b.y + b.height / 2); await trang.mouse.down(); await trang.mouse.move(...ngoai, { steps: 6 }); await trang.mouse.up(); await con('bôi chữ rồi thả ra ngoài');
+      await trang.mouse.click(...ngoai); await con('bấm nền');
+    }
+    hoi.length = 0; await trang.click(X); await con('✕ rồi chọn ở lại'); bang(hoi.length, 1, nhan + ': ✕ hỏi 1 lần');
+    await trang.goBack(); await con('Back rồi chọn ở lại'); bang(hoi.length, 2, nhan + ': Back hỏi');
+    await trang.goBack(); await con('Back lần nữa vẫn giữ'); bang(hoi.length, 3, nhan + ': Back hỏi lại');
+    dongY = true; await trang.goBack(); await dong(); dongY = false; await cho(); bang(hoi.length, 4, nhan + ': Back rồi chọn bỏ');
+    await moRa(); await trang.fill(O, 'bỏ'); dongY = true; await trang.click(X); await dong(); dongY = false; await cho();
+    if (xem) { await moRa(); if (ngoai[0] > 2 && ngoai[1] > 2) { await trang.mouse.click(...ngoai); await dong(); await cho(); } }
+    dung(await trang.isVisible('#app .main'), nhan + ': vẫn ở trong app');
+  };
+  try {
+    await dangNhapUI(trang, 'admin');
+    await trang.evaluate(() => diToi('nhansu'));
+    await trang.waitForSelector('#mnsTabs [data-tab="nv"]', { timeout: 8000 }); await trang.click('#mnsTabs [data-tab="nv"]');
+    await thu('Nhân sự · thêm nhân viên', () => trang.click('[data-act="nvMoi"]'), '.mns-lop', '.mns-lop #mnsHoTen', '.mns-lop .mns-dau button');
+    await trang.evaluate(() => diToi('baotri')); await cho();
+    await thu('Lịch sử sự cố · trao đổi', () => trang.evaluate(ma => { xemLichSu(ma, true); }, maSC), '#modalOverlay', '#tdNoiDung', '#modalOverlay [data-dong]', true);
+    // Phân quyền: tick rồi mới hỏi, bỏ tick lại thì thôi
+    await trang.evaluate(() => diToi('cd:taikhoan'));
+    await trang.waitForFunction(() => TAIKHOAN_LIST.some(u => u.taikhoan === 'soan01'), null, { timeout: 10000 });
+    const moPQ = async () => { await trang.evaluate(() => moPhanQuyen('soan01')); await trang.waitForSelector('#mqyThan .mqy-nhom', { timeout: 10000 }); await cho(); };
+    await moPQ(); hoi.length = 0; await trang.fill('#mqyLyDo', 'x'); await trang.fill('#mqyLyDo', '');
+    await trang.click('#mqyThan button.m:has-text("Trưởng phòng Marketing")'); await cho();
+    await trang.click('#mqyNgan [data-a="dong"] >> nth=0'); await cho(); bang(hoi.length, 1, 'Phân quyền: ✕ hỏi'); dung(await trang.isVisible('#mqyPhu'), 'Phân quyền còn mở');
+    await trang.keyboard.press('Escape'); await cho(); bang(hoi.length, 2, 'Phân quyền: Esc hỏi'); dung(await trang.isVisible('#mqyPhu'));
+    await trang.mouse.click(5, 5); await cho(); dung(await trang.isVisible('#mqyPhu'), 'Phân quyền: bấm nền giữ nguyên');
+    dongY = true; await trang.goBack(); await trang.waitForSelector('#mqyPhu', { state: 'hidden' }); dongY = false; await cho();
+    await moPQ(); hoi.length = 0; await trang.click('#mqyNgan [data-a="dong"] >> nth=0'); await trang.waitForSelector('#mqyPhu', { state: 'hidden' }); bang(hoi.length, 0, 'mở lại, chưa đổi thì không hỏi');
+    // Người soạn: Marketing và Đào tạo
+    await trang.evaluate(() => localStorage.clear()); await dangNhapUI(trang, 'soan01');
+    await trang.evaluate(() => diToi('marketing'));
+    await trang.waitForSelector('#mod_marketing .mmk-hero', { state: 'visible', timeout: 10000 }); await cho();
+    await trang.evaluate(() => document.querySelector('#mod_marketing [data-tab="ct"]')?.click()); await cho();
+    await thu('Marketing · soạn chương trình', () => trang.click('#mmkTao'), '.mmk-lop', '.mmk-lop input#mmkTen', '.mmk-lop .mmk-dau button');
+    await trang.evaluate(() => diToi('daotao')); await cho();
+    await trang.waitForSelector('#mod_daotao [data-tab="khoa"], #mdtTaoKhoa', { timeout: 10000 });
+    await trang.evaluate(() => document.querySelector('#mod_daotao [data-tab="khoa"]')?.click());
+    await thu('Đào tạo · tạo khóa học', () => trang.click('#mdtTaoKhoa'), '.mdt-lop', '.mdt-lop #mdtKTen', '.mdt-lop .mdt-dau button');
+    bang(loiJS.length, 0, loiJS.join('; '));
+  } finally { await trinh.close(); }
+});
+
 for (const [ten, rong, cao] of [['điện thoại 360px', 360, 780], ['máy tính', 1280, 860]])
 kb('Thanh toán · ô ngày kiểu Việt Nam và hạng mục gõ để tìm (' + ten + '), trình duyệt tiếng Anh: gõ, chọn bằng phím và bấm, ngày sai thì báo, lưu đúng, mở lại đúng', async () => {
   const m = await ttDuLieu(); await m.goi('tt_danhmuc', {}, await m.dangNhap('muahang'));   // tạo bảng

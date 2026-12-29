@@ -630,7 +630,7 @@
       kq.innerHTML = htm.join('');
       $('mmkNhapGhi').disabled = ghi || !tongHopLe;
       $('mmkNhapGhi').textContent = ghi ? 'Đã nhập' : 'Nhập ' + so(tongHopLe) + ' mã';
-      if (ghi) { C.toast('Đã nhập kho mã', 'ok'); await taiLai(); }
+      if (ghi) { const khung = kq.closest('.mmk-lop'); if (khung) khung._giuDaGo = false; C.toast('Đã nhập kho mã', 'ok'); await taiLai(); }
     };
     $('mmkNhapFile').onchange = () => { nhom = null; $('mmkNhapGhi').disabled = true; $('mmkNhapGhi').textContent = 'Nhập'; };
     $('mmkNhapO').onchange = () => { nhom = null; $('mmkNhapGhi').disabled = true; };

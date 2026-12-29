@@ -829,7 +829,7 @@ footer{margin-top:0}
 </div>
 
 <!-- ══════════ MODAL: ĐẶT PHÒNG ══════════ -->
-<div class="overlay" id="ovBook" onclick="if(event.target===this)closeModal('ovBook')">
+<div class="overlay" id="ovBook" onpointerdown="this._xuong=event.target" onclick="bamNenGiuPhong(event)">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bTitle">
     <div class="m-head">
       <div>
@@ -1628,6 +1628,13 @@ function zaloGiuPhong(id) {
   else if (b) location.href = zaloUrl(b); else moLienHe();
 }
 
+/* Bấm nền tối: chỉ đóng khi bấm xuống và thả ra đều trên nền, và chưa gõ tên/SĐT (bôi chữ rồi thả ra ngoài không đóng). */
+function bamNenGiuPhong(e) {
+  const ov = $('ovBook');
+  if (e.target !== ov || ov._xuong !== ov) return;
+  if ($('bForm').style.display !== 'none' && ($('bName').value.trim() || $('bPhone').value.trim())) return;
+  closeModal('ovBook');
+}
 function openBooking(id) {
   // Công tắc giữ phòng đang TẮT (Phương án 3, 24/09/2026): KHÔNG hiện thông báo "tạm đóng", KHÔNG mở
   // form — chuyển thẳng sang gọi điện, đúng số chi nhánh (theo nút / đang xem / gần nhất). Nhu

@@ -152,6 +152,7 @@
     var d = document.createElement('div'); d.className = 'mqy-phu'; d.id = 'mqyPhu'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
     d.innerHTML = '<div class="mqy-ngan" id="mqyNgan"></div>';
     document.body.appendChild(d);
+    d._chuaLuu = function () { if (!DATA) return false; var x = diff(); return !!(x.cap.length || x.thu.length || hmDoi()); };
     d.addEventListener('click', function (e) { if (e.target === d) dong(); });
     d.addEventListener('click', bam);
     d.addEventListener('change', doi);

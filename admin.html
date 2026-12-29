@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.29-10">
+<meta name="bmb-phien-ban" content="2026.12.29-11">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -552,6 +552,8 @@ button.stat:hover{border-color:var(--pri);transform:translateY(-1px)}
   border:2px solid var(--info);border-radius:50%;box-shadow:0 0 0 5px var(--info-bg),0 4px 10px rgba(0,0,0,.3)}
 
 /* modal "Lịch sử & trao đổi" */
+.bmb-lac{animation:bmbLac .32s ease}
+@keyframes bmbLac{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 #modalOverlay{position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(3px);
   z-index:200;align-items:center;justify-content:center;padding:20px}
 #modalOverlay>.form-card{box-shadow:var(--shadow);max-width:520px;max-height:80vh}
@@ -1534,7 +1536,7 @@ select.ln-goc{display:none!important}
   <div class="form-card" style="width:100%;overflow-y:auto">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <h3 id="lsTieuDe" style="font-size:16px">Lịch sử xử lý</h3>
-      <button class="btn btn-ghost btn-sm" onclick="dongLichSuNut()">✕</button>
+      <button class="btn btn-ghost btn-sm" data-dong onclick="dongLichSuNut()">✕</button>
     </div>
     <div id="lsBody"></div>
   </div>
@@ -4303,6 +4305,8 @@ function dongModalCoBack(){   // gọi khi NGƯỜI DÙNG tự đóng modal bằ
 function dongModalTrenCungKhiBack(){   // trả về true nếu vừa đóng được 1 modal đang mở
   if(CAM){ NGAN_XEP_MODAL = Math.max(0,NGAN_XEP_MODAL-1); dongCamera(true); return true; }
   if($('anhXemModal').classList.contains('show')){ closeXemAnh(); NGAN_XEP_MODAL = Math.max(0,NGAN_XEP_MODAL-1); return true; }
+  const dangNhap = khungTrenCung();   // Back khi đang nhập dở: hỏi trước, chọn ở lại thì mượn lại nấc vừa lùi
+  if(dangNhap && dangDo(dangNhap) && !hoiBo()){ history.pushState({ bmbModal:true }, ''); return true; }
   if($('modalOverlay').style.display === 'flex'){ closeLichSu(); NGAN_XEP_MODAL = Math.max(0,NGAN_XEP_MODAL-1); return true; }
   if(dongModuleKhiBack()){ NGAN_XEP_MODAL = Math.max(0,NGAN_XEP_MODAL-1); return true; }
   return false;
@@ -4314,6 +4318,65 @@ window.addEventListener('popstate', () => {
   if(!confirm('Bạn có chắc muốn thoát ứng dụng?')) history.pushState({ bmbBase:true }, '');
 });
 history.pushState({ bmbBase:true }, '');   // nấc "đáy" ban đầu — có gì cho lần back đầu tiên tiêu
+
+/* ─── Giữ phần đang nhập trong MỌI khung nổi (29/12/2026: BMB bị thoát ra khi đang lập phiếu) ───
+   Module mới chỉ cần thêm lớp nền vào KHUNG_NOI. Bốn đường đóng đều đi qua đây:
+   - Bấm nền tối: phải bấm xuống VÀ thả ra trên nền (bôi chữ rồi thả chuột ra ngoài không tính); khung có ô nhập thì không đóng.
+   - Nút ✕ / Đóng / Huỷ (NUT_DONG), nút Back của điện thoại, phím Esc: đã nhập dở thì hỏi trước.
+   Code tự đóng sau khi lưu (gọi thẳng dongLop…) không bị hỏi. Khung lưu xong mà vẫn mở thì gọi giuSach(khung).
+   Khung tự tính được phần chưa lưu thì gán khung._chuaLuu = () => true/false. Phần tự lưu thì bọc data-giu-bo. */
+const KHUNG_NOI = '#modalOverlay, .mmk-lop, .mdt-lop, .mns-lop, .mtt-lop, .mqy-phu, .mdg-phu';
+const NUT_DONG = '.mmk-dau button, #mmkHuySua, #mmkNhapDong, .mdt-dau button, [data-dong], .mqy-phu [data-a="dong"], #mdgXlHuy, .mtt-lop [data-act="dong"]';
+const O_TIM = '[type=hidden], [type=search], [data-loc], [data-locsel], [data-loc-hop], [data-a="loc"], [data-pnq], .ln-tim, .mtt-tim';
+const NUT_CHON = '.o-tim-ds [role="option"], .mmk-oc-ds button, .mdt-oc-ds button, #mdgXlLua button';   // chọn bằng nút, không phát sự kiện của người dùng
+const laO = o => o.matches('input, textarea, select') && !o.matches(O_TIM) && o.type !== 'file' && !o.closest('.ln');
+const coOHien = k => [...k.querySelectorAll('input, textarea, select')].some(o => laO(o) && o.getClientRects().length);
+/* Form lập phiếu thanh toán có hộp "Phiếu chưa lưu" riêng (Nhập tiếp / Lưu nháp / Bỏ) nên không hỏi thêm ở đây. */
+const coGiuRieng = k => k.dataset.ten === 'sua';
+const dangDo = k => !coGiuRieng(k) && (k._chuaLuu ? !!k._chuaLuu() : !!k._giuDaGo);
+const giuSach = k => { if (k) k._giuDaGo = false; };
+const hoiBo = () => confirm('Phần đang nhập chưa lưu. Bỏ và đóng?');
+function khungTrenCung(){
+  const ds = [...document.querySelectorAll(KHUNG_NOI)].filter(k => k.getClientRects().length);
+  return ds.length ? ds[ds.length - 1] : null;
+}
+function lacKhung(k){
+  const t = k.firstElementChild; if(!t) return;
+  t.classList.remove('bmb-lac'); void t.offsetWidth; t.classList.add('bmb-lac');
+}
+(() => {
+  let xuong = null;
+  const ghi = e => {
+    const o = e.target;
+    if(!e.isTrusted || !o.matches || !laO(o) || o.matches('.o-tim > .o-chu') || o.closest('[data-giu-bo]')) return;
+    const k = o.closest(KHUNG_NOI); if(k) k._giuDaGo = true;
+  };
+  document.addEventListener('input', ghi, true);
+  document.addEventListener('change', ghi, true);
+  document.addEventListener('pointerdown', e => { xuong = e.target; }, true);
+  document.addEventListener('click', e => {
+    if(!e.isTrusted || !e.target.closest) return;
+    const chan = () => { e.stopImmediatePropagation(); e.preventDefault(); };
+    if(e.target.matches(KHUNG_NOI)){
+      const k = e.target;
+      if(k.classList.contains('mtt-lop')) return;                 // module thanh toán tự xử lý nền của nó
+      if(xuong !== k) return chan();
+      const giu = k.id === 'modalOverlay' ? dangDo(k) : (dangDo(k) || coOHien(k));   // Lịch sử chủ yếu để xem
+      if(giu){ chan(); lacKhung(k); }
+      return;
+    }
+    const chon = e.target.closest(NUT_CHON), kc = chon && chon.closest(KHUNG_NOI);
+    if(kc) kc._giuDaGo = true;
+    const n = e.target.closest(NUT_DONG), k = n && n.closest(KHUNG_NOI);
+    if(k && dangDo(k) && !hoiBo()) chan();
+  }, true);
+  window.addEventListener('keydown', e => {
+    if(e.key !== 'Escape') return;
+    const k = khungTrenCung();
+    if(k && k.classList.contains('mqy-phu') && dangDo(k) && !hoiBo()){ e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+})();
+$('modalOverlay')._chuaLuu = () => !!(($('tdNoiDung') && $('tdNoiDung').value.trim()) || (window.TD_ANH && window.TD_ANH.length));
 
 /* ─── vị trí GPS kỹ thuật viên (mới, 16/08/2026) — định kỳ nhẹ khi mở tab Bảo trì + chắc chắn gửi
    tại các mốc Nhận việc/Bắt đầu xử lý/Báo xong (xem các hàm đó). Nếu bị từ chối quyền trình duyệt,

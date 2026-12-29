@@ -623,7 +623,7 @@
       const j = await goi('tt_chi_tiet', { ma });
       CT = j.data;
       const cu = lopTen('ct');
-      if (cu) cu.querySelector('.mtt-tam').innerHTML = htmlChiTiet(CT); else moLop(htmlChiTiet(CT), 'ct');
+      if (cu) { cu.querySelector('.mtt-tam').innerHTML = htmlChiTiet(CT); cu._giuDaGo = false; } else moLop(htmlChiTiet(CT), 'ct');
       napNho();
     } catch (e) { baoLoi(e); }
   }

@@ -503,6 +503,7 @@
   function lamThi(d, than, r, de) {
     const tl = Object.assign({}, de.traLoi || {}), hetLuc = de.conGiay != null ? Date.now() + de.conGiay * 1000 : null;
     let hen = null, luuHen = null, daNop = false;
+    than.setAttribute('data-giu-bo', '');   // đáp án tự lưu
     than.innerHTML = `<div class="mdt-dongho"><span>${de.cau.length} câu · đạt từ ${de.diemDat}%</span>${hetLuc ? '<span class="gio" id="mdtGio">--:--</span>' : ''}<span id="mdtDaLam" class="mdt-dem"></span></div>
       ${de.cau.map(c => `<div class="mdt-cau" data-cau="${c.id}"><div class="hoi">Câu ${c.stt}. ${esc(c.noiDung)}${c.loai === 'nhieu' ? ' <span class="mdt-nhan tim">Chọn nhiều</span>' : ''}</div>
         ${c.luaChon.map((t, i) => `<label><input type="${c.loai === 'nhieu' ? 'checkbox' : 'radio'}" name="mdtC${c.id}" value="${i}" ${(tl[c.id] || []).includes(i) ? 'checked' : ''}> <span>${esc(t)}</span></label>`).join('')}</div>`).join('')}
@@ -606,6 +607,7 @@
       const files = chon.filter(x => x.id).map(x => x.id), link = ($('mdtNopLink') || {}).value || '';
       await goi('dt_nop_gui', { bai: r.bai.id, files, link: link.trim(), ghiChu: $('mdtNopGhi').value });
       C.toast('📤 Đã nộp bài. Có kết quả bạn sẽ nhận tin.', 'ok');
+      const khung = than.closest('.mdt-lop'); if (khung) khung._giuDaGo = false;
       veThucHanh(d, than, await goi('dt_bai_mo', { id: r.bai.id }));
     });
   }
