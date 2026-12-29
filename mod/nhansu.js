@@ -11,7 +11,7 @@
    ═══════════════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  let C = null, K = null, D = null, TAB = 'cn', LOP = [], TIM = '', HIEN_NGHI = false, LS = null, TK = null, HLS = null;
+  let C = null, K = null, D = null, TAB = 'cn', LOP = [], TIM = '', HIEN_NGHI = false, LS = null, TK = null, HLS = null, PH = null;
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const khongDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -37,12 +37,15 @@
     VAI_KHONG_DUOC: 'HRM chỉ tạo được Tài khoản cá nhân, Kỹ thuật, Kỹ thuật mạng.', QUYEN_KHONG_DUOC: 'Quyền này ngoài danh sách HRM được tick.',
     QUA_SO_LAN: 'Hôm nay đã đặt lại mật khẩu đủ số lần cho phép. Mai làm tiếp hoặc nhờ admin.', DUP_USER: 'Tên đăng nhập này đã có.', BAD_USER: 'Tên đăng nhập cần ít nhất 3 ký tự (chữ không dấu, số, dấu chấm).',
     BAD_NAME: 'Nhập họ tên.', DA_CO_QUYEN_NAY: 'Người này đã có quyền này ở phạm vi đó.', KHONG_TIM_THAY: 'Không tìm thấy (có thể vừa bị đổi). Tải lại thử.', KHONG_CO_CHI_NHANH: 'Chi nhánh không hợp lệ.',
-    TRUNG_CHI_NHANH: 'Hai tên trong file đang trỏ vào cùng một chi nhánh.', HAI_QUAN_LY: 'Một chi nhánh đang chọn 2 quản lý. Chọn lại đúng 1 người.', CHUA_HO_TRO: 'Máy chủ chưa có chức năng này (Worker chưa cập nhật).'
+    TRUNG_CHI_NHANH: 'Hai tên trong file đang trỏ vào cùng một chi nhánh.', HAI_QUAN_LY: 'Một chi nhánh đang chọn 2 quản lý. Chọn lại đúng 1 người.', CHUA_HO_TRO: 'Máy chủ chưa có chức năng này (Worker chưa cập nhật).',
+    CAN_TELEGRAM: 'Người này chưa nối Telegram. Mật khẩu của kế toán trưởng, Tổng giám đốc và người chi tiền chỉ gửi qua Telegram riêng của họ, nên việc này nhờ admin làm.',
+    KHONG_TU_DUYET: 'Không tự duyệt phiếu của chính mình.', DA_XU_LY: 'Phiếu này đã được xử lý rồi. Tải lại để xem.'
   };
   const loiTxt = e => (LOI[e && e.message] && LOI[e.message] + (e.j && (e.j.lyDo || e.j.chiTiet) ? ' (' + (e.j.lyDo || e.j.chiTiet) + ')' : '')) || ('Lỗi: ' + ((e && e.message) || 'không rõ'));
   async function goi(action, body) {
     const j = await C.api(Object.assign({ action }, body || {}));
     if (!j || !j.ok) { const e = new Error((j && j.error) || 'SERVER_ERROR'); e.j = j || {}; throw e; }
+    if (j.choDuyet) { const e = new Error('CHO_DUYET'); e.choDuyet = true; e.j = j; throw e; }   // nhân viên HRM: lệnh thành phiếu chờ trưởng phòng duyệt
     return j;
   }
 
@@ -152,7 +155,7 @@
     K.addEventListener('change', e => { if (e.target.id === 'mnsHienNghi') { HIEN_NGHI = e.target.checked; veNoi(); } });
   }
   async function tai() {
-    try { D = await goi('ns_tong_quan'); LS = null; TK = null; HLS = null; ve(); }
+    try { D = await goi('ns_tong_quan'); LS = null; TK = null; HLS = null; PH = null; ve(); }
     catch (e) { $('mnsNoi').innerHTML = '<div class="mns-trong"><div class="big">🔒</div>' + esc(loiTxt(e)) + '</div>'; }
   }
   const nvCua = ma => (D.nhanVien || []).find(n => n.ma === ma);
@@ -171,12 +174,13 @@
     $('mnsKpi').innerHTML = kpi.map(k => `<button type="button" class="${k[3]}" data-tab="${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></button>`).join('');
     const h = D.hrm || {};
     const tabs = [['cn', '🏠 Chi nhánh'], ['nv', '👤 Nhân viên'], ['vung', '🗺️ Vùng &amp; phòng ban'], ['ls', '🕘 Lịch sử']]
-      .concat(h.tk || h.cq || h.pq ? [['tk', '🔑 Tài khoản']] : []).concat(h.pq || h.admin ? [['hrm', '🧾 Lịch sử HRM']] : []);
+      .concat(h.tk || h.cq || h.pq ? [['tk', '🔑 Tài khoản']] : []).concat(h.nhanVien || h.pq || (h.admin && h.phieuCho) ? [['duyet', '📝 Chờ duyệt' + (h.phieuCho ? ' (' + h.phieuCho + ')' : '')]] : [])
+      .concat(h.pq || h.admin ? [['hrm', '🧾 Lịch sử HRM']] : []);
     if (!tabs.some(t => t[0] === TAB)) TAB = 'cn';
     $('mnsTabs').innerHTML = tabs.map(t => `<button type="button" data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}</button>`).join('') +
       ((D.toanChuoi && !D.chiXem) && TAB === 'nv' ? '<button type="button" data-act="nvMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm nhân viên</button>' : '') +
       ((D.toanChuoi && !D.chiXem) && TAB === 'vung' ? '<button type="button" data-act="vungMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Thêm vùng</button><button type="button" data-act="pbMoi">➕ Thêm phòng ban</button>' : '') +
-      ((D.toanChuoi && !D.chiXem) && !['ls', 'tk', 'hrm'].includes(TAB) ? '<button type="button" data-act="nhap">📥 Nhập từ Excel</button>' : '') +
+      ((D.toanChuoi && !D.chiXem) && !['ls', 'tk', 'hrm', 'duyet'].includes(TAB) ? '<button type="button" data-act="nhap">📥 Nhập từ Excel</button>' : '') +
       (h.tk && TAB === 'tk' ? '<button type="button" data-act="tkMoi" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Tạo tài khoản</button>' : '') +
       `<input id="mnsTim" placeholder="🔎 Tìm tên, mã, chi nhánh… (gõ không dấu được)" value="${esc($('mnsTim') ? $('mnsTim').value : '')}">`;
     veNoi();
@@ -190,6 +194,7 @@
     else if (TAB === 'vung') noi.innerHTML = veVung();
     else if (TAB === 'tk') { noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang tải tài khoản…</div>'; veTK(); }
     else if (TAB === 'hrm') { noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang tải lịch sử…</div>'; veHLS(); }
+    else if (TAB === 'duyet') { noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang tải phiếu…</div>'; veDuyet(); }
     else { noi.innerHTML = '<div class="mns-trong"><div class="big">⏳</div>Đang tải lịch sử…</div>'; veLS(); }
   }
 
@@ -300,10 +305,16 @@
     sel.innerHTML = sel._ds.filter(x => !q || x[0] === cu || !x[0] || khongDau(x[1]).includes(q)).map(x => `<option value="${esc(x[0])}" ${x[0] === cu ? 'selected' : ''}>${esc(x[1])}</option>`).join('');
   }
   const giaTriRadio = (d, ten) => { const x = d.querySelector('input[name="' + ten + '"]:checked'); return x ? x.value : ''; };
+  /** Nhân viên HRM vừa gửi phiếu: đóng mọi lớp, báo, mở tab Chờ duyệt. */
+  async function daGuiPhieu() {
+    while (dongLop()) { /* đóng hết */ }
+    C.toast('Đã gửi phiếu, chờ trưởng phòng HRM duyệt. Duyệt xong máy làm tiếp và báo bạn qua Telegram.', 'ok');
+    PH = null; TK = null; TAB = 'duyet'; try { D = await goi('ns_tong_quan'); } catch (x) { /* giữ dữ liệu cũ */ } ve();
+  }
   async function chay(nut, fn) {
     if (nut.disabled) return;
     nut.disabled = true;
-    try { await fn(); } catch (e) { C.toast(loiTxt(e), 'bad'); } finally { nut.disabled = false; }
+    try { await fn(); } catch (e) { if (e.choDuyet) return daGuiPhieu(); C.toast(loiTxt(e), 'bad'); } finally { nut.disabled = false; }
   }
 
   /* ───────── giao quản lý ───────── */
@@ -572,7 +583,7 @@
       noi.querySelector('#mnsTuNhap').onchange = async e => { N.tu = e.target.value; try { await xem(); } catch (x) { C.toast(loiTxt(x), 'bad'); } };
       noi.querySelector('#mnsLuuNhap').onclick = e => chay(e.currentTarget, async () => {
         try { await goi('ns_nhap', { rows: N.rows, chon: N.chon, tu: tuNgay(), vanTay: k.vanTay, luu: true }); }
-        catch (x) { if (x.message === 'DA_DOI') { C.toast(loiTxt(x), 'bad'); return xem(); } throw x; }
+        catch (x) { if (x.choDuyet) throw x; if (x.message === 'DA_DOI') { C.toast(loiTxt(x), 'bad'); return xem(); } throw x; }
         dongLop(); C.toast('Đã nhập danh sách nhân sự.', 'ok'); await tai();
       });
     }
@@ -608,7 +619,7 @@
       }).join('') + '</div>' : '<div class="mns-trong"><div class="big">🔍</div>Không có tài khoản khớp.</div>');
     } catch (e) { $('mnsNoi').innerHTML = '<div class="mns-trong"><div class="big">🔒</div>' + esc(loiTxt(e)) + '</div>'; }
   }
-  const taiLaiTK = async () => { TK = null; LS = null; HLS = null; veNoi(); };
+  const taiLaiTK = async () => { TK = null; LS = null; HLS = null; PH = null; veNoi(); };
   function moMkTam(tk, mk, dau) {
     const d = moLop('🔑 Mật khẩu tạm · ' + tk, `<div>${dau || ''}Đưa mật khẩu tạm này cho người dùng. Lần đăng nhập đầu họ phải đặt mật khẩu riêng.</div>
       <div class="mns-mk" id="mnsMkTam">${esc(mk)}</div>
@@ -636,7 +647,8 @@
     const d = moLop('🔑 Đặt lại mật khẩu · ' + r.hoTen, `<div class="mns-bao">Mật khẩu cũ của <b>${esc(r.taiKhoan)}</b> hết tác dụng ngay, mọi máy đang đăng nhập bị đăng xuất. ${r.telegram ? 'Người này đã nối Telegram: mật khẩu tạm gửi thẳng cho họ, màn hình này không hiện.' : 'Người này chưa nối Telegram: mật khẩu tạm hiện một lần ở đây để bạn đưa cho họ.'}</div>
       <div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsMkLuu">Đặt lại mật khẩu</button></div>`);
     d.querySelector('#mnsMkLuu').onclick = e => chay(e.currentTarget, async () => { const j = await goi('hrm_tk_datlai_mk', { taikhoan: u }); dongLop(); await taiLaiTK();
-      if (j.guiTelegram) moLop('🔑 Đã đặt lại · ' + u, '<div>Mật khẩu tạm đã gửi qua <b>Telegram của chính người dùng</b>. Bạn không cần biết mật khẩu; tin tự xoá sau khi họ đổi.</div><div class="mns-cuoi"><button type="button" class="btn btn-y" data-dong>Xong</button></div>');
+      if (j.anMatKhau) C.toast('Đã đặt lại nhưng gửi Telegram lỗi. Nhờ admin đặt lại lần nữa cho người này.', 'bad');
+      else if (j.guiTelegram) moLop('🔑 Đã đặt lại · ' + u, '<div>Mật khẩu tạm đã gửi qua <b>Telegram của chính người dùng</b>. Bạn không cần biết mật khẩu; tin tự xoá sau khi họ đổi.</div><div class="mns-cuoi"><button type="button" class="btn btn-y" data-dong>Xong</button></div>');
       else moMkTam(u, j.matKhauTam); });
   }
   function moTkKhoa(u, bat) {
@@ -685,11 +697,45 @@
     } catch (e) { $('mnsNoi').innerHTML = '<div class="mns-trong"><div class="big">📡</div>' + esc(loiTxt(e)) + '</div>'; }
   }
 
+  /* ───────── phiếu chờ trưởng phòng HRM duyệt (29/12/2026) ───────── */
+  const PH_TT = { cho: ['#C2610C', 'Chờ duyệt'], dang_chay: ['#7C6A99', 'Đang làm'], duyet: ['#15803D', 'Đã duyệt'], tu_choi: ['#DC3B40', 'Không duyệt'], loi: ['#DC3B40', 'Duyệt nhưng lỗi'], huy: ['#7C6A99', 'Đã rút'] };
+  async function veDuyet() {
+    try {
+      if (!PH) PH = await goi('hrm_phieu_ds');
+      if (TAB !== 'duyet') return;
+      const ds = PH.data.filter(r => khop(r.tomTat + ' ' + r.nguoiLap));
+      const nut = r => r.trangThai !== 'cho' ? '' : (PH.duyetDuoc && r.nguoiLap !== PH.toi
+        ? `<button type="button" class="btn btn-y" data-act="phDuyet" data-id="${r.id}">✅ Duyệt</button> <button type="button" class="btn btn-ghost" data-act="phTuChoi" data-id="${r.id}">↩️ Không duyệt</button>`
+        : r.nguoiLap === PH.toi ? `<button type="button" class="btn btn-ghost" data-act="phRut" data-id="${r.id}">Rút phiếu</button>` : '');
+      $('mnsNoi').innerHTML = (PH.duyetDuoc ? '' : '<div class="mns-bao" style="margin-bottom:8px">Việc tạo, khoá tài khoản, phân quyền, đổi chi nhánh hay quản lý cần trưởng phòng HRM duyệt. Phiếu của bạn ở đây.</div>') +
+        (ds.length ? '<div class="mns-ls" style="max-height:68vh;overflow:auto">' + ds.map(r => { const t = PH_TT[r.trangThai] || ['#7C6A99', r.trangThai];
+          return `<div style="--m:${t[0]}"><b>${esc(r.tomTat)}</b><br><small>${esc(t[1])} · ${esc(r.nguoiLap)} gửi ${esc(ngayGio(r.luc))}${r.nguoiDuyet ? ' · ' + esc(r.nguoiDuyet) + ' xử lý ' + esc(ngayGio(r.duyetLuc)) : ''}${r.ghiChu ? ' · ' + esc(r.ghiChu) : ''}</small>
+          ${nut(r) ? '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + nut(r) + '</div>' : ''}</div>`; }).join('') + '</div>'
+        : '<div class="mns-trong"><div class="big">📝</div>Chưa có phiếu nào trong 60 ngày.</div>');
+    } catch (e) { $('mnsNoi').innerHTML = '<div class="mns-trong"><div class="big">📡</div>' + esc(loiTxt(e)) + '</div>'; }
+  }
+  async function phXong(j) {
+    PH = null; TK = null; LS = null; HLS = null;
+    try { D = await goi('ns_tong_quan'); } catch (x) { /* giữ */ }
+    ve();
+    if (j && j.matKhauTam && j.taikhoan) moMkTam(j.taikhoan, j.matKhauTam, 'Đã duyệt và tạo tài khoản <b>' + esc(j.taikhoan) + '</b>. ');
+    else if (j && j.matKhauTam) moMkTam('', j.matKhauTam);
+  }
+  function phDuyet(id, nut) {
+    const r = PH.data.find(x => x.id === id);
+    if (!r || !confirm('Duyệt phiếu này? Máy làm ngay việc trong phiếu bằng quyền của bạn:\n' + r.tomTat)) return;
+    chay(nut, async () => { const j = await goi('hrm_phieu_duyet', { id, dongY: true }); C.toast('Đã duyệt, máy đã làm xong việc trong phiếu.', 'ok'); await phXong(j); });
+  }
+  function phTuChoi(id) {
+    const d = moLop('↩️ Không duyệt phiếu', `<label>Lý do (người gửi nhận qua Telegram)<input id="mnsPhLy" maxlength="200" placeholder="Ví dụ: chưa đủ hồ sơ"></label><div class="mns-cuoi"><button type="button" class="btn btn-ghost" data-dong>Huỷ</button><button type="button" class="btn btn-y" id="mnsPhGui">Gửi</button></div>`);
+    d.querySelector('#mnsPhGui').onclick = e => chay(e.currentTarget, async () => { await goi('hrm_phieu_duyet', { id, dongY: false, ghiChu: d.querySelector('#mnsPhLy').value.trim() }); dongLop(); C.toast('Đã trả phiếu cho người gửi.', 'ok'); await phXong(); });
+  }
+
   /* ───────── bấm ───────── */
   function bam(e) {
     const t = e.target.closest('[data-tab],[data-act]');
     if (!t || !K.contains(t)) return;
-    if (t.dataset.tab) { TAB = t.dataset.tab; ve(); return; }
+    if (t.dataset.tab) { TAB = t.dataset.tab; if (['tk', 'duyet', 'hrm'].includes(TAB)) { TK = null; PH = null; HLS = null; } ve(); return; }   // mở lại tab là tải mới (phiếu vừa duyệt ở máy khác)
     const a = t.dataset.act;
     if (a === 'giao') moGiao(t.dataset.cn);
     else if (a === 'vang') moVang(t.dataset.cn);
@@ -705,6 +751,9 @@
     else if (a === 'vungSua') moVung(t.dataset.ma);
     else if (a === 'tkMoi') { if (TK) moTkMoi(); }
     else if (a === 'tkMk') moTkMk(t.dataset.u);
+    else if (a === 'phDuyet') phDuyet(Number(t.dataset.id), t);
+    else if (a === 'phTuChoi') phTuChoi(Number(t.dataset.id));
+    else if (a === 'phRut') chay(t, async () => { await goi('hrm_phieu_huy', { id: Number(t.dataset.id) }); C.toast('Đã rút phiếu.', 'ok'); await phXong(); });
     else if (a === 'tkKhoa') moTkKhoa(t.dataset.u, !!t.dataset.bat);
     else if (a === 'tkSua') moTkSua(t.dataset.u);
     else if (a === 'tkMoKhoa') chay(t, async () => { await goi('hrm_tk_mo_khoa', { taikhoan: t.dataset.u }); C.toast('Đã mở khoá đăng nhập.', 'ok'); });
