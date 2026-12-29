@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-1">
+<meta name="bmb-phien-ban" content="2026.12.30-2">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -778,6 +778,7 @@ select.ln-goc{display:none!important}
       <button class="nav-i" id="sideThanhToan" data-go="thanhtoan" onclick="diToi('thanhtoan')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20M6 15h4"/></svg><span>Thanh toán nội bộ</span></button>
       <button class="nav-i" id="sideMarketing" data-go="marketing" onclick="diToi('marketing')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Marketing</span></button>
       <button class="nav-i" id="sideQC" data-go="qc" onclick="diToi('qc')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>QC chi nhánh</span></button>
+      <button class="nav-i" id="sideHopThu" data-go="hopthu" onclick="diToi('hopthu')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M22 6l-10 7L2 6"/></svg><span>Mail</span><span class="cnt" id="sideNHopThu"></span></button>
       <button class="nav-i" id="sideDaoTao" data-go="daotao" onclick="diToi('daotao')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/><path d="M22 7v6"/></svg><span>Đào tạo</span><span class="cnt" id="sideNDaoTao"></span></button>
   </nav>
   <nav class="nav-g" aria-label="Bảo trì"><small>Bảo trì</small>
@@ -839,6 +840,7 @@ select.ln-goc{display:none!important}
       <button class="tab" role="tab" aria-selected="false" data-t="nhansu" id="tabNhanSu" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20a6 6 0 0 1 12 0M14.5 20a4.5 4.5 0 0 1 7.5-3.4"/></svg></span><span class="tl">Nhân sự</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="marketing" id="tabMarketing" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span><span class="tl">Marketing</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="qc" id="tabQC" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><span class="tl">QC chi nhánh</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-t="hopthu" id="tabHopThu" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M22 6l-10 7L2 6"/></svg></span><span class="tl">Mail</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="daotao" id="tabDaoTao" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.7 2.7 3 6 3s6-1.3 6-3V9"/><path d="M22 7v6"/></svg></span><span class="tl">Đào tạo</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="baotriql" id="tabBaoTriQL" onclick="switchTab(this)" style="display:none"><span class="ti"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-3-3z"/></svg></span><span class="tl">QL Bảo trì</span></button>
       <button class="tab" role="tab" aria-selected="false" data-t="caidat"   onclick="bamTabCaiDat(this)" id="tabCaiDat"><span class="ti" id="tiCaiDat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="tl" id="tlCaiDat">Tài khoản</span></button>
@@ -894,6 +896,7 @@ select.ln-goc{display:none!important}
   <div id="mod_nhansu" class="mod-khung" style="display:none"></div>   <!-- Nhân sự & phân công quản lý chi nhánh (mod/nhansu.js, 19/12/2026) -->
   <div id="mod_marketing" class="mod-khung" style="display:none"></div>   <!-- Marketing: chương trình, trò chơi, kho mã iPOS (mod/marketing.js, 23/12/2026) -->
   <div id="mod_qc" class="mod-khung" style="display:none"></div>   <!-- QC chi nhánh: ticket kiểm tra, ghi lỗi, minh chứng (mod/qc.js, 29/12/2026) -->
+  <div id="mod_hopthu" class="mod-khung" style="display:none"></div>   <!-- BMB Mail: hộp thư kiểu Gmail cho nhân viên (mod/hopthu.js, 30/12/2026) -->
   <div id="mod_daotao" class="mod-khung" style="display:none"></div>   <!-- Đào tạo: khóa học, học video/PDF, thi, bài thực hành, gán, báo cáo (mod/daotao.js, 28/12/2026) -->
 
   <div id="mod_dat-phong" class="mod-khung" style="display:none"></div>   <!-- Đặt phòng (mod/datphong.js, 24/11/2026) -->
@@ -2063,6 +2066,7 @@ const MODULES = {
   nhansu: { src:'mod/nhansu.js', ten:'Nhân sự & phân công' },
   marketing: { src:'mod/marketing.js', ten:'Marketing' },
   qc: { src:'mod/qc.js', ten:'QC chi nhánh' },   // 29/12/2026: đợt 1 — ticket kiểm tra, ghi lỗi QC-01..10, minh chứng; quyền QC.*
+  hopthu: { src:'mod/hopthu.js', ten:'BMB Mail' },   // 30/12/2026: hộp thư kiểu Gmail — HRM giao địa chỉ; tab hiện khi có hộp thư (ht_toi) hoặc quản lý hộp thư
   daotao: { src:'mod/daotao.js', ten:'Đào tạo' },   // 28/12/2026: học viên = nhân viên có tài khoản riêng; L&D theo quyền DAOTAO.*   // 23/12/2026: chương trình khuyến mãi, trò chơi, kho mã iPOS — quyền MARKETING.* (Phòng Marketing)   // 19/12/2026: nhân viên, giao quản lý chi nhánh (1 chi nhánh 1 quản lý), trực thay, vùng — quyền NHANSU.PHANCONG   // 14/12/2026: đề nghị thanh toán + duyệt + UNC; chỉ hiện khi được tick quyền THANHTOAN.*   // 24/11/2026: giao diện Đặt phòng; DỮ LIỆU đơn + thông báo vẫn ở vỏ
 };
 let MOD_VIEW_CHO = '', MOD_VIEW_HIEN = '';   // view con được yêu cầu / đang hiện (để tô thanh bên + tiêu đề)
@@ -2186,7 +2190,20 @@ const MOD_CTX = {
   donPhong: () => DATA,
   taiDon: tay => loadBookings(!!tay, !tay),
   donDaDoi: () => { draw(); if(TAB==='tongquan') drawTongQuan(); },
+  // BMB Mail (30/12/2026): tải tệp đính kèm lớn cần chờ lâu hơn 15 giây; module báo số thư chưa đọc lên thanh bên
+  apiTep: payload => apiTepLon(payload),
+  baoHopThu: toi => { if(toi){ HT_TOI = Object.assign(toi, { _u: SESSION && SESSION.user }); capNhatTabHopThu(); } },
 };
+/** Gửi 1 lệnh có dữ liệu lớn (tệp đính kèm BMB Mail, tối đa 12 MB) — chờ tới 2 phút, không tự gửi lại. */
+async function apiTepLon(payload){
+  if(!CFG.API) throw new Error('NO_API');
+  const ctrl = new AbortController(), hen = setTimeout(()=>ctrl.abort(), 120000);
+  try{
+    const r = await fetch(CFG.API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...payload, token: SESSION ? SESSION.token : ''}), signal: ctrl.signal});
+    return JSON.parse(await r.text());
+  }catch(e){ throw new Error(e.name === 'AbortError' ? 'QUA_HAN' : 'MAT_MANG'); }
+  finally{ clearTimeout(hen); }
+}
 async function moModule(k){
   const khung = $('mod_'+k), view = MOD_VIEW_CHO; MOD_VIEW_CHO = '';
   if(!khung.firstChild) khung.innerHTML = '<div class="empty"><div class="big">⏳</div>Đang mở '+esc(MODULES[k].ten)+'…</div>';
@@ -2341,6 +2358,35 @@ async function napDaoTaoToi(){
   })();
   return _dtToiDang;
 }
+/* ─── BMB MAIL (30/12/2026): tab hiện khi người này có hộp thư đang dùng, hoặc quản lý hộp thư (admin / HRM có quyền tài khoản),
+   hoặc là chủ hệ thống (bật / tắt). Hỏi máy chủ 1 lệnh nhẹ ht_toi (chạy nền) lúc vào app và mỗi 5 phút để hiện số chưa đọc. ─── */
+let HT_TOI = null, _htToiDang = null, _htNhip = null;
+const coHopThu = () => !!SESSION && !!HT_TOI && ((HT_TOI.bat && !!HT_TOI.hop) || ((HT_TOI.quanLy || HT_TOI.chuHT) && HT_TOI.coKho));
+function capNhatTabHopThu(){
+  const co = coHopThu();
+  $('tabHopThu').style.display = co ? '' : 'none'; $('sideHopThu').style.display = co ? '' : 'none';
+  const c = $('sideNHopThu'); if(c) c.textContent = HT_TOI && HT_TOI.chuaDoc ? String(HT_TOI.chuaDoc) : '';
+  if(!co && TAB==='hopthu') switchTab(document.querySelector('.tab[data-t="caidat"]'));
+}
+async function napHopThuToi(){
+  if(!SESSION || SESSION.role === 'quay') return;
+  if(_htToiDang) return _htToiDang;
+  if(HT_TOI && HT_TOI._u !== SESSION.user) HT_TOI = null;   // đổi tài khoản trên cùng máy
+  _htToiDang = (async () => {
+    try{ const j = await api({ action:'ht_toi' }, { nen:true }); if(j && j.ok){ HT_TOI = j; HT_TOI._u = SESSION && SESSION.user; } }catch(e){}
+    _htToiDang = null;
+    if(!SESSION) return;
+    capNhatTabHopThu(); capNhatTheChuaQuyen(); moHopThuTuLink(); moTabChinh();
+  })();
+  if(!_htNhip) _htNhip = setInterval(() => { if(SESSION && !document.hidden && TAB !== 'hopthu') napHopThuToi(); }, 300000);
+  return _htToiDang;
+}
+/** #hopthu (nút "Mở BMB Mail" trong tin Telegram báo thư mới) → mở thẳng hộp thư. */
+function moHopThuTuLink(){
+  if(!/^#hopthu/.test(location.hash || '') || !coHopThu()) return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  diToi('hopthu');
+}
 /** #daotao (nút "Mở Đào tạo" trong tin Telegram) → mở thẳng Đào tạo. */
 function moDaoTaoTuLink(){
   if(!/^#daotao/.test(location.hash || '') || !coDaoTao()) return;
@@ -2400,6 +2446,7 @@ function tabChinh(){
   if(coMotTrong('DAOTAO', ['NOIDUNG','GAN','CHAM','BAOCAO','PHAN_QUYEN'])) return 'daotao';                   // phòng L&D
   if(coQ('NHANSU.PHANCONG')) return 'nhansu';                                                                 // Nhân sự (HR)
   if(coDaoTao()) return 'daotao';                                                                             // học viên, quản lý trực tiếp, giảng viên
+  if(coHopThu() && HT_TOI.hop && HT_TOI.bat) return 'hopthu';                                                  // chỉ có hộp thư BMB Mail
   return coQ('DANHGIA.XEM') ? 'danhgia' : 'caidat';
 }
 /** Chỉ chuyển khi người dùng còn đứng ở tab mở đầu (chưa tự bấm đi đâu, không vào bằng link mở thẳng). */
@@ -2444,6 +2491,7 @@ async function napQuyenDanhGia(){
   capNhatTheChuaQuyen();
   moTabChinh();
   napDaoTaoToi();   // học viên / quản lý trực tiếp: hỏi máy chủ (nền), xong thì hiện tab và có thể mở thẳng Đào tạo
+  napHopThuToi();   // BMB Mail: có hộp thư / quản lý hộp thư thì hiện tab Mail (nền)
 }
 /** Tài khoản không có tab làm việc nào (không phải admin / quản lý / kỹ thuật) → hiện thẻ giải thích ở Cài đặt. */
 function capNhatTheChuaQuyen(){
@@ -2776,7 +2824,7 @@ async function chanBamKep(btn, fn, ...args){
  *   - 'login': tuy là action ghi (tạo/cập nhật phiên đăng nhập) nhưng GHI ĐÈ theo thietBi, gửi lại
  *     nhiều lần với cùng thiết bị không bao giờ tạo phiên trùng → an toàn tự thử lại như action đọc.
  *  (Đã bỏ nhánh BAN_DANG_BAN_THU_LAI — mã lỗi riêng của khoá ghi GAS, Worker + D1 không dùng, 24/09/2026.) */
-const ACTION_CHI_DOC = ['khoi_dong','list','suco_list','suco_lichsu','suco_list_da_xoa','kythuat_list',
+const ACTION_CHI_DOC = ['khoi_dong','ht_toi','ht_ds','ht_hoi','ht_goi_y','list','suco_list','suco_lichsu','suco_list_da_xoa','kythuat_list',
   'kythuat_vitri_list','loaisuco_list','taikhoan_list','chinhanh_list','telegram_thongtin',
   'truycap_thongke','truycap_thongke_trangchu'];
 const API_TIMEOUT_MS = 15000;   // Worker thường phản hồi <1 giây; 15 giây là đủ rộng cho mạng 4G yếu (GAS cũ cần 25 giây)
@@ -4654,7 +4702,7 @@ history.pushState({ bmbBase:true }, '');   // nấc "đáy" ban đầu — có g
    - Nút ✕ / Đóng / Huỷ (NUT_DONG), nút Back của điện thoại, phím Esc: đã nhập dở thì hỏi trước.
    Code tự đóng sau khi lưu (gọi thẳng dongLop…) không bị hỏi. Khung lưu xong mà vẫn mở thì gọi giuSach(khung).
    Khung tự tính được phần chưa lưu thì gán khung._chuaLuu = () => true/false. Phần tự lưu thì bọc data-giu-bo. */
-const KHUNG_NOI = '#modalOverlay, .mmk-lop, .mdt-lop, .mns-lop, .mtt-lop, .mqy-phu, .mdg-phu';
+const KHUNG_NOI = '#modalOverlay, .mmk-lop, .mdt-lop, .mns-lop, .mtt-lop, .mqy-phu, .mdg-phu, .mht-lop';
 const NUT_DONG = '.mmk-dau button, #mmkHuySua, #mmkNhapDong, .mdt-dau button, [data-dong], .mqy-phu [data-a="dong"], #mdgXlHuy, .mtt-lop [data-act="dong"]';
 const O_TIM = '[type=hidden], [type=search], [data-loc], [data-locsel], [data-loc-hop], [data-a="loc"], [data-pnq], .ln-tim, .mtt-tim';
 const NUT_CHON = '.o-tim-ds [role="option"], .mmk-oc-ds button, .mdt-oc-ds button, #mdgXlLua button';   // chọn bằng nút, không phát sự kiện của người dùng
