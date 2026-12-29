@@ -1060,17 +1060,26 @@
   }
 
   /* ═════════════ PHÂN QUYỀN (trưởng L&D) ═════════════ */
+  let QTK_CHON = '';   // giữ tài khoản đang chọn sau khi cấp (không phải chọn lại)
   async function veQuyen(el) {
     const r = await goi('dt_quyen_list', {}, 2);
     const theo = {}; r.data.forEach(x => { (theo[x.taiKhoan] = theo[x.taiKhoan] || { hoTen: x.hoTen, ds: [] }).ds.push(x); });
     el.innerHTML = `<div class="mdt-the" style="--m:#7c3aed"><h4>Cấp quyền cho người trong phòng</h4>
-      <div class="mdt-hang"><label>Tài khoản${oChon('mdtQTk', '', '— chọn tài khoản —')}</label></div>
+      <div class="mdt-hang"><label>Tài khoản${oChon('mdtQTk', QTK_CHON, '— chọn tài khoản —')}</label></div>
       <div class="mdt-nut">${Object.entries(r.boQuyen).map(([k, v]) => `<button class="btn btn-sm" type="button" data-bo="${k}" title="${esc(v.quyen.map(q => r.danhMuc[q]).join('\n'))}">${esc(v.ten)}</button>`).join('')}</div>
+      <div class="mdt-cd" style="margin:10px 0 4px">Hoặc tick từng quyền cần cấp</div>
+      <div>${Object.entries(r.danhMuc).filter(([q]) => q !== 'DAOTAO.PHAN_QUYEN').map(([q, t]) => `<span class="mdt-chip" data-q="${q}" title="${esc(t)}">${esc(q.replace('DAOTAO.', ''))}</span>`).join('')}</div>
+      <div class="mdt-nut"><button class="btn btn-y btn-sm" type="button" id="mdtQCapTick">✓ Cấp các quyền đã tick</button></div>
       <div class="mdt-dem">Học viên và quản lý trực tiếp không cần cấp quyền. Quyền Phân quyền do admin cấp.</div></div>
       <div class="mdt-cd">Đang có quyền Đào tạo</div>
       ${Object.keys(theo).length ? dsDai(Object.entries(theo).map(([tk, n]) => `<div class="mdt-tl" data-k="${dk(n.hoTen + ' ' + tk)}"><span class="ten"><b>${esc(n.hoTen)}</b> <span class="mdt-dem">${esc(tk)}</span><br>${n.ds.map(q => `<span class="mdt-chip" title="${esc(q.quyenTen)}">${esc(q.quyen.replace('DAOTAO.', ''))}${q.quyen !== 'DAOTAO.PHAN_QUYEN' ? `<button type="button" data-thu="${q.id}">✕</button>` : ''}</span>`).join('')}</span></div>`), { goiY: 'Tìm người…' })
         : '<div class="mdt-trong">Chưa có ai.</div>'}`;
-    ganOChon('mdtQTk', r.taiKhoan.map(x => ({ v: x.taiKhoan, t: x.hoTen, phu: x.taiKhoan })), null);
+    ganOChon('mdtQTk', r.taiKhoan.map(x => ({ v: x.taiKhoan, t: x.hoTen, phu: x.taiKhoan })), v => { QTK_CHON = v; });
+    el.querySelectorAll('[data-q]').forEach(x => x.onclick = () => x.classList.toggle('on'));
+    const ct = $('mdtQCapTick');
+    ct.onclick = () => nutBan(ct, async () => { const tk = $('mdtQTk').value; if (!tk) throw new Error('Chọn tài khoản trước.');
+      const ds = [...el.querySelectorAll('[data-q].on')].map(x => x.dataset.q); if (!ds.length) throw new Error('Tick ít nhất 1 quyền.');
+      const j = await goi('dt_quyen_cap', { taikhoan: tk, quyen: ds }); C.toast(j.them ? 'Đã cấp ' + j.them + ' quyền' : 'Người này đã có đủ các quyền đó', 'ok'); veTab(); });
     el.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => nutBan(b, async () => { const tk = $('mdtQTk').value; if (!tk) throw new Error('Chọn tài khoản trước.'); const j = await goi('dt_quyen_cap', { taikhoan: tk, boQuyen: b.dataset.bo }); C.toast(j.them ? 'Đã cấp ' + j.them + ' quyền' : 'Người này đã có đủ các quyền đó', 'ok'); veTab(); }));
     el.querySelectorAll('[data-thu]').forEach(b => b.onclick = e => { e.stopPropagation(); nutBan(b, async () => { if (!confirm('Thu quyền này?')) return; await goi('dt_quyen_thu', { id: Number(b.dataset.thu) }); veTab(); }); });
   }
