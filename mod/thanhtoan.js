@@ -2012,7 +2012,7 @@
       + (coKeys.filter(k => !daDung.has(k)).length ? bloc('Khác', '#6B7280', coKeys.filter(k => !daDung.has(k))) : '');
     noi.innerHTML = `<div class="mtt-box" style="border-color:#7C3AED"><h5>🔑 Phân quyền Thanh toán</h5>
       <div class="mtt-nho" style="margin-bottom:8px">Làm 3 bước: <b>① chọn người và phạm vi</b> (gõ để tìm, chọn được nhiều), <b>② tick quyền</b>, <b>③ bấm Lưu thay đổi</b>. Ô quyền luôn cho thấy quyền <b>đang có</b> của những người và phạm vi đang chọn. Tick thêm là cấp, bỏ tick là thu hồi, và <b>chỉ lưu khi bấm Lưu thay đổi</b> (dòng màu xanh/đỏ chỉ là xem trước). Mọi thay đổi đều lưu lịch sử.</div>
-      <div class="mtt-nho" style="margin-bottom:8px"><span class="mtt-uq-khoa">🔒 Admin quản</span> Ở đây chỉ phân quyền <b>nghiệp vụ kế toán</b>. Quyền lập đề nghị, trưởng Vận hành, trưởng QC, kế toán trưởng, Tổng Giám đốc và tạo tài khoản mới là việc của admin: những người đang giữ các quyền đó chỉ xem được, không sửa.</div>
+      <div class="mtt-nho" style="margin-bottom:8px"><span class="mtt-uq-khoa">🔒 Admin quản</span> Ở đây chỉ phân quyền <b>nghiệp vụ kế toán</b>. Quyền lập đề nghị, trưởng Vận hành, trưởng QC, kế toán trưởng, Tổng Giám đốc và tạo tài khoản mới là việc của admin: những người đang giữ các quyền đó chỉ xem được, không sửa. Riêng người <b>đề nghị trực tiếp</b> thì thêm bớt được hạng mục bằng nút 🏷️ ở danh sách bên dưới.</div>
       <div class="mtt-uq-b" style="--mau:#2563EB"><div class="mtt-uq-bt">① Chọn người và phạm vi</div>
       <div class="mtt-hai">
         <div class="mtt-truong mtt-uq-pick"><span>Người được cấp * <span class="mtt-nho" id="mttUqTkDem"></span></span>
@@ -2214,6 +2214,7 @@
     const the = ([u, ds], i) => `<div class="mtt-uq-the" style="animation-delay:${Math.min(i, 8) * 25}ms"><div class="gt"><div><b>${esc(ds[0].hoTen)}</b> <span class="mtt-nho">${esc(u)}</span>${ds[0].adminQuan ? ' <span class="mtt-uq-khoa">🔒 Admin quản</span>' : ''}</div>
       ${gom(ds).map(g => `<div class="mtt-uq-gd"><div class="mtt-nho">📍 ${esc(g[0].phamViTen)} · ${g[0].denLuc ? '⏳ đến ' + dmy(g[0].denLuc) : '🔒 cố định'} · cấp bởi ${esc([...new Set(g.map(x => x.nguoiCap))].join(', '))}</div>
         <div class="mtt-uq-pills">${g.map(r => `<span class="mtt-pill${uqLocBat() && uqHopLoc(r) ? ' hit' : ''}" style="--mau:${UQ_NHAY.has(r.quyen) ? '#EA580C' : r.denLuc ? '#7C3AED' : '#15803D'}" title="${esc(r.lyDo || '')}">${UQ_NHAY.has(r.quyen) ? '⚠️ ' : ''}${esc(r.quyenTen.split(':')[0])}${r.adminQuan ? '' : `<button type="button" class="mtt-uq-x" data-act="uqThu" data-id="${r.id}" data-ten="${esc(r.hoTen + ': ' + r.quyenTen)}" title="Thu hồi quyền này">✕</button>`}</span>`).join('')}</div></div>`).join('')}</div>
+      ${u !== UQ.toi && ds.some(r => r.quyen === 'THANHTOAN.TAO_TT') ? `<div class="mtt-uq-hd"><button type="button" class="btn btn-ghost btn-sm" data-act="uqHm" data-u="${esc(u)}">🏷️ Hạng mục được đề nghị (${(UQ.soHm || {})[u] || 0})</button></div>` : ''}
       ${ds[0].adminQuan ? '' : `<div class="mtt-uq-hd"><button type="button" class="btn btn-ghost btn-sm" data-act="uqSua" data-u="${esc(u)}">✏️ Sửa quyền</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--bad)" data-act="uqThuHet" data-u="${esc(u)}">🗑 Thu hồi hết</button></div>`}</div>`;
     $('mttUqDsDem').textContent = '(' + (kq.length === theo.size ? theo.size + ' người' : kq.length + '/' + theo.size + ' người khớp bộ lọc') + ')';
     lst.innerHTML = (thay.map(the).join('') || '<div class="mtt-nho">' + (theo.size ? 'Không có ai khớp bộ lọc.' : 'Chưa ai có quyền.') + '</div>')
@@ -2239,6 +2240,30 @@
     uqTickHienCo();
     $('mttUqTkTim').closest('.mtt-uq-b').scrollIntoView({ behavior: 'smooth', block: 'start' });
     C.toast('Đã chọn ' + ((ds[0] || {}).hoTen || u) + ' (' + pvs.size + ' phạm vi). Tick quyền ở bước ② rồi bấm Lưu thay đổi.', 'ok');
+  }
+  /** Hạng mục mà người "đề nghị trực tiếp" được chọn: kế toán trưởng tự thêm bớt (29/12/2026); quyền lập phiếu vẫn do admin cấp. */
+  async function uqHm(a) {
+    const u = a.dataset.u, ten = (UQ.dangCo.find(r => r.taiKhoan === u) || {}).hoTen || u;
+    await lamRoi(async () => {
+      const j = await goi('tt_hm_giao', { taikhoan: u }), co = new Set(j.giao);
+      const d = moLop(`<div class="mtt-dau"><h4>🏷️ Hạng mục của ${esc(ten)}</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
+        <div class="mtt-than" style="padding-bottom:16px"><div class="mtt-nho" style="margin-bottom:8px">Khi lập đề nghị trực tiếp, người này chỉ chọn được các hạng mục có tick. Phiếu đã lập trước đó giữ nguyên.</div>
+        <div class="mtt-truong mtt-uq-pick"><span>Đang chọn <b id="mttHmDem"></b></span>
+          <input id="mttHmTim" type="search" class="mtt-uq-tim" placeholder="🔎 Gõ tên hạng mục, không cần dấu…" autocomplete="off">
+          <div class="mtt-uq-ds" id="mttHmDs" style="max-height:46vh">${j.hangMuc.map(h => `<label data-q="${esc(norm(h.ten + ' ' + h.ma))}"><input type="checkbox" value="${esc(h.ma)}"${co.has(h.ma) ? ' checked' : ''}><span>${esc(h.ten)}</span></label>`).join('')}</div>
+          <div class="mtt-uq-lenh"><button type="button" class="btn btn-ghost btn-sm" id="mttHmHet">Chọn các mục đang hiện</button><button type="button" class="btn btn-ghost btn-sm" id="mttHmBo">Bỏ các mục đang hiện</button></div></div>
+        <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn btn-y" id="mttHmLuu">💾 Lưu hạng mục</button><button type="button" class="btn btn-ghost" data-act="dong">Thôi</button></div></div>`, 'hm');
+      const o = [...d.querySelectorAll('#mttHmDs input')], dem = () => { d.querySelector('#mttHmDem').textContent = o.filter(x => x.checked).length + '/' + o.length; };
+      const dat = v => { o.forEach(x => { if (x.closest('label').offsetParent) x.checked = v; }); dem(); };
+      dem(); d.querySelector('#mttHmDs').addEventListener('change', dem);
+      d.querySelector('#mttHmTim').addEventListener('input', e => uqLoc(e.target.value, d.querySelector('#mttHmDs')));
+      d.querySelector('#mttHmHet').onclick = () => dat(true); d.querySelector('#mttHmBo').onclick = () => dat(false);
+      d.querySelector('#mttHmLuu').onclick = e => {
+        const ds = o.filter(x => x.checked).map(x => x.value), an = j.giao.filter(m => !j.hangMuc.some(h => h.ma === m));   // mục đang ẩn: giữ nguyên
+        if (!ds.length) return C.toast('Chọn ít nhất 1 hạng mục. Muốn ngừng hẳn quyền lập đề nghị thì báo admin.', 'bad');
+        lamRoi(async () => { await goi('tt_hm_giao_luu', { taikhoan: u, ds: ds.concat(an) }); dongLop(); UQ.soHm = Object.assign({}, UQ.soHm, { [u]: ds.length }); uqVeDs(); C.toast('Đã lưu ' + ds.length + ' hạng mục cho ' + ten + '.', 'ok'); }, e.currentTarget);
+      };
+    }, a);
   }
   async function uqThuHet(a) {
     const u = a.dataset.u, ds = UQ.dangCo.filter(r => r.taiKhoan === u); if (!ds.length) return;
@@ -2368,6 +2393,7 @@
     if (act === 'qrChiaSe') return qrChiaSe();
     if (act === 'qrCongTy') { const v = k => { const e = document.querySelector('[data-ct="' + k + '"]'); return e ? e.value.trim() : ''; }; return moQR(v('tt_ct_nh'), v('tt_ct_tk'), v('tt_ct_ten')); }
     if (act === 'qrXem') return moQR(a.dataset.nh, a.dataset.stk, a.dataset.ten);
+    if (act === 'uqHm') return uqHm(a);
     if (act === 'uqXem') { UQ && uqTickHienCo(); return C.toast('Đã nạp lại quyền hiện tại.', 'ok'); }
     if (act === 'uqLs') return uqLichSu(a);
     if (act === 'sua') return moSua(CT);

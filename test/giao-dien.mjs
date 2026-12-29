@@ -3421,4 +3421,33 @@ kb('Thanh toán · ô ngày kiểu Việt Nam và hạng mục gõ để tìm ('
   } finally { await trinh.close(); }
 });
 
+for (const [ten, rong, cao] of [['điện thoại 360px', 360, 780], ['máy tính', 1280, 860]])
+kb('Thanh toán · kế toán trưởng chỉnh hạng mục cho người đề nghị trực tiếp (' + ten + '): tìm, tick, bỏ tick, lưu; chỉ người admin đã cấp quyền mới có nút', async () => {
+  const m = await ttDuLieu(), admin = await m.dangNhap('admin'), ktt = await m.dangNhap('ktt');
+  dung((await m.goi('quyen_cap', { taikhoan: 'ktt', quyen: 'THANHTOAN.PHAN_QUYEN', phamVi: 'TATCA' }, admin)).ok);
+  dung((await m.goi('taikhoan_them', { taikhoan: 'qlvung', hoten: 'Quản lý vùng thử', vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+  const hm = {}; for (const [k, t] of [['ct', 'Chi phí công tác'], ['khach', 'Chi phí tiếp khách'], ['vt', 'Vật tư sửa chữa']]) hm[k] = (await m.goi('tt_hm_luu', { ten: t }, ktt)).ma;
+  dung((await m.goi('tt_hm_giao_luu', { taikhoan: 'qlvung', ds: [hm.khach, hm.vt] }, admin)).ok);
+  dung((await m.goi('quyen_cap', { taikhoan: 'qlvung', quyen: 'THANHTOAN.TAO_TT', phamVi: 'TATCA' }, admin)).ok);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: rong, height: cao });
+  try {
+    await dangNhapUI(trang, 'ktt'); await trang.waitForSelector('.mtt-tabs', { timeout: 8000 });
+    await trang.click('.mtt-tabs button:has-text("Phân quyền")'); await trang.waitForSelector('#mttUqDsList');
+    await trang.fill('#mttUqLQ', 'quan ly vung');
+    bang(await trang.textContent('#mttUqDsList [data-act="uqHm"]'), '🏷️ Hạng mục được đề nghị (2)');
+    await trang.fill('#mttUqLQ', ''); bang(await trang.locator('#mttUqDsList [data-act="uqHm"]').count() <= 1, true, 'người khác không có nút');
+    await trang.fill('#mttUqLQ', 'quan ly vung'); await trang.click('#mttUqDsList [data-act="uqHm"]');
+    const L = '.mtt-lop[data-ten="hm"] '; await trang.waitForSelector(L + '#mttHmDs label');
+    await trang.fill(L + '#mttHmTim', 'cong tac'); bang(await trang.locator(L + '#mttHmDs label:visible').count(), 1);
+    await trang.click(L + '#mttHmHet'); await trang.fill(L + '#mttHmTim', 'vat tu'); await trang.click(L + '#mttHmBo');
+    await trang.fill(L + '#mttHmTim', ''); dung(/^2\//.test(await trang.textContent(L + '#mttHmDem')), 'đếm: ' + await trang.textContent(L + '#mttHmDem'));
+    bang(await tranNgang(trang), 0, 'không tràn ngang'); await trang.waitForTimeout(300);
+    await trang.screenshot({ path: join(ANH_CHUP, '143-tt-ktt-hang-muc-' + rong + '.png') });
+    await trang.click(L + '#mttHmLuu'); await trang.waitForSelector(L, { state: 'detached', timeout: 8000 });
+    bang(m.sql("SELECT group_concat(hm_ma) d FROM (SELECT hm_ma FROM tt_hm_giao WHERE username='qlvung' ORDER BY hm_ma)")[0].d, [hm.ct, hm.khach].sort().join());
+    dung((await trang.textContent('#mttUqDsList')).includes('được đề nghị (2)'));
+    bang(loiJS.length, 0, loiJS.join('; '));
+  } finally { await trinh.close(); }
+});
+
 await chayTatCa();

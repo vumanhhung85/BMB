@@ -1540,8 +1540,8 @@ kb('Thanh toán · đề nghị trực tiếp (28/12): không qua duyệt nhu c�
   bang((await goi('tt_tao', { loai: 'hoan_tien', boPhan: 'truc_tiep', chiNhanhId: 'CN01' })).error, 'FORBIDDEN', 'chưa được cấp quyền');
   dung((await m.goi('quyen_cap', { taikhoan: 'ql02', quyen: 'THANHTOAN.TAO_TT', phamVi: 'TATCA' }, tk.admin)).ok);
   bang((await goi('tt_tao', { loai: 'hoan_tien', boPhan: 'truc_tiep', chiNhanhId: 'CN01' })).error, 'CHUA_GIAO_HM');
-  // chỉ admin giao hạng mục
-  bang((await m.goi('tt_hm_giao_luu', { taikhoan: 'ql02', ds: [khach] }, tk.ktt)).error, 'FORBIDDEN', 'kế toán trưởng không giao được');
+  // admin giao hạng mục; kế toán trưởng có quyền phân quyền thì chỉnh được (29/12)
+  bang((await m.goi('tt_hm_giao_luu', { taikhoan: 'ql02', ds: [khach] }, tk.ktchi)).error, 'FORBIDDEN', 'kế toán thường không giao được');
   bangJ((await m.goi('tt_hm_giao_luu', { taikhoan: 'ql02', ds: [khach, vt, 'HM-KHONG'] }, tk.admin)).giao, [khach, vt]);
   dung((await m.goi('tt_hm_giao', { taikhoan: 'ql02' }, tk.admin)).hangMuc.length >= 3);
   bangJ((await goi('tt_danhmuc', {})).hmGiao, [khach, vt]);
@@ -1567,6 +1567,14 @@ kb('Thanh toán · đề nghị trực tiếp (28/12): không qua duyệt nhu c�
   dung((await goi('tt_gui', { ma: t2.ma })).ok);
   bang(JSON.parse(m.phieu(t2.ma).lo_trinh).join(), 'KIEM_KHO,KIEM,KTT,TGD,CHI', 'hàng kho vẫn qua kho, trên 20 triệu vẫn qua Tổng GĐ');
   dung(!(await m.goi('tt_chi_tiet', { ma: t2.ma }, tk.muahang)).ok, 'Mua hàng không thấy phiếu trực tiếp dù mua NCC');
+  // kế toán trưởng: chỉ người admin đã cấp đề nghị trực tiếp; không tự chỉnh cho mình; danh sách trả số hạng mục
+  dung((await m.goi('tt_hm_giao', { taikhoan: 'ql02' }, tk.tpkt)).ok);
+  bangJ((await m.goi('tt_hm_giao_luu', { taikhoan: 'ql02', ds: [vt] }, tk.tpkt)).giao, [vt]); bangJ((await goi('tt_danhmuc', {})).hmGiao, [vt]);
+  bang((await m.goi('tt_uq_list', {}, tk.tpkt)).soHm.ql02, 1);
+  for (const x of ['tt_hm_giao', 'tt_hm_giao_luu']) { bang((await m.goi(x, { taikhoan: 'vh1', ds: [vt] }, tk.tpkt)).error, 'FORBIDDEN', 'người chưa có quyền đề nghị trực tiếp'); bang((await goi(x, { taikhoan: 'ql02', ds: [vt, luong] })).error, 'FORBIDDEN', 'người lập không tự mở'); }
+  dung((await m.goi('quyen_cap', { taikhoan: 'tpkt', quyen: 'THANHTOAN.TAO_TT', phamVi: 'TATCA' }, tk.admin)).ok);
+  bang((await m.goi('tt_hm_giao_luu', { taikhoan: 'tpkt', ds: [vt] }, tk.tpkt)).error, 'KHONG_TU_CAP');
+  dung(m.sql("SELECT COUNT(*) n FROM nhat_ky WHERE loai='TT_HM_GIAO'")[0].n >= 2, 'có nhật ký');
   // thu hạng mục: dòng đã lưu giữ được, đổi sang mục không được giao thì chặn
   dung((await m.goi('tt_hm_giao_luu', { taikhoan: 'ql02', ds: [] }, tk.admin)).ok);
   bang((await goi('tt_tao', { loai: 'hoan_tien', boPhan: 'truc_tiep', chiNhanhId: 'CN01' })).error, 'CHUA_GIAO_HM');
