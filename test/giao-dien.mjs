@@ -3127,7 +3127,7 @@ kb('Thanh toán · đề nghị trực tiếp (28/12): admin tick quyền + ch�
     await trang.click(sua + '[data-act="luuGui"]'); await trang.waitForSelector('.mtt-lop[data-ten="sua"]', { state: 'detached', timeout: 10000 });
     const p = m.sql("SELECT * FROM tt_yeu_cau WHERE bo_phan='truc_tiep'")[0];
     bang([p.chi_nhanh_id, p.trang_thai, JSON.parse(p.lo_trinh).join()].join('|'), 'VP|cho_duyet|KIEM,KTT,CHI');
-    if (!await trang.$(ct)) await trang.click('.mtt-the[data-mo="' + p.ma + '"]');
+    // gửi xong app tự mở phiếu; bấm thẻ lúc đó sẽ bị khung vừa mở che (từng làm bài thử lúc đạt lúc không)
     await trang.waitForSelector(ct + '.mtt-luoi');
     const chu = await trang.textContent(ct); dung(chu.includes('Anh A đồng ý qua Zalo') && chu.includes('Văn phòng') && chu.includes('Đề nghị trực tiếp'), 'phiếu ghi người duyệt + văn phòng');
     await trang.screenshot({ path: join(ANH_CHUP, '82-tt-truc-tiep-phieu.png') });
@@ -3496,6 +3496,44 @@ kb('Thanh toán · kế toán trưởng chỉnh hạng mục cho người đề 
     await trang.click(L + '#mttHmLuu'); await trang.waitForSelector(L, { state: 'detached', timeout: 8000 });
     bang(m.sql("SELECT group_concat(hm_ma) d FROM (SELECT hm_ma FROM tt_hm_giao WHERE username='qlvung' ORDER BY hm_ma)")[0].d, [hm.ct, hm.khach].sort().join());
     dung((await trang.textContent('#mttUqDsList')).includes('được đề nghị (2)'));
+    bang(loiJS.length, 0, loiJS.join('; '));
+  } finally { await trinh.close(); }
+});
+
+kb('Thanh toán · nhân viên văn phòng (29/12): có tab Thanh toán, lập đề nghị, trưởng bộ phận thấy tab và duyệt (điện thoại 390px)', async () => {
+  const m = await ttDuLieu(), admin = await m.dangNhap('admin'), nv = {};
+  for (const [u, ten] of [['mktr', 'Trưởng nhóm Marketing'], ['mk1', 'Nhân viên Marketing']]) {
+    dung((await m.goi('taikhoan_them', { taikhoan: u, hoten: ten, vaitro: 'nghiepvu', matkhau: '1234' }, admin)).ok);
+    nv[u] = (await m.goi('ns_nv_luu', { hoTen: ten, username: u }, admin)).ma; dung(nv[u]);
+  }
+  dung((await m.goi('ns_don_vi_luu', { loai: 'phong_ban', ten: 'Marketing', truong: nv.mktr, thanhVien: [nv.mk1] }, admin)).ok);
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, { width: 390, height: 844 });
+  const sua = '.mtt-lop[data-ten="sua"] ', ct = '.mtt-lop[data-ten="ct"] ', d0 = '.mtt-sd[data-i="0"] ', ra = () => trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's'));
+  const thayTab = () => trang.$$eval('.tab[data-t="thanhtoan"]', x => x.some(e => e.offsetParent !== null));
+  const vaoTT = async () => { if (!await trang.$('.mtt-hero')) await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero', { timeout: 8000 }); };
+  try {
+    await dangNhapUI(trang, 'mk1'); await trang.waitForTimeout(600); dung(!await thayTab(), 'chưa cấp quyền thì chưa có tab');
+    dung((await m.goi('quyen_cap', { taikhoan: 'mk1', quyen: 'THANHTOAN.TAO_PB', phamVi: 'TATCA' }, admin)).ok);
+    await ra(); await dangNhapUI(trang, 'mk1'); await trang.waitForTimeout(600); dung(await thayTab(), 'có tab Thanh toán'); await vaoTT();
+    await trang.click('.mtt-tabs [data-act="lap"]'); await trang.waitForSelector(sua + '[data-f="noiDung"]');
+    dung(/Trưởng bộ phận của bạn duyệt nhu cầu trước/.test(await trang.textContent(sua))); bang(await trang.$$eval(sua + 'select[data-f="chiNhanhId"], ' + sua + 'select[data-f="boPhan"]', x => x.length), 0, 'không phải chọn chi nhánh, bộ phận');
+    await trang.fill(sua + '[data-f="noiDung"]', 'In tờ rơi khai trương');
+    await trang.fill(sua + '[data-f="nhanTen"]', 'NHAN VIEN MKT'); await trang.fill(sua + '[data-nh]', 'ACB'); await trang.dispatchEvent(sua + '[data-nh]', 'change'); await trang.fill(sua + '[data-f="nhanStk"]', '00077');
+    await trang.fill(d0 + '[data-k="noiDung"]', 'In 1000 tờ rơi'); await trang.click(d0 + '[data-luong="dichvu"]'); await trang.fill(d0 + '[data-k="soTien"]', '900000'); await trang.selectOption(d0 + '[data-k="loaiChungTu"]', 'khong');
+    dung(await trang.$(d0 + '[data-k="noiNhan"]'), 'ghi được chi nhánh chịu chi phí');
+    bang(await tranNgang(trang), 0, 'form không tràn'); await trang.$eval(sua + '[data-f="noiDung"]', e => e.scrollIntoView({ block: 'center' })); await trang.waitForTimeout(400);
+    await trang.screenshot({ path: join(ANH_CHUP, '146-tt-van-phong-form.png') });
+    await trang.click(sua + '[data-act="luuGui"]'); await trang.waitForSelector('.mtt-lop[data-ten="sua"]', { state: 'detached', timeout: 10000 });
+    const p = m.sql("SELECT * FROM tt_yeu_cau WHERE bo_phan='phong_ban'")[0]; bang(p.trang_thai + '|' + JSON.parse(p.lo_trinh).join(), 'cho_duyet|NC_PB,KIEM,KTT,CHI');
+    await ra(); await dangNhapUI(trang, 'mktr'); await trang.waitForTimeout(600); dung(await thayTab(), 'trưởng bộ phận có tab dù không ai tick quyền'); await vaoTT();
+    await trang.click('.mtt-tabs [data-tab="cho"]');
+    await trang.waitForSelector('.mtt-the[data-mo="' + p.ma + '"]'); await trang.waitForTimeout(400); await trang.screenshot({ path: join(ANH_CHUP, '147-tt-van-phong-truong.png') });
+    await trang.click('.mtt-the[data-mo="' + p.ma + '"]'); await trang.waitForSelector(ct + '.mtt-luoi');
+    const chu = await trang.textContent(ct); dung(chu.includes('Văn phòng · Marketing') && chu.includes('Trưởng bộ phận duyệt nhu cầu'), 'phiếu ghi phòng và bước');
+    await trang.waitForTimeout(400); await trang.screenshot({ path: join(ANH_CHUP, '148-tt-van-phong-phieu.png') });
+    await trang.click(ct + '[data-act="duyet"]');
+    for (let i = 0; i < 40 && m.sql('SELECT buoc b FROM tt_yeu_cau WHERE ma=?', p.ma)[0].b < 1; i++) { await trang.waitForTimeout(150); const ok = await trang.$('.mtt-lop[data-ten="hoi"] .btn-y, .mtt-lop[data-ten="xacnhan"] .btn-y'); if (ok) await ok.click(); }
+    bang(m.sql('SELECT buoc b FROM tt_yeu_cau WHERE ma=?', p.ma)[0].b, 1, 'trưởng duyệt xong sang kế toán');
     bang(loiJS.length, 0, loiJS.join('; '));
   } finally { await trinh.close(); }
 });

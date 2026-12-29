@@ -47,6 +47,7 @@
     { ten: 'Chỉ theo dõi sự cố', mo: 'Xem phiếu và lịch sử xử lý, không thao tác', q: ['BAOTRI.XEM'] },
     // Thanh toán nội bộ (14/12/2026) — chọn phạm vi chi nhánh cho người lập / trưởng Vận hành; kế toán thường để Toàn chuỗi
     { ten: 'Lập đề nghị thanh toán', mo: 'Thanh toán: quản lý cửa hàng lập phiếu hoàn tiền / trả NCC', q: ['THANHTOAN.TAO'] },
+    { ten: 'Nhân viên văn phòng (đề nghị)', mo: 'Thanh toán: nhân viên phòng ban lập đề nghị, trưởng bộ phận của mình duyệt nhu cầu rồi tới kế toán. Trưởng bộ phận lấy theo mục Nhân sự (phạm vi toàn chuỗi)', q: ['THANHTOAN.TAO_PB'] },
     { ten: 'Đề nghị trực tiếp', mo: 'Thanh toán: trưởng bộ phận, quản lý vùng lập phiếu không qua duyệt nhu cầu. Nhớ chọn hạng mục được giao bên dưới', q: ['THANHTOAN.TAO_TT'] },
     { ten: 'Trưởng Vận hành', mo: 'Thanh toán: duyệt nhu cầu cho các cửa hàng mình phụ trách', q: ['THANHTOAN.NHU_CAU'] },
     { ten: 'Kế toán thu chi', mo: 'Thanh toán: kiểm chứng từ, đối chiếu phiếu nhập; xem số tài khoản (BMB câu 13)', q: ['THANHTOAN.KT_THUCHI', 'THANHTOAN.XEM_STK'] },

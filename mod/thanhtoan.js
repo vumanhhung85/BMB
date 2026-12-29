@@ -28,8 +28,9 @@
   const tuLuc = s => { if (!s) return ''; const ph = Math.round((Date.now() - new Date(s)) / 60000); return ph < 60 ? ph + ' phút' : ph < 1440 ? Math.round(ph / 60) + ' giờ' : Math.round(ph / 1440) + ' ngày'; };
   const coQ = k => !!(DM && DM.quyen && DM.quyen[k]);
   let MO_LAN_DAU = true;
-  const coThayNhieu = () => ['XEM', 'NC', 'NC_QC', 'KT_THUCHI', 'KT_KHO', 'KTT', 'TGD', 'CHI', 'LAP_LENH', 'BC'].some(coQ);   // quyền thấy phiếu của người khác
-  const coLap = () => coQ('TAO') || coQ('MUA') || coQ('TT');   // phiếu chi nhánh, phiếu mua tập trung (BMB 15/12), đề nghị trực tiếp (28/12)
+  const coThayNhieu = () => ['XEM', 'NC', 'NC_QC', 'NC_PB', 'KT_THUCHI', 'KT_KHO', 'KTT', 'TGD', 'CHI', 'LAP_LENH', 'BC'].some(coQ);   // quyền thấy phiếu của người khác
+  const coLap = () => coQ('TAO') || coQ('MUA') || coQ('PB') || coQ('TT');
+  const bpDau = () => coQ('TAO') ? 'van_hanh' : coQ('MUA') ? 'mua_hang' : coQ('PB') ? 'phong_ban' : 'truc_tiep';   // phiếu chi nhánh, phiếu mua tập trung (BMB 15/12), đề nghị trực tiếp (28/12)
   // Còn phiếu dở của chính mình mà đã hết quyền lập (chuyển chi nhánh / đổi việc, 19/12/2026) → vẫn có tab Phiếu của tôi để tự bổ sung
   const coCua = () => coLap() || coQ('RIENG');
   const toanChuoi = k => !!(DM && DM.quyen && DM.quyen[k] === 'TATCA');
@@ -37,7 +38,7 @@
   const tenBuoc = c => (DM && DM.buoc && DM.buoc[c]) || c;
   /* Phiếu đang chờ người khác: [đang chờ ai làm gì, tới bạn thì làm gì] */
   const CHO_AI = {
-    KIEM_KHO: ['kế toán kho', 'kiểm phiếu nhập kho'], NC_VH: ['trưởng Vận hành', 'duyệt nhu cầu cả phiếu'], NC_QC: ['trưởng QC', 'duyệt nhu cầu cả phiếu'],
+    KIEM_KHO: ['kế toán kho', 'kiểm phiếu nhập kho'], NC_VH: ['trưởng Vận hành', 'duyệt nhu cầu cả phiếu'], NC_QC: ['trưởng QC', 'duyệt nhu cầu cả phiếu'], NC_PB: ['trưởng bộ phận', 'duyệt nhu cầu cả phiếu'],
     NC_CAO: ['Tổng Giám đốc', 'duyệt nhu cầu cả phiếu'], KIEM: ['kế toán thu chi', 'kiểm chứng từ'], KTT: ['kế toán trưởng', 'duyệt'],
     TGD: ['Tổng Giám đốc', 'duyệt'], CHI: ['kế toán', 'lập lệnh, chi tiền']
   };
@@ -45,7 +46,7 @@
   const sapToiNgay = p => !!(p.sapToi && p.sapToi.con === 1);
   /* Duyệt song song: kế toán kho và người duyệt nhu cầu làm cùng lúc */
   const aiDangCho = p => aiLam(p.buocHienTai)[0] + (p.ncMo ? ' và ' + aiLam(p.ncMo)[0] : '');
-  const NGAN_NC = { NC_VH: 'Vận hành', NC_QC: 'QC', NC_CAO: 'Tổng Giám đốc' };
+  const NGAN_NC = { NC_VH: 'Vận hành', NC_QC: 'QC', NC_PB: 'Trưởng bộ phận', NC_CAO: 'Tổng Giám đốc' };
   function songSong(p) {
     if (p.trangThai !== 'cho_duyet') return '';
     const lt = p.loTrinh || [], k = lt.indexOf('KIEM_KHO'), nc = lt[k + 1] || '';
@@ -107,6 +108,8 @@
     PN_MA_KHO_LA: 'Sai mã kho: phiếu {soPhieu} ghi kho {kho}, mã này chưa có trong app. Kiểm tra lại bên MIS, hoặc nhờ người giữ danh mục khai mã ở tab Danh mục.',
     PN_KHONG_CO_MA_KHO: 'Không đọc được mã kho trên phiếu {soPhieu} (mã dạng KHO-… hoặc CCDC-…). Kiểm tra bên MIS rồi xuất lại.',
     CAN_TK_NCC: 'Tài khoản của {ten}: nhập đủ ngân hàng và số tài khoản.',
+    CHUA_CO_PHONG: 'Tài khoản của bạn chưa được xếp vào phòng ban nào. Nhờ admin xếp phòng ở mục Nhân sự.',
+    CHUA_CO_TRUONG_PB: 'Phòng {phong} chưa có trưởng bộ phận khác bạn để duyệt. Nhờ admin giao trưởng bộ phận ở mục Nhân sự.',
     CHUA_GIAO_HM: 'Bạn chưa được giao hạng mục nào để lập đề nghị trực tiếp. Nhờ admin giao hạng mục trong phần Phân quyền.',
     CAN_HANG_MUC: 'Dòng {dong}: chọn hạng mục được giao.',
     HM_KHONG_DUOC_GIAO: 'Dòng {dong}: hạng mục này không nằm trong phần bạn được giao.',
@@ -554,7 +557,7 @@
       return `<div class="mtt-the" style="--mau:${m[0]};animation-delay:${Math.min(i, 12) * 25}ms" data-mo="${esc(p.ma)}">
         ${xuatDuoc(p) ? `<input type="checkbox" class="mtt-chon" data-chon="${esc(p.ma)}" ${CHON.has(p.ma) ? 'checked' : ''} aria-label="Chọn để xuất UNC">` : ''}
         <div class="gt">
-          <div class="h1"><span class="ma">${esc(p.ma)}</span><span class="mtt-pill" style="--mau:${m[0]}">${m[2]} ${m[1]}</span>${p.gap ? '<span class="mtt-pill mtt-gap">⚡ GẤP</span>' : ''}${p.boPhan === 'mua_hang' ? '<span class="mtt-pill" style="--mau:#7C3AED">🛒 Mua tập trung</span>' : ''}${p.boPhan === 'truc_tiep' ? '<span class="mtt-pill" style="--mau:#0F766E">📨 Trực tiếp</span>' : ''}${pillUng(p)}
+          <div class="h1"><span class="ma">${esc(p.ma)}</span><span class="mtt-pill" style="--mau:${m[0]}">${m[2]} ${m[1]}</span>${p.gap ? '<span class="mtt-pill mtt-gap">⚡ GẤP</span>' : ''}${p.boPhan === 'mua_hang' ? '<span class="mtt-pill" style="--mau:#7C3AED">🛒 Mua tập trung</span>' : ''}${p.boPhan === 'truc_tiep' ? '<span class="mtt-pill" style="--mau:#0F766E">📨 Trực tiếp</span>' : ''}${p.boPhan === 'phong_ban' ? '<span class="mtt-pill" style="--mau:#C2410C">🏢 Văn phòng</span>' : ''}${pillUng(p)}
             ${p.dotChi && p.trangThai !== 'da_huy' ? `<span class="mtt-pill mtt-dot" title="Đợt chi">📅 ${dotTxt(p.dotChi)}</span>` : ''}${p.lenhLuc && p.trangThai === 'cho_duyet' ? '<span class="mtt-pill" style="--mau:#0EA5A4">🏦 Đã lập lệnh</span>' : ''}${p.toiLam ? '<span class="mtt-pill mtt-toi">👉 Tới lượt bạn</span>' : ''}${p.quaHan ? '<span class="mtt-pill mtt-qh">⏰ Quá hạn</span>' : ''}</div>
           <div class="nd">${esc(p.noiDung || (p.tenLoai || DM.loai[p.loai] || ''))}</div>
           <div class="h1">🏠 ${esc(p.chiNhanhTen)} · ${esc(p.tenLoai || DM.loai[p.loai] || '')} · ${p.soDong} dòng · 👤 ${esc(p.tenNguoiTao)}${p.buocHienTai ? ' · ➡️ ' + esc(tenBuoc(p.buocHienTai)) + ' (' + tuLuc(p.buocLuc) + ')' + (p.hanBuoc ? ' · ⏳ hạn ' + esc(mocTxt(p.hanBuoc)) : '') : ''}</div>
@@ -563,7 +566,7 @@
         </div>
         <div class="tien">${tien(p.tongTien)}${duoiTien(p)}</div>
       </div>`;
-    }).join('') : `<div class="mtt-trong"><div class="big">${TAB === 'cho' ? '🎉' : '🗂'}</div>${TAB === 'cho' ? 'Không có phiếu nào chờ bạn xử lý.' + sapToiHtml() : 'Chưa có phiếu nào.'}${TAB === 'cua' && coQ('TAO') ? '<br><br><button type="button" class="btn btn-y btn-sm" data-act="lap">➕ Lập đề nghị đầu tiên</button>' : ''}</div>`;
+    }).join('') : `<div class="mtt-trong"><div class="big">${TAB === 'cho' ? '🎉' : '🗂'}</div>${TAB === 'cho' ? 'Không có phiếu nào chờ bạn xử lý.' + sapToiHtml() : 'Chưa có phiếu nào.'}${TAB === 'cua' && coLap() ? '<br><br><button type="button" class="btn btn-y btn-sm" data-act="lap">➕ Lập đề nghị đầu tiên</button>' : ''}</div>`;
     for (const ma of [...CHON]) if (!DS.some(p => p.ma === ma && xuatDuoc(p))) CHON.delete(ma);
     $('mttXuat').innerHTML = CHON.size ? `<div class="mtt-xuat"><span>Đã chọn <b>${CHON.size}</b> phiếu</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${coLenh ? '<button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="xuatCk">🏦 File chuyển khoản ACB</button>' : ''}<button type="button" class="btn btn-sm" style="background:var(--acc);color:var(--on-acc)" data-act="xuatUnc">📥 Xuất Excel UNC (MIS)</button><button type="button" class="btn btn-sm" style="background:#D97706;color:#fff" data-act="xuatChi">💵 Xuất phiếu chi (tiền mặt)</button><button type="button" class="btn btn-ghost btn-sm" data-act="boChon">Bỏ chọn</button></span></div>` : '';
   }
@@ -1527,6 +1530,7 @@
     ? ` <button type="button" class="btn btn-ghost btn-sm" data-act="qrXem" data-nh="${esc(nh)}" data-stk="${esc(stk)}" data-ten="${esc(ten || '')}" title="QR kiểm tra tài khoản">📷 QR</button>` : '';
   const nutQRForm = '<button type="button" class="btn btn-ghost btn-sm" data-act="qrForm" style="grid-column:1/-1;justify-self:start">📷 Tạo QR kiểm tra</button>';
   function cnTao(bp) {
+    if (bp === 'phong_ban') return [{ id: 'VP', ten: 'Văn phòng' }];   // chi phí của phòng ban, chi nhánh hưởng ghi ở từng dòng
     const tt = bp === 'truc_tiep', q = DM.quyen[tt ? 'TT' : 'TAO']; const ds = C.chiNhanh() || [];
     if (!q) return [];
     const ra = q === 'TATCA' ? ds : ds.filter(c => (q || []).includes(c.id));
@@ -1540,7 +1544,7 @@
     return { nhanTen: p.nhanTen || '', nhanNganHang: p.nhanNganHang || '', nhanMaNh: p.nhanMaNh || '', nhanStk: p.nhanStk || '' };
   }
   function moSua(d, them) {
-    const bpMoi = coQ('TAO') ? 'van_hanh' : coQ('MUA') ? 'mua_hang' : 'truc_tiep', cn = cnTao(bpMoi);
+    const bpMoi = bpDau(), cn = cnTao(bpMoi);
     SUA = d ? { ma: d.ma, loai: d.loai, muaNcc: !!d.muaNcc, boPhan: d.boPhan, bgdDuyet: d.bgdDuyet || '', chiNhanhId: d.chiNhanhId, gap: !!d.gap, lyDoGap: d.lyDoGap || '', noiDung: d.noiDung, hanThanhToan: d.hanThanhToan, nhanTen: d.nhanTen, nhanNganHang: d.nhanNganHang, nhanMaNh: d.nhanMaNh || '', nhanStk: d.nhanStk,
       dong: d.dong.map(x => Object.assign({}, x, { soTienChungTu: x.soTienChungTu == null ? '' : x.soTienChungTu }, kepCuaDong(d, x.id))),
       files: (d.chungTu || []).filter(f => !f.an && !['phieu_nhap', 'unc'].includes(f.loai)).map(mucCT),
@@ -1583,8 +1587,8 @@
   function veUngSua() { const o = $('mttUng'); if (o) { o.innerHTML = ungSuaHtml(SUA); tinhTong(); } }
   /** Bộ phận chọn được: phiếu mua tập trung (văn phòng) không đổi qua lại với Vận hành/QC; phiếu mới tuỳ quyền. */
   function bpChon(s) {
-    if (s.ma) return s.boPhan === 'mua_hang' || s.boPhan === 'truc_tiep' ? [s.boPhan] : ['van_hanh', 'qc'];
-    return [...(coQ('TAO') ? ['van_hanh', 'qc'] : []), ...(coQ('MUA') ? ['mua_hang'] : []), ...(coQ('TT') ? ['truc_tiep'] : [])];
+    if (s.ma) return ['mua_hang', 'truc_tiep', 'phong_ban'].includes(s.boPhan) ? [s.boPhan] : ['van_hanh', 'qc'];
+    return [...(coQ('TAO') ? ['van_hanh', 'qc'] : []), ...(coQ('MUA') ? ['mua_hang'] : []), ...(coQ('PB') ? ['phong_ban'] : []), ...(coQ('TT') ? ['truc_tiep'] : [])];
   }
   /** 3 kiểu mua (BMB 25/12): mua lẻ · mua từ NCC đã trả trước · mua từ NCC còn nợ. Bộ phận Mua hàng chỉ mua từ NCC. */
   const kieuMua = s => s.loai === 'tam_ung' ? 'ung' : s.loai === 'tra_ncc' ? 'no' : s.muaNcc ? 'tra' : 'le';
@@ -1640,7 +1644,7 @@
         <label class="mtt-truong">Loại chứng từ<select data-k="loaiChungTu">${ctOpt(x.loaiChungTu)}</select></label>
         <label class="mtt-truong">Số hoá đơn / chứng từ<input data-k="soHoaDon" value="${esc(x.soHoaDon)}" maxlength="40"></label>
         <label class="mtt-truong">Ngày chứng từ<input data-k="ngayChungTu" type="date" value="${esc(x.ngayChungTu)}"></label>
-        ${s.boPhan === 'mua_hang' ? `<label class="mtt-truong">Nơi nhận hàng / chi nhánh chịu chi phí<input data-k="noiNhan" list="mttNoiNhanDl" value="${esc(x.noiNhan)}" maxlength="80" placeholder="Kho tổng hoặc tên chi nhánh"></label>` : ''}
+        ${s.boPhan === 'mua_hang' || s.boPhan === 'phong_ban' ? `<label class="mtt-truong">${s.boPhan === 'mua_hang' ? 'Nơi nhận hàng / chi nhánh chịu chi phí' : 'Chi nhánh chịu chi phí (nếu có)'}<input data-k="noiNhan" list="mttNoiNhanDl" value="${esc(x.noiNhan)}" maxlength="80" placeholder="${s.boPhan === 'mua_hang' ? 'Kho tổng hoặc tên chi nhánh' : 'Chi cho phòng mình thì để trống'}"></label>` : ''}
         <label class="mtt-truong">Mã sự cố bảo trì (nếu có)<input data-k="maSuCo" value="${esc(x.maSuCo)}" maxlength="20"></label>
       </div>${x.luong ? '' : '<div class="mtt-nho" style="margin-top:8px;color:var(--warn)">Chọn <b>Hàng nhập kho</b> nếu hàng đã vào kho chi nhánh (bia, nước, vật tư), chọn <b>Dịch vụ</b> nếu là công sửa, phí, đồ không qua kho.</div>'}${kepHtmlSua(x, i)}${x.kiem === 'tra_ve' ? `<div class="mtt-canh" style="margin:8px 0 0">❌ Kế toán ghi: ${esc(x.kiemGhiChu || 'sai / thiếu')}</div>` : ''}</div>`).join('');
     return nccDl + nhDl() + `<div class="mtt-dau"><h4>${s.ma ? '✏️ Sửa ' + esc(s.ma) : ung ? '💰 Xin tạm ứng' : '➕ Lập đề nghị thanh toán'}</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
@@ -1650,6 +1654,7 @@
         <div class="mtt-box"><div class="mtt-hai">
           ${s.boPhan === 'mua_hang' ? `<div class="mtt-truong">Chi nhánh<b style="padding:9px 0">🛒 Văn phòng (mua tập trung)</b></div>` : cn.length > 1 && !s.ma ? `<label class="mtt-truong">${tt ? 'Chi nhánh chịu chi phí' : 'Chi nhánh'} *<select data-f="chiNhanhId"><option value="">— Chọn —</option>${cn.map(c => `<option value="${esc(c.id)}" ${c.id === s.chiNhanhId ? 'selected' : ''}>${esc(c.ten)}</option>`).join('')}</select></label>` : `<div class="mtt-truong">Chi nhánh<b style="padding:9px 0">${esc(tenCN(s.chiNhanhId) || '—')}</b></div>`}
           ${bpChon(s).length > 1 ? `<label class="mtt-truong">Bộ phận<select data-f="boPhan">${bpChon(s).map(k => `<option value="${k}" ${k === s.boPhan ? 'selected' : ''}>${esc(DM.boPhan[k])}</option>`).join('')}</select></label>` : `<div class="mtt-truong">Bộ phận<b style="padding:9px 0">${esc(DM.boPhan[s.boPhan] || '')}</b></div>`}
+          ${s.boPhan === 'phong_ban' ? '<div class="mtt-nho" style="grid-column:1/-1">🏢 Trưởng bộ phận của bạn duyệt nhu cầu trước, sau đó tới kế toán.</div>' : ''}
           ${tt ? `<label class="mtt-truong" style="grid-column:1/-1">Ban Giám đốc đã duyệt (nếu có)<input data-f="bgdDuyet" value="${esc(s.bgdDuyet || '')}" maxlength="300" placeholder="Ai duyệt, ngày nào. Khoản cố định hằng tháng thì để trống."><span class="mtt-nho">Có ảnh tin nhắn duyệt thì kẹp thêm ở ô Chứng từ.</span></label>` : ''}
           <label class="mtt-gap-o"><input type="checkbox" data-f="gap" ${s.gap ? 'checked' : ''}> ⚡ Chi gấp (ngoài lịch Thứ 5, Tổng Giám đốc duyệt)</label>
           ${s.gap ? `<label class="mtt-truong" style="grid-column:1/-1">Lý do gấp *<input data-f="lyDoGap" value="${esc(s.lyDoGap)}" maxlength="300" placeholder="vd: phòng VIP hỏng lạnh, tối nay có khách đặt"></label>` : ''}
@@ -2087,7 +2092,7 @@
     uqTickHienCo();
   }
   const UQ_NHOM = [
-    ['📝 Lập phiếu và xem', '#2563EB', ['THANHTOAN.TAO', 'THANHTOAN.TAO_MUA', 'THANHTOAN.TAO_TT', 'THANHTOAN.XEM']],
+    ['📝 Lập phiếu và xem', '#2563EB', ['THANHTOAN.TAO', 'THANHTOAN.TAO_MUA', 'THANHTOAN.TAO_PB', 'THANHTOAN.TAO_TT', 'THANHTOAN.XEM']],
     ['✅ Duyệt nhu cầu', '#7C3AED', ['THANHTOAN.NHU_CAU', 'THANHTOAN.NHU_CAU_QC']],
     ['🧾 Kế toán', '#0D9488', ['THANHTOAN.KT_THUCHI', 'THANHTOAN.KT_KHO', 'THANHTOAN.LAP_LENH', 'THANHTOAN.CHI', 'THANHTOAN.XEM_STK']],
     ['🏛️ Duyệt cấp cao', '#B45309', ['THANHTOAN.DUYET', 'THANHTOAN.DUYET_CAO']],
@@ -2457,7 +2462,7 @@
     }
     if (act === 'nhapUng') return moNhapUng();
     if (act === 'quyetToan') {   // lập đề nghị với đúng khoản ứng này đã tích sẵn
-      const bp = coQ('TAO') ? 'van_hanh' : coQ('MUA') ? 'mua_hang' : 'truc_tiep', coCn = cnTao(bp).some(c => c.id === CT.chiNhanhId);
+      const bp = bpDau(), coCn = cnTao(bp).some(c => c.id === CT.chiNhanhId);
       return moSua(null, Object.assign({ ung: [CT.ma], noiDung: 'Quyết toán tạm ứng ' + CT.ma }, coCn ? { chiNhanhId: CT.chiNhanhId } : {}));
     }
     if (act === 'thuUng') return lamRoi(async () => {
@@ -2579,6 +2584,7 @@
       if (t.dataset.f === 'boPhan' || t.dataset.f === 'chiNhanhId') {
         SUA[t.dataset.f] = t.value;
         if (t.dataset.f === 'boPhan' && !SUA.ma) {
+          if (t.value === 'phong_ban') SUA.chiNhanhId = 'VP';
           if (t.value !== 'mua_hang' && !cnTao(t.value).some(c => c.id === SUA.chiNhanhId)) SUA.chiNhanhId = '';
           if (t.value === 'truc_tiep') SUA.dong.forEach(x => { if (!(DM.hmGiao || []).includes(x.hangMucMa)) x.hangMucMa = ''; });
         }

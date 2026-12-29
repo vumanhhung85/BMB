@@ -1786,3 +1786,75 @@ kb('Thanh toán · tài khoản công ty nhận tiền nộp lại: chỉ kế t
   const cd = (await m.goi('tt_danhmuc', {}, tk.ql01)).caiDat || (await m.goi('tt_danhmuc', {}, tk.ql01)).data.caiDat;
   bangJ([cd.tt_ct_tk, cd.tt_ct_ten, cd.tt_ct_nh], ['000111222333', 'CONG TY TNHH THU NGHIEM MOT THANH VIEN', 'ACB']);
 });
+
+kb('Thanh toán · nhân viên văn phòng (29/12): trưởng bộ phận của mình duyệt nhu cầu rồi mới tới kế toán', async () => {
+  const m = await ttChuanBi(), tk = m.tk, nv = {};
+  let chat = 9500;
+  for (const u of ['mktr', 'mk1', 'mk2', 'hrtr', 'hr1', 'trly', 'ketoan2']) {
+    dung((await m.goi('taikhoan_them', { taikhoan: u, hoten: 'Người ' + u, vaitro: 'nghiepvu', matkhau: '1234' }, tk.admin)).ok);
+    tk[u] = await m.dangNhap(u); await m.noiTG(u, ++chat);
+  }
+  const chatMktr = '9501', chatHrtr = '9504';
+  for (const u of ['mktr', 'mk1', 'mk2', 'hrtr', 'hr1', 'trly', 'ketoan2', 'tgd', 'ktt']) {
+    const r = await m.goi('ns_nv_luu', { hoTen: 'Người ' + u, username: u }, tk.admin); dung(r.ok, u + ' ' + r.error); nv[u] = r.ma;
+  }
+  const goi = (a, b, u) => m.goi(a, b, tk[u]), tao = (u, them = {}) => goi('tt_tao', { loai: 'hoan_tien', boPhan: 'phong_ban', ...them }, u);
+  const cap = u => m.goi('quyen_cap', { taikhoan: u, quyen: 'THANHTOAN.TAO_PB', phamVi: 'TATCA' }, tk.admin);
+  bang((await tao('mk1')).error, 'FORBIDDEN', 'chưa được cấp quyền');
+  for (const u of ['mk1', 'mk2', 'hr1', 'trly', 'ketoan2']) dung((await cap(u)).ok);
+  bang((await tao('mk1')).error, 'CHUA_CO_PHONG');
+  const mkt = (await m.goi('ns_don_vi_luu', { loai: 'phong_ban', ten: 'Marketing', thanhVien: [nv.mk1, nv.mk2] }, tk.admin)).ma;
+  const thieu = await tao('mk1'); bang(thieu.error + '|' + thieu.phong, 'CHUA_CO_TRUONG_PB|Marketing');
+  dung((await m.goi('ns_don_vi_luu', { ma: mkt, ten: 'Marketing', truong: nv.mktr, thanhVien: [nv.mk1, nv.mk2] }, tk.admin)).ok);
+  dung((await m.goi('ns_don_vi_luu', { loai: 'phong_ban', ten: 'HR', truong: nv.hrtr, thanhVien: [nv.hr1] }, tk.admin)).ok);
+  dung((await m.goi('ns_don_vi_luu', { loai: 'phong_ban', ten: 'Kế toán', truong: nv.ktt, thanhVien: [nv.ketoan2] }, tk.admin)).ok);
+  dung((await m.goi('ns_don_vi_luu', { ma: 'CTY', ten: 'Ban giám đốc', truong: nv.tgd, thanhVien: [nv.trly] }, tk.admin)).ok);
+  // trưởng bộ phận tự có quyền duyệt theo phân công (hiện tab), không ai tick được quyền này
+  const q = await goi('quyen_cua_toi', {}, 'mktr'); dung(q.quyen['THANHTOAN.DUYET_PB'] && !q.danhMuc['THANHTOAN.DUYET_PB']);
+  dung(!(await goi('quyen_cua_toi', {}, 'mk2')).quyen['THANHTOAN.DUYET_PB'], 'nhân viên thường thì không');
+  dung(!(await m.goi('quyen_cap', { taikhoan: 'mk2', quyen: 'THANHTOAN.DUYET_PB', phamVi: 'TATCA' }, tk.admin)).ok);
+  const lap = async (u, tien, them = {}) => {
+    const t = await tao(u); dung(t.ok, u + ' ' + t.error);
+    const s = await goi('tt_sua', { ma: t.ma, loai: 'hoan_tien', boPhan: 'van_hanh', nhanTen: 'A', nhanNganHang: 'ACB', nhanStk: '0001',
+      dong: [{ noiDung: 'In tờ rơi', luong: 'dichvu', soTien: tien, loaiChungTu: 'khong' }], ...them }, u); dung(s.ok, s.error);
+    return t.ma;
+  };
+  const lt = ma => JSON.parse(m.phieu(ma).lo_trinh).join();
+  const thay = async (ma, u) => (await goi('tt_chi_tiet', { ma }, u)).ok;
+  const a = await lap('mk1', 25000000);
+  dung(!await thay(a, 'mktr'), 'nháp thì trưởng chưa thấy');
+  const g = await goi('tt_gui', { ma: a }, 'mk1'); dung(g.ok, g.error);
+  bang(lt(a), 'NC_PB,KIEM,KTT,TGD,CHI', 'trên 20 triệu vẫn qua Tổng GĐ'); bang(m.phieu(a).bo_phan + m.phieu(a).chi_nhanh_id, 'phong_banVP');
+  { const t = m.tin(chatMktr).map(x => JSON.stringify(x)).join(); dung(/Trưởng bộ phận duyệt nhu cầu/.test(t) && /Văn phòng · Marketing/.test(t), 'báo trưởng bộ phận: ' + t); }
+  bang(m.tin(chatHrtr).length, 0, 'không báo phòng khác');
+  // việc của ai người đó thấy
+  for (const u of ['mk2', 'hrtr', 'hr1', 'vh1', 'qc1', 'muahang', 'ktkho']) dung(!await thay(a, u), u + ' không thấy');
+  for (const u of ['mk1', 'mktr', 'ktthuchi', 'ktt', 'tgd']) dung(await thay(a, u), u + ' thấy');
+  bang((await goi('tt_list', { loc: 'cho_toi' }, 'mktr')).data.map(p => p.ma).join(), a);
+  for (const u of ['mk1', 'hrtr', 'ktthuchi', 'tgd']) dung(!(await goi('tt_duyet', { ma: a }, u)).ok, u + ' không duyệt thay được');
+  // trả về → bổ sung → gửi lại → duyệt → tới kế toán
+  dung((await goi('tt_tra_ve', { ma: a, lyDo: 'Thiếu báo giá' }, 'mktr')).ok); bang(m.phieu(a).trang_thai, 'can_bo_sung');
+  dung((await goi('tt_gui', { ma: a }, 'mk1')).ok); bang(m.buoc(a), 'NC_PB');
+  const d = await goi('tt_duyet', { ma: a }, 'mktr'); dung(d.ok, d.error); bang(m.buoc(a), 'KIEM');
+  dung(await thay(a, 'mktr'), 'duyệt xong vẫn theo dõi được');
+  bang((await goi('tt_chi_tiet', { ma: a }, 'ktthuchi')).data.chiNhanhTen, 'Văn phòng · Marketing');
+  // chi gấp: Tổng GĐ duyệt thay, trưởng bộ phận vẫn thấy
+  const gap = await lap('hr1', 100000, { gap: true, lyDoGap: 'gấp' }); dung((await goi('tt_gui', { ma: gap }, 'hr1')).ok);
+  bang(lt(gap), 'KIEM,KTT,TGD,CHI'); dung(await thay(gap, 'hrtr') && !await thay(gap, 'mktr'));
+  // người duyệt nhu cầu cũng là người duyệt tiền ở bước sau → không bắt duyệt hai lần (nếu không phiếu sẽ kẹt)
+  const k = await lap('ketoan2', 100000); dung((await goi('tt_gui', { ma: k }, 'ketoan2')).ok); bang(lt(k), 'KIEM,KTT,CHI');
+  const nho = await lap('trly', 100000), to = await lap('trly', 21000000);
+  dung((await goi('tt_gui', { ma: nho }, 'trly')).ok && (await goi('tt_gui', { ma: to }, 'trly')).ok);
+  bang(lt(nho) + '|' + lt(to), 'NC_PB,KIEM,KTT,CHI|KIEM,KTT,TGD,CHI'); dung((await goi('tt_duyet', { ma: nho }, 'tgd')).ok);
+  // tạm ứng đi cùng đường; kế toán đổi luồng dòng thì không duyệt lại nhu cầu
+  const u1 = await tao('mk2', { loai: 'tam_ung' }); dung(u1.ok, u1.error);
+  dung((await goi('tt_sua', { ma: u1.ma, loai: 'tam_ung', nhanTen: 'A', nhanNganHang: 'ACB', nhanStk: '0001', dong: [{ noiDung: 'Ứng chụp ảnh', soTien: 3000000 }] }, 'mk2')).ok);
+  dung((await goi('tt_gui', { ma: u1.ma }, 'mk2')).ok); bang(lt(u1.ma), 'NC_PB,KIEM,KTT,CHI');
+  // đổi trưởng: người mới duyệt được phiếu đang chờ, người cũ thôi; trưởng tự lập thì không tự duyệt
+  dung((await m.goi('ns_don_vi_luu', { ma: mkt, ten: 'Marketing', truong: nv.mk1, thanhVien: [nv.mktr, nv.mk2] }, tk.admin)).ok);
+  dung(!(await goi('tt_duyet', { ma: u1.ma }, 'mktr')).ok); dung((await goi('tt_duyet', { ma: u1.ma }, 'mk1')).ok); bang(m.buoc(u1.ma), 'KIEM');
+  bang((await tao('mk1')).error, 'CHUA_CO_TRUONG_PB', 'trưởng bộ phận dùng đề nghị trực tiếp');
+  // danh sách người ứng cho kế toán nhập khoản cũ có nhân viên văn phòng
+  dung((await goi('tt_ung_nguoi', {}, 'ktt')).data.some(x => x.u === 'mk2' && x.cns.some(c => c.id === 'VP')));
+  dung((await goi('tt_ncc_luu', { ten: 'Nhà in Thử' }, 'mk2')).ok, 'thêm được nhà cung cấp');
+});
