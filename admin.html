@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-2">
+<meta name="bmb-phien-ban" content="2026.12.30-3">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -24,6 +24,28 @@
   if(p!=='tim')r.setAttribute('data-palette',p);
 })();
 </script>
+<script>
+/* BMB MAIL — LỐI VÀO RIÊNG (30/12/2026): mở từ https://mail.bmb.id.vn (Worker phát lại đúng trang này) hoặc admin.html?chi=mail
+   (để thử) → chế độ chỉ Mail: vào thẳng tab Mail, chỉ còn Mail + Tài khoản của tôi. Quyền và dữ liệu như app quản lý. */
+var CHI_MAIL = /^mail\./i.test(location.hostname) || /(^|&)chi=mail(&|$)/.test(location.search.slice(1));
+if(CHI_MAIL){
+  document.documentElement.classList.add('chi-mail');
+  document.title = 'BMB Mail';
+  var _mf = document.querySelector('link[rel="manifest"]'); if(_mf) _mf.href = 'manifest-mail.webmanifest';
+}
+</script>
+<style>
+html.chi-mail .tabs .tab:not([data-t="hopthu"]):not([data-t="caidat"]),
+html.chi-mail #sideNav .nav-i:not([data-go="hopthu"]):not([data-go="cd:canhan"]),
+html.chi-mail #sideNav .nav-g:not(:has(.nav-i[data-go="hopthu"])):not(:has(.nav-i[data-go="cd:canhan"])),
+html.chi-mail #btnVeQuay, html.chi-mail #btnChuongLap, html.chi-mail #ldDai, html.chi-mail #veQLBT{display:none!important}
+html:not(.chi-mail) .chi-mail-hien{display:none!important}
+.cm-the{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;margin:0 0 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.cm-the .cm-t{flex:1 1 240px;min-width:0;line-height:1.45;overflow-wrap:anywhere}
+.cm-the .cm-t b{display:block;font-size:15px}
+.cm-the .cm-t span{color:var(--txt-mute);font-size:13px}
+.cm-the a{font-size:13px;color:var(--pri);font-weight:600;text-decoration:none}
+</style>
 <link rel="apple-touch-icon" href="Logo_BoomBox.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -909,6 +931,10 @@ select.ln-goc{display:none!important}
 
   <!-- ══════════ CÀI ĐẶT ══════════ -->
   <div id="caidat" style="display:none">
+    <!-- Lối vào riêng BMB Mail: thẻ chỉ hiện ở mail.bmb.id.vn (nội dung do capNhatTheMail() điền) -->
+    <div class="cm-the chi-mail-hien" id="cmThe"><div class="cm-t" id="cmTheChu"><b>BMB Mail</b><span>Đang kiểm tra hộp thư…</span></div>
+      <button type="button" class="btn btn-y btn-sm" id="cmTheMo" onclick="diToi('hopthu')" style="display:none">Mở hộp thư</button>
+      <a href="https://boommusicbox.vn/admin.html">Mở app quản lý BMB</a></div>
     <div class="caidat-admin-only" id="cdQuanTri" style="display:none">
     <div data-nhom="loaisuco" class="form-card ff-collapse">
       <button class="ff-head" onclick="this.closest('.form-card').classList.toggle('open')">
@@ -2364,6 +2390,7 @@ let HT_TOI = null, _htToiDang = null, _htNhip = null;
 const coHopThu = () => !!SESSION && !!HT_TOI && ((HT_TOI.bat && !!HT_TOI.hop) || ((HT_TOI.quanLy || HT_TOI.chuHT) && HT_TOI.coKho));
 function capNhatTabHopThu(){
   const co = coHopThu();
+  capNhatTheMail(co);
   $('tabHopThu').style.display = co ? '' : 'none'; $('sideHopThu').style.display = co ? '' : 'none';
   const c = $('sideNHopThu'); if(c) c.textContent = HT_TOI && HT_TOI.chuaDoc ? String(HT_TOI.chuaDoc) : '';
   if(!co && TAB==='hopthu') switchTab(document.querySelector('.tab[data-t="caidat"]'));
@@ -2380,6 +2407,20 @@ async function napHopThuToi(){
   })();
   if(!_htNhip) _htNhip = setInterval(() => { if(SESSION && !document.hidden && TAB !== 'hopthu') napHopThuToi(); }, 300000);
   return _htToiDang;
+}
+/** Thẻ đầu trang Tài khoản ở lối vào riêng mail.bmb.id.vn: có hộp thư thì nút mở, chưa có thì nói rõ ai giao. */
+function capNhatTheMail(co){
+  if(!CHI_MAIL) return;
+  const chu = $('cmTheChu'), nut = $('cmTheMo'); if(!chu || !nut) return;
+  const hop = HT_TOI && HT_TOI.hop;
+  let t, p;
+  if(!HT_TOI){ t = 'BMB Mail'; p = 'Đang kiểm tra hộp thư…'; }
+  else if(co && hop){ t = hop.diaChi; p = 'Hộp thư BMB Mail của bạn' + (HT_TOI.chuaDoc ? ' · ' + HT_TOI.chuaDoc + ' thư chưa đọc' : ''); }
+  else if(co){ t = 'BMB Mail'; p = 'Bạn quản lý hộp thư nhưng chưa có hộp thư riêng. Vào tab Mail để giao địa chỉ @' + (HT_TOI.mien || 'bmb.id.vn') + '.'; }
+  else if(!HT_TOI.bat){ t = 'BMB Mail chưa bật'; p = 'Hộp thư công ty đang tắt. Khi công ty bật, bạn đăng nhập ở đây là dùng được.'; }
+  else { t = 'Tài khoản này chưa có hộp thư'; p = 'Nhờ phòng Nhân sự giao địa chỉ @' + (HT_TOI.mien || 'bmb.id.vn') + ' cho tài khoản ' + (SESSION ? SESSION.user : '') + '.'; }
+  chu.innerHTML = '<b>' + esc(t) + '</b><span>' + esc(p) + '</span>';
+  nut.style.display = co ? '' : 'none';
 }
 /** #hopthu (nút "Mở BMB Mail" trong tin Telegram báo thư mới) → mở thẳng hộp thư. */
 function moHopThuTuLink(){
@@ -2431,6 +2472,7 @@ function moDieuHanhTuLink(){
 const coMotTrong = (mod, ds) => ds.some(k => coQ(mod + '.' + k));
 function tabChinh(){
   if(!SESSION) return 'caidat';
+  if(CHI_MAIL) return coHopThu() ? 'hopthu' : 'caidat';                                                      // lối vào riêng mail.bmb.id.vn
   if(SESSION.role === 'admin') return 'tongquan';
   if(coQ('LANHDAO.XEM')) return 'dieuhanh';                                                                  // lãnh đạo (TGĐ…): tổng quan trước
   if(isKyThuat() || SESSION.role === 'manager') return 'baotri';
@@ -2450,7 +2492,13 @@ function tabChinh(){
   return coQ('DANHGIA.XEM') ? 'danhgia' : 'caidat';
 }
 /** Chỉ chuyển khi người dùng còn đứng ở tab mở đầu (chưa tự bấm đi đâu, không vào bằng link mở thẳng). */
+let _cmDaVao = false;   // lối vào mail.bmb.id.vn: chỉ tự mở hộp thư 1 lần sau đăng nhập (đang đọc Tài khoản thì không kéo đi)
 function moTabChinh(){
+  if(CHI_MAIL){
+    if(_cmDaVao || TAB !== 'caidat') return;
+    if(tabChinh() === 'hopthu'){ _cmDaVao = true; diToi('hopthu'); }
+    return;
+  }
   if(TAB !== 'caidat' || CD_LOC) return;
   const t = tabChinh();
   if(t !== 'caidat') diToi(t);
@@ -4185,6 +4233,8 @@ function xuLyDonSauKhiTai(){
 }
 
 function switchTab(el, khongTai){   // khongTai = true: chỉ đổi giao diện, chưa gọi máy chủ (lúc vừa đăng nhập, khoi_dong sẽ tải)
+  if(CHI_MAIL && el && el.dataset && el.dataset.t !== 'hopthu' && el.dataset.t !== 'caidat') el = $('tabCaiDat');   // mail.bmb.id.vn: chỉ Mail + Tài khoản
+  if(CHI_MAIL && el && el.dataset && el.dataset.t === 'caidat' && SESSION && SESSION.role === 'admin') CD_LOC = 'canhan';   // admin: chỉ Tài khoản của tôi
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected','false'));
   el.setAttribute('aria-selected','true');
   TAB = el.dataset.t;
@@ -5829,5 +5879,17 @@ async function doiVeTuApp(ve){
     <button type="button" class="btn btn-ghost" onclick="dongCamera()">Đóng</button>
   </div>
 </div>
+<script>
+/* Lối vào riêng mail.bmb.id.vn: đổi chữ màn đăng nhập + thanh bên cho đúng BMB Mail */
+if(CHI_MAIL){
+  try{
+    const h = document.querySelector('#login h1'), sub = document.querySelector('#login .sub');
+    if(h) h.textContent = 'BMB Mail';
+    if(sub) sub.textContent = 'Hộp thư công ty Boom Music Box · đăng nhập bằng tài khoản app quản lý BMB';
+    const sb = document.querySelector('#sideNav .side-brand span'); if(sb) sb.textContent = 'BMB Mail';
+    capNhatTheMail(false);
+  }catch(e){}
+}
+</script>
 </body>
 </html>
