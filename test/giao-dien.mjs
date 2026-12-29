@@ -456,7 +456,8 @@ kb('Quên mật khẩu Admin (màn đăng nhập): gửi mã → nhập mã + m�
   try {
     await trang.goto('https://bmb.test/admin.html');
     dung(!(await trang.isVisible('#qmLinkBox')), 'MẶC ĐỊNH ẨN: không có link "Quên mật khẩu Admin?"');
-    dung(/Liên hệ Admin để cấp lại mật khẩu/.test(await trang.textContent('#login')), 'chỉ còn dòng hướng dẫn liên hệ Admin');
+    // 29/12/2026: dòng "Liên hệ Admin…" thay bằng link Quên mật khẩu qua mail (khung mở ra vẫn ghi liên hệ Admin khi chưa gắn mail)
+    dung(await trang.isVisible('#qmMailLink') && /liên hệ Admin để cấp lại mật khẩu/.test(await trang.textContent('#qmMailPanel')), 'có link lấy lại mật khẩu qua mail');
     await trang.evaluate(() => { KHOIPHUC_HIEN = true; apDungKhoiPhuc(); });   // bật lại tính năng (đang tạm ẩn)
     await trang.fill('#uUser', 'admin');
     await trang.click('text=Quên mật khẩu Admin?');

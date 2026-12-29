@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.29-14">
+<meta name="bmb-phien-ban" content="2026.12.29-15">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -520,7 +520,23 @@ button.stat:hover{border-color:var(--pri);transform:translateY(-1px)}
 #caidat[data-loc="chinhanh"] [data-nhom~="chinhanh"],#caidat[data-loc="taikhoan"] [data-nhom~="taikhoan"],
 #caidat[data-loc="loaisuco"] [data-nhom~="loaisuco"],#caidat[data-loc="quytac"] [data-nhom~="quytac"],
 #caidat[data-loc="ketnoi"] [data-nhom~="ketnoi"],#caidat[data-loc="baomat"] [data-nhom~="baomat"],
-#caidat[data-loc="luuluong"] [data-nhom~="luuluong"],#caidat[data-loc="sla"] [data-nhom~="sla"],#caidat[data-loc="canhan"] [data-nhom~="canhan"]{display:block!important}
+#caidat[data-loc="luuluong"] [data-nhom~="luuluong"],#caidat[data-loc="sla"] [data-nhom~="sla"],#caidat[data-loc="canhan"] [data-nhom~="canhan"],
+#caidat[data-loc="mail"] [data-nhom~="mail"]{display:block!important}
+/* Mail hệ thống (29/12/2026) */
+.ml-hang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ml-the{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0 14px}
+.ml-the>div{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--surface2);min-width:0}
+.ml-the b{display:block;font-size:18px}.ml-the span{font-size:12px;color:var(--txt-mute)}
+.ml-ds{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.ml-dong{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-bottom:1px solid var(--line-soft);cursor:pointer;min-width:0}
+.ml-dong:last-child{border-bottom:0}.ml-dong:hover{background:var(--surface2)}
+.ml-dong .ml-c{flex:1;min-width:0}.ml-dong .ml-c b,.ml-dong .ml-c span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ml-dong .ml-c span{font-size:12.5px;color:var(--txt-mute)}.ml-dong.moi .ml-c b::before{content:'● ';color:var(--pri)}
+.ml-gio{font-size:12px;color:var(--txt-mute);white-space:nowrap}
+.ml-bang{width:100%;border-collapse:collapse;font-size:12.5px}.ml-bang td,.ml-bang th{padding:6px 8px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.ml-ok{color:var(--ok)}.ml-loi{color:var(--bad)}.ml-mo{color:var(--txt-mute);font-size:12.5px;line-height:1.5}
+.ml-chu{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface2)}
+.ml-buoc li{margin:4px 0;line-height:1.5}
 #caidat .form-card{max-width:820px}
 /* Giao diện: chọn chế độ + 5 bộ màu */
 .seg{display:inline-flex;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:4px;gap:4px;max-width:100%}
@@ -700,7 +716,19 @@ select.ln-goc{display:none!important}
     </div>
     <button class="btn btn-y" style="width:100%" id="loginBtn" onclick="doLogin()">Đăng nhập</button>
     <div style="text-align:center;margin-top:12px" id="qmLinkBox" hidden><a href="#" onclick="moQuenMk();return false" style="color:var(--txt-mute);font-size:13px">Quên mật khẩu Admin?</a></div>
-    <div style="text-align:center;margin-top:12px"><span style="color:var(--txt-mute);font-size:12.5px">Quên mật khẩu? Liên hệ Admin để cấp lại mật khẩu</span></div>
+    <div style="text-align:center;margin-top:12px"><a href="#" id="qmMailLink" onclick="moQuenMkMail();return false" style="color:var(--txt-mute);font-size:13px">Quên mật khẩu? Nhận link đặt lại qua mail</a></div>
+
+    <!-- Quên mật khẩu qua MAIL (29/12/2026): tài khoản cá nhân đã gắn + xác minh mail ở Tài khoản của tôi → link /dat-mk 1 lần, 30 phút -->
+    <div id="qmMailPanel" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft)">
+      <b style="font-size:14.5px">📧 Lấy lại mật khẩu qua mail</b>
+      <div style="color:var(--txt-mute);font-size:12.5px;line-height:1.5;margin:6px 0 12px">Dành cho tài khoản <b>cá nhân</b> đã gắn và xác minh mail trong <b>Tài khoản của tôi</b>. Tài khoản chi nhánh, hoặc chưa gắn mail: liên hệ Admin để cấp lại mật khẩu.</div>
+      <div class="msg" id="qmMailMsg"><span id="qmMailMsgTxt"></span></div>
+      <div class="field">
+        <label for="qmMailUser">Tài khoản</label>
+        <input id="qmMailUser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="vd: nguyenvana" onkeydown="if(event.key==='Enter')qmMailGui()">
+      </div>
+      <button class="btn btn-y" style="width:100%" id="qmMailBtn" onclick="qmMailGui()">Gửi link đặt lại qua mail</button>
+    </div>
 
     <!-- Quên mật khẩu ADMIN (13/11/2026): mã 8 số gửi về Telegram của chủ hệ thống, không gửi qua email/nhóm chung -->
     <div id="qmPanel" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft)">
@@ -767,6 +795,7 @@ select.ln-goc{display:none!important}
   <nav class="nav-g" aria-label="Hệ thống"><small>Hệ thống</small>
       <button class="nav-i" data-go="cd:quytac" onclick="diToi('cd:quytac')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span>Quy tắc vận hành</span></button>
       <button class="nav-i" data-go="cd:ketnoi" onclick="diToi('cd:ketnoi')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/></svg><span>Telegram &amp; app</span></button>
+      <button class="nav-i" id="sideMail" data-go="cd:mail" onclick="diToi('cd:mail')" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Mail hệ thống</span></button>
       <button class="nav-i" data-go="cd:baomat" onclick="diToi('cd:baomat')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span>Đăng nhập &amp; phiên</span></button>
       <button class="nav-i" data-go="cd:luuluong" onclick="diToi('cd:luuluong')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Lưu lượng truy cập</span></button>
   </nav>
@@ -1448,6 +1477,11 @@ select.ln-goc{display:none!important}
           <div class="bk-act" id="tbTgNut"></div>
           <div class="tb-mo" id="tbTgLenh" style="display:none;margin-top:10px">Trong Telegram gõ <b>/viec</b> xem việc đang cần xử lý · <b>/tamdung</b> tạm dừng · <b>/tiep</b> nhận lại · <b>/ngat</b> ngắt kết nối.</div>
         </div>
+        <div class="tb-khoi" id="tbKhoiMail">
+          <b>Mail</b> <span style="color:var(--txt-mute);font-size:12.5px">(kênh phụ, không bắt buộc)</span>
+          <div class="tb-mo">Gắn mail của anh/chị để nhận thông báo riêng qua mail và tự lấy lại mật khẩu khi quên (tài khoản cá nhân).</div>
+          <div id="tbMailNoiDung" style="margin-top:8px;font-size:13.5px"></div>
+        </div>
         <div class="tb-khoi" id="tbKhoiAdminNhom" style="display:none">
           <b>Nhóm chung</b>
           <div class="tb-mo">Nhóm Telegram chung (cấu hình ở mục 📨 Cấu hình Telegram) vẫn nhận mọi thông báo như cũ. Kết nối Telegram riêng ở trên chỉ thêm cho anh/chị <b>một bản sao riêng</b> các tin cần admin xử lý — không thay thế nhóm. <b>Mỗi Telegram chỉ gắn với một tài khoản</b>: nếu dùng chung một Telegram cho nhiều tài khoản admin, tài khoản kết nối sau cùng sẽ nhận.</div>
@@ -1507,6 +1541,12 @@ select.ln-goc{display:none!important}
     </div>
 
     <div class="caidat-admin-only" style="display:none">
+    <div data-nhom="mail" class="form-card" id="cardMailHT" style="display:none;max-width:820px">
+      <h3 style="font-size:18px;margin-bottom:6px">📧 Mail hệ thống</h3>
+      <p class="ml-mo">Gửi mail đặt lại mật khẩu, mã xác minh và thông báo riêng; nhận mail đến vào hộp thư bên dưới. Chỉ chủ hệ thống thấy mục này.</p>
+      <div id="mailHTNoiDung" style="margin-top:10px">Đang tải…</div>
+    </div>
+
     <div data-nhom="luuluong" class="form-card ff-collapse">
       <button class="ff-head" onclick="this.closest('.form-card').classList.toggle('open'); if(this.closest('.form-card').classList.contains('open')) xemLuuLuongTruyCap();">
         <div>
@@ -1972,7 +2012,7 @@ function thuocQLBaoTri(){   // Loại sự cố, Thời hạn: không có tab ri
 }
 function veQuanLyBaoTri(){ diToi('baotriql'); }
 const TEN_MUC_CD = {chinhanh:'Chi nhánh', taikhoan:'Tài khoản', loaisuco:'Loại sự cố', quytac:'Quy tắc vận hành', sla:'Thời hạn & điều phối',
-  ketnoi:'Telegram & app', baomat:'Đăng nhập & phiên', luuluong:'Lưu lượng truy cập', canhan:'Tài khoản của tôi'};
+  ketnoi:'Telegram & app', baomat:'Đăng nhập & phiên', luuluong:'Lưu lượng truy cập', canhan:'Tài khoản của tôi', mail:'Mail hệ thống'};
 const TEN_TRANG = {dieuhanh:'Điều hành', tongquan:'Tổng quan', baotri:'Sự cố', 'dat-phong':'Đặt phòng', caidat:'Cài đặt', danhgia:'Đánh giá khách hàng', baocao:'Báo cáo sự cố', baotriql:'Quản lý Bảo trì', thanhtoan:'Thanh toán nội bộ', nhansu:'Nhân sự & phân công', marketing:'Marketing', qc:'QC chi nhánh'};
 function moMenu(){ $('sideNav').classList.add('open'); }
 function dongMenu(){ $('sideNav').classList.remove('open'); }
@@ -2872,6 +2912,225 @@ function anTrangThaiTai(){
 /* ─── ĐĂNG NHẬP ─── */
 function showLoginMsg(t){ $('loginMsgTxt').textContent = t; $('loginMsg').classList.add('show'); }
 
+/* ─── MAIL HỆ THỐNG (29/12/2026, nhánh mail-he-thong) ───
+   Màn đăng nhập: Quên mật khẩu qua mail (tài khoản cá nhân có mail đã xác minh). Tài khoản của tôi → 🔔 Thông báo → Mail:
+   gắn + xác minh mail bằng mã 6 số, chọn kênh nhận thông báo. Cài đặt → Mail hệ thống (chỉ chủ hệ thống): bật/tắt, địa chỉ gửi,
+   mail thử, số liệu, nhật ký gửi, hộp thư đến. Máy chủ: mod/mail.js của BMB-worker. */
+function moQuenMkMail(){
+  const p = $('qmMailPanel'); const mo = p.style.display === 'none';
+  p.style.display = mo ? '' : 'none';
+  if(mo){ $('qmMailUser').value = ($('uUser').value || '').trim().toLowerCase(); $('qmMailMsg').classList.remove('show'); setTimeout(()=>$($('qmMailUser').value ? 'qmMailBtn' : 'qmMailUser').focus(), 50); }
+}
+function qmMailBao(t, loai){
+  const b = $('qmMailMsg'); $('qmMailMsgTxt').textContent = t;
+  b.classList.remove('bad','ok','warn'); b.classList.add(loai || 'warn','show');
+}
+async function qmMailGui(){
+  const u = $('qmMailUser').value.trim().toLowerCase();
+  if(!u) return qmMailBao('Nhập tên tài khoản.', 'bad');
+  const nut = $('qmMailBtn'); nut.disabled = true;
+  try{
+    const j = await api({action:'mk_quen_mail', taikhoan:u});
+    if(!j.ok && j.error==='CHUA_HO_TRO') return qmMailBao('Máy chủ chưa có chức năng này. Liên hệ Admin để cấp lại mật khẩu.', 'bad'), (nut.disabled = false);
+    qmMailBao('Nếu tài khoản này đã gắn mail xác minh, link đặt lại mật khẩu sẽ tới mail trong vài phút (dùng được 30 phút). Không thấy thì xem cả thư rác, hoặc liên hệ Admin.', 'ok');
+    nut.textContent = 'Gửi lại'; setTimeout(()=>{ nut.disabled = false; }, 60000);
+  }catch(e){ qmMailBao('Không kết nối được máy chủ — kiểm tra mạng rồi thử lại.', 'bad'); nut.disabled = false; }
+}
+
+const MAIL_LOI = {
+  BAD_EMAIL:'Địa chỉ mail chưa đúng.', MAIL_TAT:'Mail hệ thống đang tắt.', QUA_SO_LAN:'Hôm nay đã xin mã quá 5 lần, mai thử lại nhé.',
+  GUI_LOI:'Chưa gửi được mail. Thử lại sau ít phút.', MA_HET:'Mã đã hết hạn hoặc nhập sai quá nhiều lần. Bấm gửi mã mới.', SAI_MA:'Mã chưa đúng.',
+  CHUA_XAC_MINH:'Cần xác minh mail trước.', CHUA_HO_TRO:'Máy chủ chưa có chức năng mail (Worker chưa cập nhật).'
+};
+const MAIL_KENH_TEN = {tg:'Chỉ Telegram', mail:'Chỉ mail', ca_hai:'Telegram và mail'};
+let MAIL_TOI = null, MAIL_DOI = false;
+/** Vẽ khối Mail trong 🔔 Thông báo. Gọi mỗi lần mở Cài đặt. Máy chủ cũ (chưa có mail_toi) → ẩn khối. */
+async function capNhatUIMail(){
+  const k = $('tbKhoiMail'), o = $('tbMailNoiDung'); if(!k || !o) return;
+  if(SESSION && SESSION.xemNhu){ k.style.display = 'none'; return; }
+  o.textContent = 'Đang kiểm tra…';
+  try{
+    const j = await api({action:'mail_toi'});
+    if(!j.ok){ if(j.error==='CHUA_HO_TRO'){ k.style.display = 'none'; return; } throw new Error(j.error); }
+    k.style.display = ''; MAIL_TOI = j; MAIL_DOI = false; veMailToi();
+  }catch(e){ o.textContent = 'Chưa kiểm tra được mail (' + moTaLoiKetNoi(e) + ')'; }
+}
+function veMailToi(){
+  const j = MAIL_TOI, o = $('tbMailNoiDung'); if(!j || !o) return;
+  if(!j.heThongBat && !j.email){ o.innerHTML = '<span style="color:var(--txt-mute)">Mail hệ thống chưa bật. Khi bộ phận IT bật, anh/chị gắn mail ở đây.</span>'; return; }
+  let h = '';
+  if(j.email && !MAIL_DOI){
+    h += '<div>✅ Đã gắn <b>' + esc(j.email) + '</b></div>';
+    h += '<div style="margin:10px 0 4px;font-weight:600">Nhận thông báo riêng qua</div><div class="seg" role="radiogroup" aria-label="Kênh nhận thông báo">' +
+      ['tg','mail','ca_hai'].map(v=>'<button type="button" role="radio" aria-checked="'+(j.kenh===v)+'" class="btn btn-sm '+(j.kenh===v?'btn-y':'btn-ghost')+'" onclick="doiKenhMail(\''+v+'\',this)">'+MAIL_KENH_TEN[v]+'</button>').join('') + '</div>';
+    if(j.kenh==='tg' && !j.coTelegram) h += '<div class="ml-mo" style="margin-top:6px">Anh/chị chưa nối Telegram, nên chọn "Chỉ mail" để không lỡ thông báo.</div>';
+    if(!j.heThongBat) h += '<div class="ml-mo" style="margin-top:6px;color:var(--warn)">Mail hệ thống đang tạm tắt, thông báo tạm chỉ đi Telegram.</div>';
+    if(j.quenMk) h += '<div class="ml-mo" style="margin-top:6px">Quên mật khẩu: ở màn đăng nhập bấm "Quên mật khẩu? Nhận link đặt lại qua mail".</div>';
+    h += '<div class="bk-act" style="margin-top:10px"><button type="button" class="btn btn-sm btn-ghost" onclick="MAIL_DOI=true;veMailToi()">Đổi mail</button>' +
+      '<button type="button" class="btn btn-sm btn-ghost" onclick="goMailToi(this)">Gỡ mail</button></div>';
+  } else {
+    if(!j.heThongBat){ o.innerHTML = '<span style="color:var(--txt-mute)">Mail hệ thống đang tạm tắt, chưa gắn mail mới được.</span>'; return; }
+    const cho = j.choXacMinh || '';
+    h += '<div class="field" style="margin:0"><label for="mailMoi">Mail của anh/chị</label><input id="mailMoi" type="email" inputmode="email" autocomplete="email" maxlength="80" placeholder="ten@gmail.com" value="' + esc(cho) + '"></div>' +
+      '<div class="bk-act" style="margin-top:8px"><button type="button" class="btn btn-sm btn-y" id="mailGuiMaBtn" onclick="guiMaMail(this)">' + (cho ? 'Gửi lại mã' : 'Gửi mã xác minh') + '</button>' +
+      (MAIL_DOI ? '<button type="button" class="btn btn-sm btn-ghost" onclick="MAIL_DOI=false;veMailToi()">Huỷ</button>' : '') + '</div>';
+    h += '<div id="mailBuocMa" style="margin-top:10px;' + (cho ? '' : 'display:none') + '"><div class="field" style="margin:0"><label for="mailMa">Mã 6 số trong mail (hiệu lực 15 phút)</label>' +
+      '<input id="mailMa" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" onkeydown="if(event.key===\'Enter\')xacMinhMail()"></div>' +
+      '<div class="bk-act" style="margin-top:8px"><button type="button" class="btn btn-sm btn-y" id="mailXacMinhBtn" onclick="xacMinhMail()">Xác minh</button></div></div>';
+    h += '<div class="ml-mo" id="mailBaoLoi" role="alert" style="margin-top:6px"></div>';
+  }
+  o.innerHTML = h;
+}
+const mailBao = (t, xau) => { const b = $('mailBaoLoi'); if(b){ b.textContent = t; b.style.color = xau ? 'var(--bad)' : 'var(--ok)'; } };
+async function guiMaMail(nut){
+  const email = ($('mailMoi').value || '').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return mailBao(MAIL_LOI.BAD_EMAIL, true);
+  nut.disabled = true;
+  try{
+    const j = await api({action:'mail_xac_minh_gui', email});
+    if(!j.ok) return mailBao(MAIL_LOI[j.error] || 'Chưa gửi được mã.', true);
+    MAIL_TOI.choXacMinh = email;
+    $('mailBuocMa').style.display = ''; $('mailMa').value = ''; $('mailMa').focus();
+    mailBao('Đã gửi mã tới ' + email + '. Không thấy thì xem cả thư rác.');
+    nut.textContent = 'Gửi lại mã'; setTimeout(()=>{ nut.disabled = false; }, 60000); return;
+  }catch(e){ mailBao('Không kết nối được máy chủ.', true); }
+  nut.disabled = false;
+}
+async function xacMinhMail(){
+  const ma = ($('mailMa').value || '').replace(/\D/g,'');
+  if(ma.length !== 6) return mailBao('Nhập đủ 6 số trong mail.', true);
+  const nut = $('mailXacMinhBtn'); nut.disabled = true;
+  try{
+    const j = await api({action:'mail_xac_minh', ma});
+    if(!j.ok) return mailBao((MAIL_LOI[j.error] || 'Chưa xác minh được.') + (j.conLai ? ' Còn ' + j.conLai + ' lần thử.' : ''), true);
+    toast('Đã gắn mail ' + j.email, 'ok');
+    await capNhatUIMail(); return;
+  }catch(e){ mailBao('Không kết nối được máy chủ.', true); }
+  finally{ if($('mailXacMinhBtn')) $('mailXacMinhBtn').disabled = false; }
+}
+async function doiKenhMail(kenh, nut){
+  if(!MAIL_TOI || MAIL_TOI.kenh === kenh) return;
+  nut.disabled = true;
+  try{
+    const j = await api({action:'mail_kenh', kenh});
+    if(!j.ok) throw new Error(MAIL_LOI[j.error] || j.error);
+    MAIL_TOI.kenh = j.kenh; veMailToi(); toast('Thông báo riêng: ' + MAIL_KENH_TEN[j.kenh].toLowerCase(), 'ok');
+  }catch(e){ toast('Chưa đổi được kênh. ' + (e.message || ''), 'bad'); nut.disabled = false; }
+}
+async function goMailToi(nut){
+  if(!confirm('Gỡ mail ' + MAIL_TOI.email + ' khỏi tài khoản? Thông báo sẽ về lại Telegram, và không lấy lại mật khẩu qua mail được nữa.')) return;
+  nut.disabled = true;
+  try{ const j = await api({action:'mail_bo'}); if(!j.ok) throw new Error(j.error); toast('Đã gỡ mail', 'ok'); await capNhatUIMail(); }
+  catch(e){ toast('Chưa gỡ được mail.', 'bad'); nut.disabled = false; }
+}
+
+/* Cài đặt → Mail hệ thống (chủ hệ thống) */
+let MAIL_HT = null, MAIL_DEN = [], MAIL_DEN_LOC = '', MAIL_DEN_MO = 0;
+const KQ_MAIL = {ok:'Đã gửi', loi:'Lỗi', tat:'Bỏ qua (đang tắt)', tran:'Bỏ qua (quá trần ngày)'};
+const LOAI_MAIL = {xac_minh:'Mã xác minh', quen_mk:'Quên mật khẩu', mk_tam:'Mật khẩu tạm', thong_bao:'Thông báo', thu:'Mail thử'};
+const gioNgan = t => t ? String(t).slice(8,10) + '/' + String(t).slice(5,7) + ' ' + String(t).slice(11,16) : '';
+async function veMailHT(){
+  const o = $('mailHTNoiDung'); if(!o || !LA_CHU_HT) return;
+  try{
+    const [a, b] = await Promise.all([api({action:'mail_cd_xem'}), api({action:'mail_den_ds'})]);
+    if(!a.ok) throw new Error(a.error === 'CHUA_HO_TRO' ? 'Máy chủ chưa có chức năng mail (Worker chưa cập nhật)' : a.error);
+    MAIL_HT = a; MAIL_DEN = b.ok ? b.data : [];
+  }catch(e){ o.textContent = 'Chưa tải được: ' + (e.message || moTaLoiKetNoi(e)); return; }
+  const c = MAIL_HT.caiDat, hn = MAIL_HT.homNay || {};
+  o.innerHTML = `
+    <div class="ml-the">
+      <div><span>Trạng thái gửi</span><b class="${c.bat?'ml-ok':''}">${c.bat?'Đang bật':'Đang tắt'}</b></div>
+      <div><span>Đã gửi hôm nay</span><b>${hn.ok||0}${hn.loi?' <small class="ml-loi">· '+hn.loi+' lỗi</small>':''}</b></div>
+      <div><span>Đã gửi tháng này</span><b>${MAIL_HT.thangNay}</b></div>
+      <div><span>Tài khoản đã gắn mail</span><b>${MAIL_HT.soTkCoMail}</b></div>
+      <div><span>Mail đến chưa đọc</span><b>${MAIL_HT.mailDenChuaDoc}</b></div>
+    </div>
+    ${MAIL_HT.coBinding ? '' : '<p class="ml-loi" style="margin:0 0 10px">Máy chủ chưa có binding MAIL (wrangler.jsonc). Chưa gửi được mail.</p>'}
+    <div class="field"><label class="tb-tick" style="margin:0"><input type="checkbox" id="mlBat" ${c.bat?'checked':''}> <span>Bật gửi mail (mã xác minh, quên mật khẩu, mật khẩu tạm, thông báo riêng)</span></label></div>
+    <div class="ml-hang">
+      <div class="field" style="flex:1 1 220px;margin:0"><label for="mlTu">Địa chỉ gửi</label><input id="mlTu" maxlength="80" value="${esc(c.tu)}" placeholder="${esc(MAIL_HT.macDinh.tu)}"></div>
+      <div class="field" style="flex:1 1 180px;margin:0"><label for="mlTen">Tên người gửi</label><input id="mlTen" maxlength="60" value="${esc(c.ten)}" placeholder="${esc(MAIL_HT.macDinh.ten)}"></div>
+      <div class="field" style="flex:0 1 150px;margin:0"><label for="mlTran">Trần thông báo/ngày</label><input id="mlTran" type="number" min="1" max="5000" value="${c.tranNgay}"></div>
+    </div>
+    <p class="ml-mo" style="margin:6px 0 10px">Trần chỉ áp cho thông báo; mã xác minh, quên mật khẩu, mật khẩu tạm vẫn gửi. Gói Workers Paid có sẵn 3.000 mail/tháng, quá thì 0,35 USD mỗi 1.000 mail.</p>
+    <div class="field"><label class="tb-tick" style="margin:0"><input type="checkbox" id="mlNhan" ${c.nhanBat?'checked':''}> <span>Nhận mail đến vào hộp thư bên dưới (tắt thì từ chối thư)</span></label>
+      <label class="tb-tick" style="margin:6px 0 0"><input type="checkbox" id="mlBao" ${c.nhanBao?'checked':''}> <span>Báo Telegram của chủ hệ thống khi có mail đến</span></label></div>
+    <div class="bk-act"><button type="button" class="btn btn-y" onclick="luuMailHT(this)">Lưu cài đặt mail</button></div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft)">
+      <b>Gửi mail thử</b> <span class="ml-mo">(gửi được cả khi đang tắt)</span>
+      <div class="ml-hang" style="margin-top:6px"><div class="field" style="flex:1 1 240px;margin:0"><input id="mlThuDen" type="email" maxlength="80" placeholder="Để trống = mail đã gắn của anh" aria-label="Địa chỉ nhận mail thử"></div>
+        <button type="button" class="btn btn-ghost" onclick="guiMailThu(this)">Gửi thử</button></div>
+    </div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft)">
+      <div class="ml-hang" style="justify-content:space-between"><b>📥 Hộp thư đến (${MAIL_DEN.length})</b>
+        <div class="field" style="flex:0 1 260px;margin:0"><input id="mlDenLoc" type="search" placeholder="Tìm theo người gửi, tiêu đề…" aria-label="Tìm mail đến" value="${esc(MAIL_DEN_LOC)}" oninput="MAIL_DEN_LOC=this.value;veMailDen()"></div></div>
+      <div class="ml-ds" id="mlDenDs"></div>
+      <div id="mlDenXem" style="margin-top:10px"></div>
+    </div>
+
+    <details style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line-soft)"><summary style="cursor:pointer;font-weight:600">Nhật ký gửi gần đây (${MAIL_HT.ganDay.length})</summary>
+      <div class="ml-ds"><table class="ml-bang"><thead><tr><th>Lúc</th><th>Loại</th><th>Tới</th><th>Kết quả</th></tr></thead><tbody>
+      ${MAIL_HT.ganDay.map(r=>'<tr><td>'+esc(gioNgan(r.luc))+'</td><td>'+esc(LOAI_MAIL[r.loai]||r.loai)+(r.taiKhoan?'<br><span class="ml-mo">@'+esc(r.taiKhoan)+'</span>':'')+'</td><td>'+esc(r.den)+'</td><td class="'+(r.ketQua==='ok'?'ml-ok':r.ketQua==='loi'?'ml-loi':'')+'">'+esc(KQ_MAIL[r.ketQua]||r.ketQua)+(r.loi?'<br><span class="ml-mo">'+esc(r.loi)+'</span>':'')+'</td></tr>').join('') || '<tr><td colspan="4" class="ml-mo">Chưa gửi mail nào.</td></tr>'}
+      </tbody></table></div></details>
+
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Cách bật trên Cloudflare (làm 1 lần)</summary>
+      <ol class="ml-buoc" style="margin:8px 0 0 18px;font-size:13.5px">
+        <li>Gửi: Cloudflare → <b>Compute → Email Service → Email Sending</b> → <b>Onboard Domain</b> → chọn <b>bmb.id.vn</b> → Done. Cloudflare tự thêm bản ghi cf-bounce và DMARC, không đụng trang web đang chạy.</li>
+        <li>Đợi trạng thái tên miền báo sẵn sàng (thường 5 đến 15 phút), rồi bấm <b>Gửi thử</b> ở trên.</li>
+        <li>Nhận (nếu cần): <b>Email Service → Email Routing</b> → <b>Onboard Domain</b> → <b>bmb.id.vn</b> (tên miền này chưa có mail nên không mất gì). Rồi vào <b>Routing rules</b>, bật <b>Catch-all</b> → hành động <b>Send to a Worker</b> → <b>bmb-quanly-worker</b>.</li>
+        <li>Không bật Email Routing cho <b>boommusicbox.vn</b>: tên miền đó đang có mail thật ở nhà cung cấp khác.</li>
+      </ol></details>`;
+  veMailDen();
+  if(MAIL_DEN_MO && MAIL_DEN.some(x=>x.id===MAIL_DEN_MO)) xemMailDen(MAIL_DEN_MO);   // vẽ lại (sau khi lưu) không đóng mail đang đọc
+}
+function veMailDen(){
+  const ds = $('mlDenDs'); if(!ds) return;
+  const q = MAIL_DEN_LOC.trim().toLowerCase();
+  const loc = q ? MAIL_DEN.filter(m=>(m.tu+' '+m.den+' '+m.chuDe).toLowerCase().includes(q)) : MAIL_DEN;
+  ds.innerHTML = loc.map(m=>'<div class="ml-dong'+(m.daDoc?'':' moi')+'" role="button" tabindex="0" onclick="xemMailDen('+m.id+')" onkeydown="if(event.key===\'Enter\')xemMailDen('+m.id+')"><div class="ml-c"><b>'+esc(m.chuDe)+'</b><span>'+esc(m.tu)+' → '+esc(m.den)+(m.soDinhKem?' · 📎 '+m.soDinhKem:'')+'</span></div><div class="ml-gio">'+esc(gioNgan(m.luc))+'</div></div>').join('')
+    || '<div class="ml-mo" style="padding:12px">' + (q ? 'Không có mail khớp.' : 'Chưa có mail đến.') + '</div>';
+}
+async function xemMailDen(id){
+  const o = $('mlDenXem'); MAIL_DEN_MO = id; o.textContent = 'Đang mở…';
+  try{
+    const j = await api({action:'mail_den_xem', id});
+    if(!j.ok) throw new Error(j.error);
+    const m = j.data, r = MAIL_DEN.find(x=>x.id===id); if(r && !r.daDoc){ r.daDoc = true; veMailDen(); }
+    o.innerHTML = '<div class="ml-hang" style="justify-content:space-between"><div style="min-width:0"><b style="overflow-wrap:anywhere">'+esc(m.chuDe)+'</b><div class="ml-mo" style="overflow-wrap:anywhere">Từ '+esc(m.tu)+' · tới '+esc(m.den)+' · '+esc(gioNgan(m.luc))+'</div></div>' +
+      '<div class="bk-act"><button type="button" class="btn btn-sm btn-ghost" onclick="MAIL_DEN_MO=0;$(\'mlDenXem\').innerHTML=\'\'">Đóng</button><button type="button" class="btn btn-sm btn-bad" onclick="xoaMailDen('+m.id+',this)">Xoá</button></div></div>' +
+      (m.dinhKem.length ? '<div class="ml-mo" style="margin:6px 0">📎 ' + m.dinhKem.map(d=>esc(d.ten)).join(', ') + ' (tệp chưa mở được trong app; bản gốc lưu ở R2)</div>' : '') +
+      '<div class="ml-chu" style="margin-top:8px">' + esc(m.noiDung || '(không có nội dung chữ)') + '</div>' +
+      '<div class="ml-mo" style="margin-top:6px">Mail từ bên ngoài: đừng bấm link hay làm theo yêu cầu chuyển tiền, đổi mật khẩu trong thư nếu chưa chắc người gửi.</div>';
+  }catch(e){ o.textContent = 'Chưa mở được mail.'; }
+}
+async function xoaMailDen(id, nut){
+  if(!confirm('Xoá mail này? Xoá luôn bản gốc, không lấy lại được.')) return;
+  nut.disabled = true;
+  try{ const j = await api({action:'mail_den_xoa', id}); if(!j.ok) throw new Error(j.error); MAIL_DEN = MAIL_DEN.filter(x=>x.id!==id); MAIL_DEN_MO = 0; $('mlDenXem').innerHTML = ''; veMailDen(); toast('Đã xoá mail','ok'); }
+  catch(e){ toast('Chưa xoá được.','bad'); nut.disabled = false; }
+}
+async function luuMailHT(nut){
+  const tu = $('mlTu').value.trim(), tran = $('mlTran').value.trim();
+  if(tu && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(tu)) return toast('Địa chỉ gửi chưa đúng.','bad');
+  nut.disabled = true;
+  try{
+    const j = await api({action:'mail_cd_luu', bat:$('mlBat').checked, tu, ten:$('mlTen').value.trim(), tranNgay:tran, nhanBat:$('mlNhan').checked, nhanBao:$('mlBao').checked});
+    if(!j.ok) throw new Error(j.error==='BAD_TRAN' ? 'Trần phải từ 1 đến 5000' : j.error);
+    toast('Đã lưu cài đặt mail','ok'); await veMailHT();
+  }catch(e){ toast('Chưa lưu được: ' + (e.message||''),'bad'); nut.disabled = false; }
+}
+async function guiMailThu(nut){
+  nut.disabled = true;
+  try{
+    const j = await api({action:'mail_thu', den:$('mlThuDen').value.trim()});
+    if(!j.ok) throw new Error(j.error==='BAD_EMAIL' ? 'Gõ địa chỉ nhận, hoặc gắn mail cho tài khoản của anh trước' : (j.loi || j.error));
+    toast('Đã gửi mail thử tới ' + j.den + '. Số liệu cập nhật khi mở lại mục này.', 'ok');   // không vẽ lại cả thẻ: giữ các ô đang gõ dở
+  }catch(e){ toast('Chưa gửi được: ' + (e.message||''),'bad'); }
+  nut.disabled = false;
+}
+
 /* ─── QUÊN MẬT KHẨU ADMIN QUA TELEGRAM (13/11/2026) — TẠM ẨN theo yêu cầu (chưa triển khai) ───
    Mã vẫn còn nguyên để sau này bật lại: đổi KHOIPHUC_HIEN thành true (kèm khai khoiphuc_tg_chat_id trong D1,
    xem tài liệu cứu hộ). Khi tắt: không hiện link "Quên mật khẩu Admin?" ở màn đăng nhập, không hiện thẻ 🛟 trong
@@ -3135,6 +3394,8 @@ async function khoiDongDuLieu(){
     if(j.phienBanMayChu) PHIEN_BAN_MC = j.phienBanMayChu;
     CO_XEM_NHU = !!j.coXemNhu && !SESSION.xemNhu;
     LA_CHU_HT = !!j.chuHT && !SESSION.xemNhu;
+    if($('sideMail')) $('sideMail').style.display = LA_CHU_HT ? '' : 'none';
+    if($('cardMailHT')) $('cardMailHT').style.display = LA_CHU_HT ? '' : 'none';
     const quyenCu = JSON.stringify(QUYEN);
     if(j.quyen) QUYEN = j.quyen;   // quyền thật (24/11/2026) — trước mọi chỗ dựng giao diện theo quyền bên dưới
     BRANCHES = j.branches || [];
@@ -3907,6 +4168,8 @@ function switchTab(el, khongTai){   // khongTai = true: chỉ đổi giao diện
     veOChonXemSuCo();
     capNhatUIDoiMK();
     capNhatUITelegramId();
+    capNhatUIMail();
+    if(LA_CHU_HT && (CD_LOC==='mail' || !CD_LOC)) veMailHT();
     if(SESSION.role==='admin'){ fillCfgInputs(); loadChiNhanhList(); loadTaiKhoanList(); loadLoaiSuCo().then(drawLoaiSuCoList); }
     else if(laQT){ fillCfgInputs(); loadLoaiSuCo().then(drawLoaiSuCoList); }
   }
@@ -5080,12 +5343,12 @@ async function adminDoiMatKhau(taikhoan){
   const u = TAIKHOAN_LIST.find(x=>x.taikhoan===taikhoan) || {};
   if(VAI_CA_NHAN.includes(u.vaitro)){   // 28/12/2026: tài khoản cá nhân → mật khẩu tạm ngẫu nhiên (chủ hệ thống tự gõ được), phải đổi lần đầu
     let p = '';
-    if(LA_CHU_HT){ p = prompt('Mật khẩu tạm cho "'+taikhoan+'" (để trống = ngẫu nhiên, gửi qua Telegram nếu người đó đã nối). Người dùng phải đổi lần đăng nhập đầu:', ''); if(p===null) return; p = p.trim(); if(p && p.length < 4) return toast('Mật khẩu phải từ 4 ký tự trở lên.','bad'); }
+    if(LA_CHU_HT){ p = prompt('Mật khẩu tạm cho "'+taikhoan+'" (để trống = ngẫu nhiên, gửi qua Telegram nếu người đó đã nối, chưa nối thì qua mail đã xác minh). Người dùng phải đổi lần đăng nhập đầu:', ''); if(p===null) return; p = p.trim(); if(p && p.length < 4) return toast('Mật khẩu phải từ 4 ký tự trở lên.','bad'); }
     else if(!confirm('Đặt lại mật khẩu tạm ngẫu nhiên cho "'+taikhoan+'"? Mật khẩu cũ hết tác dụng ngay, người dùng phải đổi lần đăng nhập đầu.')) return;
     try{
       const j = await api({action:'taikhoan_doimk', taikhoan, matkhauMoi:p, cheDo:'tam'});
       if(!j.ok) throw new Error(j.error);
-      if(j.guiTelegram || j.matKhauTam) hienMkTam(taikhoan, j.matKhauTam, !!j.guiTelegram);
+      if(j.guiTelegram || j.guiMail || j.matKhauTam) hienMkTam(taikhoan, j.matKhauTam, j.guiTelegram ? 'tg' : j.guiMail ? 'mail' : '');
       else toast('Đã đặt mật khẩu tạm cho '+taikhoan+'. Người dùng phải đổi lần đăng nhập đầu.','ok');
       loadTaiKhoanList();
     }catch(e){ toast('Không đặt lại được mật khẩu.','bad'); }
@@ -5191,13 +5454,16 @@ function capNhatTkMatKhau(){
     : 'Để trống sẽ dùng mật khẩu mặc định <b>Boom@2026</b> — nên đổi lại ngay sau lần đăng nhập đầu tiên.';
 }
 /** Hiện mật khẩu tạm 1 lần (hoặc báo đã gửi qua Telegram của người đó). */
-function hienMkTam(taikhoan, mk, quaTG){
+/** kenh: 'tg' | 'mail' | '' (hiện mật khẩu một lần). */
+function hienMkTam(taikhoan, mk, kenh){
+  const quaTG = !!kenh;
   const d = document.createElement('div');
   d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
   d.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,10,40,.6)';
   d.innerHTML = `<div style="width:min(420px,100%);background:var(--surface);color:var(--txt);border-radius:20px;padding:20px;box-shadow:var(--shadow);border:1px solid var(--line)">
     <h3 style="margin:0 0 8px;font:800 19px/1.25 'Baloo 2','Be Vietnam Pro',sans-serif">🔑 Mật khẩu tạm · ${esc(taikhoan)}</h3>
-    ${quaTG ? '<p style="margin:0">Đã gửi mật khẩu tạm qua <b>Telegram của chính người dùng</b>. Bạn không cần biết mật khẩu; tin tự xoá sau khi họ đổi.</p>'
+    ${kenh==='mail' ? '<p style="margin:0">Đã gửi mật khẩu tạm vào <b>mail đã xác minh của chính người dùng</b> (người này chưa nối Telegram). Bạn không cần biết mật khẩu.</p>'
+      : quaTG ? '<p style="margin:0">Đã gửi mật khẩu tạm qua <b>Telegram của chính người dùng</b>. Bạn không cần biết mật khẩu; tin tự xoá sau khi họ đổi.</p>'
       : `<p style="margin:0">Đưa mật khẩu tạm này cho người dùng. Lần đăng nhập đầu họ phải đặt mật khẩu riêng.</p>
         <div id="mkTamChu" style="font:800 24px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px;text-align:center;padding:12px;border-radius:14px;border:2px dashed var(--pri);margin:12px 0;user-select:all;overflow-wrap:anywhere">${esc(mk)}</div>
         <p style="margin:0;font-size:13px;color:var(--warn)">Mật khẩu chỉ hiện lần này.</p>`}
@@ -5261,7 +5527,7 @@ async function submitTaiKhoan(){
       const caNhan = VAI_CA_NHAN.includes(tkVaiTroChon);
       if(caNhan){ payload.cheDo = 'tam'; if(!LA_CHU_HT) payload.matkhau = ''; }
       j = await api({action:'taikhoan_them', ...payload});
-      if(j.ok && caNhan) hienMkTam(j.taikhoan, j.matkhau, false);
+      if(j.ok && caNhan) hienMkTam(j.taikhoan, j.matkhau, '');
     }
     if(!j.ok) throw new Error(j.error);
     if(!tkTaikhoanCu && !VAI_CA_NHAN.includes(tkVaiTroChon)) toast('Đã tạo tài khoản '+j.taikhoan+'. Mật khẩu: '+j.matkhau+' — ghi lại ngay, gửi cho người dùng.','ok');

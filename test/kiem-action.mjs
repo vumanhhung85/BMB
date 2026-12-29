@@ -44,8 +44,13 @@ function khoaCap1(nguon, ten) {
 
 export function kiemTraAction(duongWorker = DUONG_WORKER) {
   const w = readFileSync(duongWorker, 'utf-8');
+  // Bảng con trải vào CAN_DANG_NHAP (vd `...MAIL_ACTION,`) nằm ở src/mod/*.js — gom khoá của chúng (29/12/2026)
+  const thuMucMod = join(dirname(duongWorker), 'mod');
+  const nguonMod = existsSync(thuMucMod) ? readdirSync(thuMucMod).filter(f => f.endsWith('.js')).map(f => readFileSync(join(thuMucMod, f), 'utf-8')) : [];
+  const trai = [...w.matchAll(/^\s*\.\.\.([A-Z][A-Z0-9_]*),/gm)].map(m => m[1]);
   const coPost = new Set([
     ...khoaCap1(w, 'CAN_DANG_NHAP'),
+    ...trai.flatMap(t => nguonMod.flatMap(n => khoaCap1(n, t))),
     ...[...w.matchAll(/body\.action === '([a-z_0-9]+)'/g)].map(m => m[1])
   ]);
   const coGet = new Set([...w.matchAll(/\ba === '([a-z_0-9]+)'/g)].map(m => m[1]));
