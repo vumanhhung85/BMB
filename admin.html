@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.29-2">
+<meta name="bmb-phien-ban" content="2026.12.29-3">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -2138,7 +2138,7 @@ function apDungQuyenGiaoDien(){
   const tBt = document.querySelector('.tab[data-t="baotri"]'), coBt = canBaoTri();
   tBt.style.display = coBt ? '' : 'none';
   // Báo cáo sự cố (08/12/2026): ai có quyền xem Bảo trì (không phải kỹ thuật) — số liệu do máy chủ lọc đúng phạm vi
-  const coBC = !isKyThuat() && coQ('BAOTRI.XEM');
+  const coBC = !isKyThuat() && (coQ('BAOTRI.XEM') || coQ('BAOTRI.BAOCAO'));   // BAOCAO = chỉ xem báo cáo (29/12/2026)
   $('tabBaoCao').style.display = coBC ? '' : 'none'; $('sideBaoCao').style.display = coBC ? '' : 'none';
   if(!coBC && TAB==='baocao') switchTab(document.querySelector('.tab[data-t="baotri"]'));
   capNhatTabBaoTriQL();
@@ -2262,6 +2262,7 @@ function tabChinh(){
   if(coMotTrong('THANHTOAN', ['KT_THUCHI','KT_KHO','DUYET','DUYET_CAO','CHI','LAP_LENH'])) return 'thanhtoan';   // Kế toán, duyệt chi
   if(coMotTrong('MARKETING', ['XEM','SOAN','BAT_TAT','KHO_MA','DOISOAT','MENU','PHAN_QUYEN'])) return 'marketing';
   if(coQ('BAOTRI.XEM')) return 'baotri';                                                                      // QC, quản lý chi nhánh / vùng theo người
+  if(coQ('BAOTRI.BAOCAO')) return 'baocao';                                                                   // chỉ được xem báo cáo bảo trì
   if(coThanhToan()) return 'thanhtoan';                                                                       // mua hàng, người lập đề nghị
   if(coMarketing()) return 'marketing';
   if(coMotTrong('DAOTAO', ['NOIDUNG','GAN','CHAM','BAOCAO','PHAN_QUYEN'])) return 'daotao';                   // phòng L&D

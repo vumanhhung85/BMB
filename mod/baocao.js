@@ -102,7 +102,7 @@
     if (!$('mbcCss')) { const st = document.createElement('style'); st.id = 'mbcCss'; st.textContent = CSS; document.head.appendChild(st); }
     const cn = C.chiNhanh();
     const NHOM = typeof NHOM_LOI !== 'undefined' ? NHOM_LOI : [];   // 8 nhóm lỗi của vỏ admin.html (10/12/2026: lọc báo cáo theo nhóm)
-    const nhieuCN = C.qNhieuCN('BAOTRI.XEM');
+    const nhieuCN = C.qNhieuCN('BAOTRI.XEM') || C.qNhieuCN('BAOTRI.BAOCAO');
     K.innerHTML =
       '<div class="mbc">' +
       '<div class="mbc-hero"><h3>📊 Báo cáo sự cố bảo trì</h3><p>Tổng hợp theo mức độ, nhóm lỗi, chi nhánh và SLA — số liệu thật từ ticket.</p>' +

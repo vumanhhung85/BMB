@@ -812,6 +812,15 @@ kb('Báo cáo tuần cho quản lý vùng: chỉ thấy chi nhánh trong vùng (
   const lap = await m.taoVaGiao('Đèn nháy');
   await m.goi('suco_baoxong', { maSuCo: lap, nguyenNhan: 'bay_bay' }, m.tk.kt1);
   bang(m.sql('SELECT nguyen_nhan n FROM su_co WHERE ma_su_co=?', lap)[0].n, '', 'mã nguyên nhân lạ bị bỏ');
+  // quyền riêng BAOTRI.BAOCAO (toàn chuỗi): xem được báo cáo mọi chi nhánh nhưng KHÔNG thấy danh sách sự cố, không nhận tin
+  dung((await m.goi('taikhoan_them', { taikhoan: 'bc1', hoten: 'Làm báo cáo chung', vaitro: 'nghiepvu', matkhau: '1234' }, m.tk.admin)).ok, 'tạo bc1');
+  dung((await m.goi('quyen_cap', { taikhoan: 'bc1', quyen: 'BAOTRI.BAOCAO', phamVi: 'TATCA' }, m.tk.admin)).ok, 'cấp BAOCAO toàn chuỗi');
+  m.tk.bc1 = await m.dangNhap('bc1');
+  const bcAll = await m.goi('suco_baocao', tuan, m.tk.bc1);
+  dung(bcAll.ok, 'bc1 xem báo cáo: ' + bcAll.error);
+  dung(bcAll.dsTon.some(x => x.ma === ngoai) && bcAll.chiNhanh.length >= 3, 'bc1 thấy cả CN02 trong báo cáo (toàn chuỗi)');
+  const dsBc1 = await m.goi('suco_list', {}, m.tk.bc1);
+  dung(!dsBc1.data || dsBc1.data.length === 0, 'bc1 không xem được danh sách từng phiếu');
   // quản lý chi nhánh 1 (không phải vùng) vẫn chỉ thấy CN01
   const q1 = await m.goi('suco_baocao', tuan, m.tk.ql01);
   dung(q1.dsTon.every(x => x.chiNhanh === 'Tây Hòa'), 'ql01 chỉ thấy chi nhánh mình ở danh sách tồn');
