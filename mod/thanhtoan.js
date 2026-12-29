@@ -1881,7 +1881,7 @@
     const c = DM.caiDat;
     const o = (k, t, mo) => `<label class="mtt-truong">${t}<input data-cd="${k}" inputmode="numeric" value="${Number(c[k]).toLocaleString('vi-VN')}"><span class="mtt-nho" style="font-weight:500">${mo}</span></label>`;
     const thu = (k, t) => `<label class="mtt-truong">${t}<select data-cd="${k}">${THU_DAI.map((x, i) => `<option value="${i}" ${Number(c[k]) === i ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
-    const yn = (k, t) => `<label class="mtt-truong">${t}<select data-cd="${k}"><option value="Y" ${c[k] === 'Y' ? 'selected' : ''}>Bật</option><option value="N" ${c[k] === 'N' ? 'selected' : ''}>Tắt</option></select></label>`;
+    const yn = (k, t) => (DM.khoaCung || []).includes(k) ? `<div class="mtt-truong" data-khoa="${k}">${t}<b style="padding:9px 0">🔒 Luôn bật</b></div>` : `<label class="mtt-truong">${t}<select data-cd="${k}"><option value="Y" ${c[k] === 'Y' ? 'selected' : ''}>Bật</option><option value="N" ${c[k] === 'N' ? 'selected' : ''}>Tắt</option></select></label>`;
     $('mttNoi').innerHTML = `<div class="mtt-box"><h5>⚙️ Ngưỡng duyệt và lịch tuần (áp cho phiếu gửi từ bây giờ — phiếu đang chạy giữ lộ trình cũ)</h5><div class="mtt-hai">
       ${yn('tt_nhu_cau_bat', 'Bước duyệt nhu cầu')}
       <div class="mtt-truong mtt-co-dinh" style="grid-column:1/-1">Ai duyệt tiền (cố định, không đổi trên app)<b style="padding:6px 0">Từ 20 triệu trở xuống: Kế toán trưởng · Trên 20 triệu: thêm Tổng Giám đốc</b><span class="mtt-nho" style="font-weight:500">Vận hành và QC chỉ duyệt nhu cầu, không giới hạn số tiền.</span></div>

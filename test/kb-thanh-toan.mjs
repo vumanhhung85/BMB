@@ -187,10 +187,11 @@ kb('Thanh toán · tách nhiệm vụ: người lập không tự duyệt; ngư�
   bang((await m.goi('tt_duyet', { ma }, m.tk.ktt)).error, 'DA_LAM_BUOC_KHAC');
   const ct = await m.goi('tt_chi_tiet', { ma }, m.tk.ktt);
   bang(ct.data.toiLam, false); bang(ct.data.loiBuoc, 'DA_LAM_BUOC_KHAC');
-  // tắt tách nhiệm vụ (cài đặt) → được
+  // Luật tách nhiệm vụ khoá cứng (29/12): kế toán trưởng không tắt được, có dòng 'N' trong bảng cũng vẫn chặn
   bang((await m.goi('tt_caidat_luu', { caiDat: { tt_tach_nhiem_vu: 'N' } }, m.tk.ql01)).error, 'FORBIDDEN');
-  dung((await m.goi('tt_caidat_luu', { caiDat: { tt_tach_nhiem_vu: 'N' } }, m.tk.ktt)).ok);
-  dung((await m.goi('tt_duyet', { ma }, m.tk.ktt)).ok);
+  bang((await m.goi('tt_caidat_luu', { caiDat: { tt_tach_nhiem_vu: 'N' } }, m.tk.ktt)).error, 'BAD_KEY');
+  m.sql(`INSERT INTO cai_dat (khoa, gia_tri, cap_nhat_luc, cap_nhat_boi) VALUES ('tt_tach_nhiem_vu','N',0,'x')`);
+  bang((await m.goi('tt_duyet', { ma }, m.tk.ktt)).error, 'DA_LAM_BUOC_KHAC');
 });
 
 kb('Thanh toán · KT thu chi kiêm KT thanh toán: được vừa kiểm dịch vụ vừa chi (công tắc, mặc định bật); kiểm + duyệt KTT, kho + chi vẫn chặn', async () => {
@@ -362,8 +363,13 @@ kb('Thanh toán · lộ trình theo ngưỡng: Vận hành, QC duyệt nhu cầu
   bang(m.sql(`SELECT COUNT(*) n FROM cai_dat WHERE khoa='tt_nguong_tgd'`)[0].n, 0);
   m.sql(`INSERT INTO cai_dat (khoa, gia_tri, cap_nhat_luc, cap_nhat_boi) VALUES ('tt_nguong_tgd','100000000',0,'x'),('tt_nc_vh_tong','1',0,'x')`);
   bang(await lt({ dong: d1(25000000) }), 'NC_VH,KIEM,KTT,TGD,CHI', 'giá trị cũ trong bảng bị bỏ qua');
-  dung((await m.goi('tt_caidat_luu', { caiDat: { tt_nhu_cau_bat: 'N' } }, tk.ktt)).ok);
-  bang(await lt({ dong: d1(1000) }), 'KIEM,KTT,CHI', 'tắt bước nhu cầu');
+  // Hai công tắc khoá cứng: không tắt được qua app, giá trị có sẵn trong bảng cũng không tác dụng; lưu chung với ô khác thì ô khác vẫn lưu
+  bang((await m.goi('tt_caidat_luu', { caiDat: { tt_nhu_cau_bat: 'N', tt_tach_nhiem_vu: 'N' } }, tk.ktt)).error, 'BAD_KEY');
+  dung((await m.goi('tt_caidat_luu', { caiDat: { tt_nhu_cau_bat: 'N', tt_lam_tron: '400' } }, tk.ktt)).ok);
+  bang(m.sql(`SELECT group_concat(khoa) g FROM cai_dat WHERE khoa IN ('tt_nhu_cau_bat','tt_tach_nhiem_vu','tt_lam_tron')`)[0].g, 'tt_lam_tron');
+  m.sql(`INSERT INTO cai_dat (khoa, gia_tri, cap_nhat_luc, cap_nhat_boi) VALUES ('tt_nhu_cau_bat','N',0,'x'),('tt_tach_nhiem_vu','N',0,'x')`);
+  bang(await lt({ dong: d1(1000) }), 'NC_VH,KIEM,KTT,CHI', 'vẫn có bước nhu cầu');
+  const c = (await m.goi('tt_danhmuc', {}, tk.ktt)); bang(c.caiDat.tt_nhu_cau_bat + c.caiDat.tt_tach_nhiem_vu + c.khoaCung.length, 'YY2');
 });
 
 kb('Thanh toán · tài khoản thanh toán chung (quyền Mua hàng): tiền nhà > 20tr qua TGĐ, tiền điện KTT duyệt; báo trùng khoản hằng tháng; không tự lập lệnh cho phiếu mình', async () => {

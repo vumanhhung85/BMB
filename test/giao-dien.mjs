@@ -1871,6 +1871,8 @@ kb('Thanh toán · điện thoại 360px: màn lập phiếu, danh mục, cài �
     bang(await tranNgang(trang), 0, 'cài đặt');
     bang(await trang.locator('[data-cd="tt_nguong_tgd"],[data-cd^="tt_nc_"]').count(), 0, 'ngưỡng tiền không có ô sửa');
     dung(/Trên 20 triệu: thêm Tổng Giám đốc/.test(await trang.textContent('.mtt-co-dinh')));
+    bang(await trang.locator('[data-khoa]').count(), 2, 'hai công tắc khoá'); bang(await trang.locator('[data-cd="tt_nhu_cau_bat"],[data-cd="tt_tach_nhiem_vu"]').count(), 0);
+    await trang.locator('.mtt-co-dinh').scrollIntoViewIfNeeded(); await trang.screenshot({ path: join(ANH_CHUP, '141-tt-khoa-cong-tac-360.png') });
     await trang.fill('[data-cd="tt_lam_tron"]', '400');
     await trang.click('[data-act="luuCd"]');
     await trang.waitForFunction(() => /Đã lưu cài đặt/.test(document.querySelector('#toast').textContent), null, { timeout: 8000 });
