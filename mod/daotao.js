@@ -79,6 +79,8 @@
 .mdt-tabs button i{font-style:normal;display:inline-flex;min-width:18px;height:18px;align-items:center;justify-content:center;border-radius:99px;background:#dc2626;color:#fff;font-size:11px;padding:0 5px;margin-left:5px}
 .mdt-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .mdt-the{position:relative;background:var(--surface);border:1px solid var(--line-soft);border-radius:18px;padding:14px;box-shadow:var(--shadow-sm);min-width:0;overflow:hidden;animation:mdtLen .3s both;transition:transform .15s,box-shadow .15s}
+.mdt-the:has(.mdt-oc){overflow:visible}.mdt-the:has(.mdt-oc)::before{border-radius:18px 18px 0 0}
+.mdt [hidden],.mdt-lop [hidden]{display:none!important}
 .mdt-the.bam{cursor:pointer}.mdt-the.bam:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .mdt-the::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--m,#2563eb),color-mix(in srgb,var(--m,#2563eb) 55%,#fff))}
 .mdt-the .bia{position:absolute;right:-8px;top:8px;font-size:54px;opacity:.12;transform:rotate(12deg);pointer-events:none}
