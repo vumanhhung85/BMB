@@ -291,7 +291,7 @@ kb('Giao diện: chọn Bạc Hà + Tối trong Tài khoản → tải lại v�
   try {
     await dangNhapUI(trang, 'kt1');
     bang(await trang.evaluate(() => document.documentElement.dataset.themeMode), 'auto', 'mặc định theo máy');
-    bang(await trang.evaluate(() => document.documentElement.hasAttribute('data-palette')), false, 'mặc định Boom Tím Vàng');
+    bang(await trang.evaluate(() => document.documentElement.dataset.palette), 'lq', 'mặc định Liquid (từ 30/12/2026)');
     await trang.click('.tab[data-t="caidat"]');
     await trang.click('#gdBoMau .pal-opt:has-text("Bạc Hà")');
     await trang.click('#gdCheDoNut button[data-m="dark"]');

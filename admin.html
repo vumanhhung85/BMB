@@ -6,19 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-10">
+<meta name="bmb-phien-ban" content="2026.12.30-11">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
-<meta name="theme-color" content="#4B1272" id="metaTheme">
+<meta name="theme-color" content="#5E1896" id="metaTheme">
 <script>
 /* Giao diện (12/11/2026): đặt bộ màu + sáng/tối TRƯỚC khi vẽ trang, đọc lựa chọn đã lưu trên máy này.
    Mặc định: Boom Tím Vàng + theo chế độ của máy. Chi tiết: khối "GIAO DIỆN" trong script chính. */
 (function(){
-  var r=document.documentElement,m='auto',p='tim';
-  try{m=localStorage.getItem('bmb2_adm_theme')||'auto';p=localStorage.getItem('bmb2_adm_palette')||'tim';}catch(e){}
+  var r=document.documentElement,m='auto',p='lq';
+  try{m=localStorage.getItem('bmb2_adm_theme')||'auto';p=localStorage.getItem('bmb2_adm_palette')||'lq';}catch(e){}
   if(['light','dark','auto'].indexOf(m)<0)m='auto';
-  if(['tim','troi','bacha','sanho','nang','lq'].indexOf(p)<0)p='tim';
+  if(['tim','troi','bacha','sanho','nang','lq'].indexOf(p)<0)p='lq';
   var toi=m==='dark'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
   r.setAttribute('data-theme',toi?'dark':'light');r.setAttribute('data-theme-mode',m);
   if(p!=='tim')r.setAttribute('data-palette',p);
@@ -59,7 +59,7 @@ html:not(.chi-mail) .chi-mail-hien{display:none!important}
 /* ══════════════════════════════════════════════════════════════════════════════════════════
    GIAO DIỆN (12/11/2026) — 5 bộ màu × sáng/tối. Mọi màu đi qua biến (token) bên dưới:
    <html data-palette="…" data-theme="light|dark" data-theme-mode="light|dark|auto">
-   data-palette trống = Boom Tím Vàng (mặc định). Script nhỏ trong <head> đặt các thuộc tính này
+   data-palette trống = Boom Tím Vàng (bản phẳng cũ); mặc định từ 30/12/2026 là Liquid ('lq'). Script nhỏ trong <head> đặt các thuộc tính này
    TRƯỚC khi vẽ trang (đọc lựa chọn đã lưu trên máy) nên không bị chớp màu, kể cả màn đăng nhập.
    Biến cũ (--yellow, --plum2, --ink…) vẫn giữ làm bí danh cho các đoạn HTML dựng trong JS.
    ══════════════════════════════════════════════════════════════════════════════════════════ */
@@ -2147,7 +2147,9 @@ const GD_KHOA_CHE_DO = 'bmb2_adm_theme', GD_KHOA_MAU = 'bmb2_adm_palette';
 const GD_CHE_DO = ['light','dark','auto'];
 const GD_TEN_CHE_DO = {light:'Sáng', dark:'Tối', auto:'Theo máy'};
 const BO_MAU = [
-  {id:'tim',   ten:'Boom Tím Vàng', mo:'Màu thương hiệu (mặc định)', meta:'#4B1272', metaToi:'#2A0E45',
+  {id:'lq',    ten:'Liquid', mo:'Kính mờ tím vàng, sáng ban ngày, tối ban đêm (mặc định)', meta:'#5E1896', metaToi:'#3A0E66',
+   l:{hdr:'linear-gradient(110deg,#5E1896,#7C3AED 55%,#B83A9E)',bg:'linear-gradient(135deg,#e4d6ff,#ffdcec 45%,#d6ecff)',pri:'#7C3AED',acc:'#FFD21A'}, d:{hdr:'linear-gradient(110deg,#3A0E66,#5A24B0 55%,#9A2F86)',bg:'linear-gradient(135deg,#150a28,#2a0f44 48%,#0f1f3d)',pri:'#B79CFF',acc:'#FFD24D'}},
+  {id:'tim',   ten:'Boom Tím Vàng', mo:'Màu thương hiệu, nền phẳng (bản cũ)', meta:'#4B1272', metaToi:'#2A0E45',
    l:{hdr:'linear-gradient(100deg,#4B1272,#6A1FA0)',bg:'#F6F1FD',pri:'#6A1FA0',acc:'#FFC928'}, d:{hdr:'linear-gradient(100deg,#2A0E45,#3A1460)',bg:'#150A22',pri:'#B98CF5',acc:'#FFD24D'}},
   {id:'troi',  ten:'Trời Xanh', mo:'Sáng sủa, dễ đọc lâu', meta:'#FFFFFF', metaToi:'#132039',
    l:{hdr:'#FFFFFF',bg:'#F2F7FE',pri:'#2563EB',acc:'#F59E0B'}, d:{hdr:'#132039',bg:'#0D1626',pri:'#6EA0FF',acc:'#FBBF24'}},
@@ -2156,9 +2158,7 @@ const BO_MAU = [
   {id:'sanho', ten:'San Hô', mo:'Ấm áp, tươi', meta:'#E9583A', metaToi:'#4A1E12',
    l:{hdr:'linear-gradient(100deg,#E9583A,#FF8A5C)',bg:'#FFF5F0',pri:'#D2462A',acc:'#1F8FA8'}, d:{hdr:'linear-gradient(100deg,#4A1E12,#5E2617)',bg:'#1F110D',pri:'#FF8E6E',acc:'#4FC3DB'}},
   {id:'nang',  ten:'Nắng Sớm', mo:'Vàng rực, nổi bật', meta:'#FFC531', metaToi:'#3B300B',
-   l:{hdr:'linear-gradient(100deg,#FFC531,#FFD966)',bg:'#FFFAEB',pri:'#2B2105',acc:'#E85D2C'}, d:{hdr:'linear-gradient(100deg,#3B300B,#4A3C0E)',bg:'#1A1606',pri:'#FFC93C',acc:'#FF8A5C'}},
-  {id:'lq',    ten:'Liquid', mo:'Kính mờ tím vàng, sáng ban ngày, tối ban đêm', meta:'#5E1896', metaToi:'#3A0E66',
-   l:{hdr:'linear-gradient(110deg,#5E1896,#7C3AED 55%,#B83A9E)',bg:'linear-gradient(135deg,#e4d6ff,#ffdcec 45%,#d6ecff)',pri:'#7C3AED',acc:'#FFD21A'}, d:{hdr:'linear-gradient(110deg,#3A0E66,#5A24B0 55%,#9A2F86)',bg:'linear-gradient(135deg,#150a28,#2a0f44 48%,#0f1f3d)',pri:'#B79CFF',acc:'#FFD24D'}}
+   l:{hdr:'linear-gradient(100deg,#FFC531,#FFD966)',bg:'#FFFAEB',pri:'#2B2105',acc:'#E85D2C'}, d:{hdr:'linear-gradient(100deg,#3B300B,#4A3C0E)',bg:'#1A1606',pri:'#FFC93C',acc:'#FF8A5C'}}
 ];
 const ICON_CHE_DO = {
   light:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
@@ -2166,7 +2166,7 @@ const ICON_CHE_DO = {
   auto:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>'
 };
 function gdCheDo(){ try{ const v = localStorage.getItem(GD_KHOA_CHE_DO); return GD_CHE_DO.includes(v) ? v : 'auto'; }catch(e){ return 'auto'; } }
-function gdMau(){ try{ const v = localStorage.getItem(GD_KHOA_MAU); return BO_MAU.some(b=>b.id===v) ? v : 'tim'; }catch(e){ return 'tim'; } }
+function gdMau(){ try{ const v = localStorage.getItem(GD_KHOA_MAU); return BO_MAU.some(b=>b.id===v) ? v : 'lq'; }catch(e){ return 'lq'; } }
 function mayDangToi(){ return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
 function apDungGiaoDien(){
   const m = gdCheDo(), p = gdMau(), r = document.documentElement;
