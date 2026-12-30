@@ -211,6 +211,9 @@
 .mht-cuasoan textarea{flex:1;min-height:220px;border:0;outline:none;resize:none;padding:12px 16px;background:transparent;color:var(--txt);font:inherit;font-size:14.5px;line-height:1.55}
 .mht-cuasoan .teps{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px}
 .mht-cuasoan .teps span{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:999px;background:var(--mh);font-size:12.5px;max-width:100%}
+.mht-cuasoan .teps span.lon{background:color-mix(in srgb,var(--pri,#7c3aed) 14%,var(--mh))}
+.mht-hanmuc{padding:6px 14px 10px;font-size:12.5px;color:#b45309}
+.mht-goiy button.nhom{font-weight:600}
 .mht-cuasoan .teps span b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
 .mht-cuasoan .teps button{border:0;background:transparent;color:var(--txt-dim);width:24px;height:24px;border-radius:50%}
 .mht-cuasoan .cuoi{display:flex;align-items:center;gap:8px;padding:10px 12px 12px 16px;flex-wrap:wrap}
@@ -528,8 +531,10 @@
     } else {
       const body = { hoi };
       if (lenh === 'doc') body.doc = true; else if (lenh === 'chuadoc') body.doc = false; else body.chuyen = lenh;
-      await goiH('ht_danh_dau', body);
-      C.toast({ luu: 'Đã lưu trữ', xoa: 'Đã chuyển vào Thùng rác', rac: 'Đã chuyển vào Thư rác', den: 'Đã chuyển vào Hộp thư đến', khoiphuc: 'Đã khôi phục', doc: 'Đã đánh dấu đã đọc', chuadoc: 'Đã đánh dấu chưa đọc' }[lenh] || 'Xong', 'ok');
+      const jd = await goiH('ht_danh_dau', body);
+      if (lenh === 'rac' && jd && jd.chan && jd.chan.length) C.toast('Đã chuyển vào Thư rác. Thư sau của ' + (jd.chan.length === 1 ? jd.chan[0] : jd.chan.length + ' người gửi này') + ' sẽ vào thẳng Thư rác.', 'ok');
+      else if (lenh === 'den' && jd && jd.boChan && jd.boChan.length) C.toast('Đã chuyển vào Hộp thư đến và bỏ chặn ' + (jd.boChan.length === 1 ? jd.boChan[0] : jd.boChan.length + ' người gửi'), 'ok');
+      else C.toast({ luu: 'Đã lưu trữ', xoa: 'Đã chuyển vào Thùng rác', rac: 'Đã chuyển vào Thư rác', den: 'Đã chuyển vào Hộp thư đến', khoiphuc: 'Đã khôi phục', doc: 'Đã đánh dấu đã đọc', chuadoc: 'Đã đánh dấu chưa đọc' }[lenh] || 'Xong', 'ok');
     }
     CHON.clear();
     if (hoi.includes(HOI_ID) && lenh !== 'doc') dongHoi(true);
@@ -680,6 +685,13 @@
     const ds = a => a.map(d => d.t ? d.t + ' <' + d.e + '>' : d.e).join(', ');
     moSoan({ nhapId: t.id, traLoi: t.traLoi || 0, chuyenTiep: !!t.chuyenTiep, den: ds(t.den), cc: ds(t.cc), bcc: ds(t.bcc), chuDe: t.chuDe, noiDung: t.thuan, tep: t.tep.map(x => ({ ...x })), tieuDe: 'Thư nháp' });
   }
+  /** Nhắc hạn mức gửi mỗi ngày khi hộp cá nhân đã dùng từ 80%. */
+  function hanMucChu(hop) {
+    if (hop || !TOI || !TOI.tranNgay) return '';
+    const n = TOI.guiHomNay || 0, t = TOI.tranNgay;
+    if (n < Math.ceil(t * 0.8)) return '';
+    return n >= t ? 'Hôm nay hộp thư của bạn đã gửi đủ ' + t + ' thư, mai mới gửi tiếp được.' : 'Hôm nay hộp thư của bạn đã gửi ' + n + '/' + t + ' thư.';
+  }
   async function moSoan(o) {
     if (SOAN) { await dongSoan(); }
     SOAN = { hop: o.hop === undefined ? HOP_ID : o.hop, nhapId: o.nhapId || 0, traLoi: o.traLoi || 0, chuyenTiep: !!o.chuyenTiep, tep: o.tep || [], dangTai: 0, hen: null, ban: '', moCc: !!(o.cc || o.bcc), luu: Promise.resolve() };
@@ -698,8 +710,9 @@
       <div class="teps" id="mhtTeps"></div>
       <div class="cuoi"><button type="button" class="mht-gui" id="mhtGui">Gửi</button>
         <button type="button" class="mht-hen" id="mhtHen" title="Hẹn giờ gửi" aria-label="Hẹn giờ gửi">⏰</button>
-        <label class="mht-nutt" title="Đính kèm tệp (mỗi tệp tối đa 12 MB)" style="cursor:pointer">${ICON(I.kep)}<input type="file" id="mhtFile" multiple hidden aria-label="Đính kèm tệp"></label>
-        <span class="trangthai" id="mhtTT">${o.traLoi && !o.chuyenTiep ? 'Thư cũ được trích kèm bên dưới khi gửi.' : o.chuyenTiep ? 'Nội dung thư gốc và tệp được gửi kèm.' : ''}</span></div>`;
+        <label class="mht-nutt" title="Đính kèm tệp (tệp lớn hơn 12 MB, tối đa 200 MB, sẽ gửi bằng link tải)" style="cursor:pointer">${ICON(I.kep)}<input type="file" id="mhtFile" multiple hidden aria-label="Đính kèm tệp"></label>
+        <span class="trangthai" id="mhtTT">${o.traLoi && !o.chuyenTiep ? 'Thư cũ được trích kèm bên dưới khi gửi.' : o.chuyenTiep ? 'Nội dung thư gốc và tệp được gửi kèm.' : ''}</span></div>
+      ${hanMucChu(SOAN.hop) ? `<div class="mht-hanmuc" id="mhtHanMuc">${esc(hanMucChu(SOAN.hop))}</div>` : ''}`;
     document.body.appendChild(d);
     SOAN.goc = d;
     C.moModalCoBack && C.moModalCoBack();
@@ -722,19 +735,47 @@
   }
   function veTepSoan() {
     const n = $('mhtTeps'); if (!n || !SOAN) return;
-    n.innerHTML = SOAN.tep.map((t, i) => `<span>${t.dang ? '⏳' : '📎'}<b title="${esc(t.ten)}">${esc(t.ten)}</b><small>${t.dang ? 'đang tải' : kichThuoc(t.kichThuoc)}</small>
+    n.innerHTML = SOAN.tep.map((t, i) => `<span${t.lon ? ' class="lon" title="Tệp lớn: gửi bằng link tải 30 ngày trong thư"' : ''}>${t.dang ? '⏳' : t.lon ? '🔗' : '📎'}<b title="${esc(t.ten)}">${esc(t.ten)}</b><small>${t.dang ? 'đang tải' + (t.lon ? ' ' + (t.phanTram || 0) + '%' : '') : kichThuoc(t.kichThuoc) + (t.lon ? ' · gửi bằng link' : '')}</small>
       <button type="button" data-bo-tep="${i}" aria-label="Bỏ tệp ${esc(t.ten)}">${ICON(I.dong)}</button></span>`).join('');
     n.querySelectorAll('[data-bo-tep]').forEach(b => b.onclick = () => { SOAN.tep.splice(Number(b.dataset.boTep), 1); veTepSoan(); SOAN.ban = 'doi'; luuNhapSau(); });
   }
   const luuNhapSau = () => { if (!SOAN) return; clearTimeout(SOAN.hen); SOAN.hen = setTimeout(() => luuNhap(), 1500); };
+  const TEP_THUONG = 12 * 1024 * 1024, TEP_LON = 200 * 1024 * 1024;
+  const docB64 = blob => new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => loi(new Error('Không đọc được tệp')); r.readAsDataURL(blob); });
+  /** Tệp lớn (> 12 MB, tối đa 200 MB): tải lên từng khúc, khi gửi thư sẽ thành link tải 30 ngày trong nội dung thư. */
+  async function taiTepLon(f) {
+    if (f.size > TEP_LON) { C.toast('“' + f.name + '” quá 200 MB, chưa gửi được qua BMB Mail.', 'bad'); return; }
+    const muc = { ten: f.name, kichThuoc: f.size, dang: true, lon: true, phanTram: 0 }; const s = SOAN; s.tep.push(muc); s.dangTai++; veTepSoan();
+    try {
+      const bat = await (C.apiTep || C.api)(Object.assign({ action: 'ht_tep_lon_bat', ten: f.name, loai: f.type || 'application/octet-stream', kichThuoc: f.size }, s.hop ? { hop: s.hop } : {}));
+      if (!bat || !bat.ok) throw new Error((bat && bat.error) || 'LOI');
+      const KHUC = Math.min(bat.khucToiDa || 8 * 1024 * 1024, 6 * 1024 * 1024), phan = [];
+      for (let i = 0, so = 1; i < f.size; i += KHUC, so++) {
+        if (!s.tep.includes(muc)) return;   // người dùng bỏ tệp giữa chừng
+        const duLieu = await docB64(f.slice(i, Math.min(f.size, i + KHUC)));
+        let j = null;
+        for (let lan = 0; lan < 3 && !(j && j.ok); lan++) { try { j = await (C.apiTep || C.api)({ action: 'ht_tep_lon_phan', phien: bat.phien, so, duLieu }); } catch (e) { if (lan === 2) throw e; } }
+        if (!j || !j.ok) throw new Error((j && j.error) || 'LOI');
+        phan.push({ so: j.so, etag: j.etag });
+        muc.phanTram = Math.min(99, Math.round((i + KHUC) / f.size * 100)); if (SOAN === s) veTepSoan();
+      }
+      const xong = await (C.apiTep || C.api)({ action: 'ht_tep_lon_xong', phien: bat.phien, phan });
+      if (!xong || !xong.ok) throw new Error((xong && xong.error) || 'LOI');
+      Object.assign(muc, xong.tep, { dang: false, lon: true });
+      if (SOAN === s) { veTepSoan(); s.ban = 'doi'; luuNhapSau(); }
+    } catch (e) {
+      s.tep = s.tep.filter(x => x !== muc); if (SOAN === s) veTepSoan();
+      C.toast('Không tải được “' + f.name + '”: ' + loiTxt(e), 'bad');
+    } finally { s.dangTai--; }
+  }
   async function taiTep(f) {
     if (!SOAN) return;
-    if (f.size > 12 * 1024 * 1024) { C.toast('“' + f.name + '” quá 12 MB. Tệp lớn hơn nên gửi bằng link Drive.', 'bad'); return; }
-    const tong = SOAN.tep.reduce((a, t) => a + (t.kichThuoc || 0), 0) + f.size;
-    if (tong > 18 * 1024 * 1024) { C.toast('Cả thư tối đa 18 MB tệp đính kèm.', 'bad'); return; }
+    if (f.size > TEP_THUONG) return taiTepLon(f);
+    const tong = SOAN.tep.filter(t => !t.lon).reduce((a, t) => a + (t.kichThuoc || 0), 0) + f.size;
+    if (tong > 18 * 1024 * 1024) return taiTepLon(f);   // quá 18 MB đính kèm thì tệp này đi bằng link tải
     const muc = { ten: f.name, kichThuoc: f.size, dang: true }; const s = SOAN; s.tep.push(muc); s.dangTai++; veTepSoan();
     try {
-      const duLieu = await new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => loi(new Error('Không đọc được tệp')); r.readAsDataURL(f); });
+      const duLieu = await docB64(f);
       const j = await (C.apiTep || C.api)(Object.assign({ action: 'ht_tep_tai', ten: f.name, loai: f.type || 'application/octet-stream', duLieu }, s.hop ? { hop: s.hop } : {}));
       if (!j || !j.ok) throw new Error((j && j.error) || 'LOI');
       Object.assign(muc, j.tep, { dang: false });
@@ -796,6 +837,7 @@
       if (hen) body.henGio = new Date(hen).toISOString();
       const j = await goiH('ht_gui', Object.assign(body, { nhapId: s.nhapId || undefined, chuyenTiep: s.chuyenTiep || undefined }), undefined, s.hop);
       s.daGui = true;
+      if (!s.hop && TOI && j.guiHomNay) TOI.guiHomNay = j.guiHomNay;
       SOAN = null; s.goc.remove(); C.dongModalCoBack && C.dongModalCoBack();
       if (j.guiTt === 'hen') C.toast('Đã hẹn gửi lúc ' + ngayGio(new Date(hen)) + '. Xem ở mục Đã gửi, huỷ hẹn được trước giờ đó.', 'ok');
       else if (j.guiTt === 'cho_gui') baoHoanTac(j, s.hop);
@@ -843,17 +885,31 @@
   }
   /** Gợi ý người nhận theo đoạn đang gõ sau dấu phẩy cuối. */
   function ganGoiY() {
-    const ds = $('mhtGoiY'); let hen = null, chon = -1, ketQua = [], oDang = null;
-    const ve = () => { ds.hidden = !ketQua.length; ds.innerHTML = ketQua.map((x, i) => `<button type="button" role="option" class="${i === chon ? 'on' : ''}" data-i="${i}">${esc(x.t || x.e)}${x.t ? ` <small>${esc(x.e)}</small>` : ''}</button>`).join('');
+    const ds = $('mhtGoiY'); let hen = null, chon = -1, ketQua = [], oDang = null, nhom = null;
+    const s0 = SOAN;
+    goiH('ht_nhom', {}, { nen: true }, s0 && s0.hop).then(j => { nhom = (j && j.data) || []; }).catch(() => { nhom = []; });
+    const timNhom = q => { const k = boDau(q); return k.length < 2 || !nhom ? [] : nhom.filter(g => boDau(g.ten).includes(k) || (k.length >= 3 && 'nhom'.startsWith(k.slice(0, 4)))).slice(0, 5); };
+    const ve = () => { ds.hidden = !ketQua.length; ds.innerHTML = ketQua.map((x, i) => x.g ? `<button type="button" role="option" class="nhom ${i === chon ? 'on' : ''}" data-i="${i}">👥 ${esc(x.g.ten)} <small>${x.g.so} người${x.g.quaNhieu ? ' · quá ' + 50 + ' người một thư' : ''}</small></button>`
+      : `<button type="button" role="option" class="${i === chon ? 'on' : ''}" data-i="${i}">${esc(x.t || x.e)}${x.t ? ` <small>${esc(x.e)}</small>` : ''}</button>`).join('');
       ds.querySelectorAll('[data-i]').forEach(b => b.onmousedown = e => { e.preventDefault(); lay(Number(b.dataset.i)); }); };
-    const lay = i => { const x = ketQua[i]; if (!x || !oDang) return; const ph = oDang.value.split(','); ph[ph.length - 1] = ' ' + (x.t ? x.t + ' <' + x.e + '>' : x.e);
+    const lay = i => { const x = ketQua[i]; if (!x || !oDang) return;
+      if (x.g) {   // nhóm: điền đủ địa chỉ của nhóm (bỏ trùng với địa chỉ đã có), người dùng vẫn sửa được trước khi gửi
+        if (x.g.quaNhieu) { C.toast('Nhóm “' + x.g.ten + '” có ' + x.g.so + ' người, một thư tối đa 50 người. Chia thành nhiều thư nhỏ hơn.', 'bad'); return; }
+        const ph = oDang.value.split(','); ph.pop();
+        const co = new Set([$('mhtDen').value, $('mhtCc').value, $('mhtBcc').value].join(',').toLowerCase().match(/[^\s<>,;]+@[^\s<>,;]+/g) || []);
+        const moi = x.g.ds.filter(d => !co.has(d.e)).map(d => d.t ? d.t + ' <' + d.e + '>' : d.e);
+        oDang.value = [...ph.map(p => p.trim()).filter(Boolean), ...moi].join(', ') + ', ';
+        ketQua = []; ve(); oDang.focus(); oDang.dispatchEvent(new Event('input'));
+        C.toast('Đã thêm ' + moi.length + ' người của “' + x.g.ten + '”', 'ok'); return;
+      }
+      const ph = oDang.value.split(','); ph[ph.length - 1] = ' ' + (x.t ? x.t + ' <' + x.e + '>' : x.e);
       oDang.value = ph.join(',').replace(/^\s+/, '') + ', '; ketQua = []; ve(); oDang.focus(); oDang.dispatchEvent(new Event('input')); };
     ['mhtDen', 'mhtCc', 'mhtBcc'].forEach(id => {
       const o = $(id);
       o.addEventListener('input', () => {
         oDang = o; const q = o.value.split(',').pop().trim(); clearTimeout(hen);
         if (q.length < 1 || /@.+\./.test(q) && /\s$/.test(o.value)) { ketQua = []; ve(); return; }
-        hen = setTimeout(async () => { try { const j = await goiH('ht_goi_y', { q }, { nen: true }, SOAN && SOAN.hop); if (oDang === o) { ketQua = j.data; chon = -1;
+        hen = setTimeout(async () => { try { const j = await goiH('ht_goi_y', { q }, { nen: true }, SOAN && SOAN.hop); if (oDang === o) { ketQua = [...timNhom(q).map(g => ({ g })), ...j.data]; chon = -1;
           ds.style.top = (o.closest('.mht-o').offsetTop + o.closest('.mht-o').offsetHeight) + 'px'; ve(); } } catch (e) {} }, 220);
       });
       o.addEventListener('keydown', e => {
@@ -902,12 +958,13 @@
       <label class="ngang"><input type="checkbox" id="mhtCdTg" ${h.baoTg ? 'checked' : ''}> Báo thư mới qua Telegram riêng (nếu đã kết nối Telegram)</label>
       <div class="mht-nuthen"><button type="button" data-cd="nhan">🏷️ Nhãn màu<small>${NHAN.length} nhãn</small></button>
         <button type="button" data-cd="loc">🧹 Bộ lọc thư đến<small>tự xếp thư mới</small></button>
-        <button type="button" data-cd="tl">🌴 Tự trả lời khi vắng<small>nghỉ phép, đi công tác</small></button></div>
+        <button type="button" data-cd="tl">🌴 Tự trả lời khi vắng<small>nghỉ phép, đi công tác</small></button>
+        <button type="button" data-cd="chan">🚫 Người gửi đã chặn<small>bấm Thư rác là chặn</small></button></div>
       <div class="mht-canh xanh" style="margin:0"><span id="mhtPushTt" style="flex:1">${sub ? '🔔 Điện thoại / máy này đang nhận báo thư mới.' : coPush() ? '🔕 Máy này chưa nhận báo thư mới. Ban đêm (23:00–07:00) hệ thống không báo.' : 'Máy này chưa hỗ trợ báo thông báo (iPhone: thêm trang vào Màn hình chính trước).'}</span>
         ${coPush() ? `<button type="button" id="mhtPushNut">${sub ? 'Tắt báo' : 'Bật báo'}</button>` : ''}</div>`,
       `<button type="button" class="mht-vien" data-dong>Đóng</button><button type="button" class="mht-gui" id="mhtCdLuu">Lưu</button>`);
     if (hc && !suaChung) d.querySelector('#mhtCdLuu').textContent = 'Lưu';
-    d.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { const k = b.dataset.cd; dongLop(); (k === 'nhan' ? moNhan : k === 'loc' ? moLoc : moTraLoi)(); });
+    d.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { const k = b.dataset.cd; dongLop(); (k === 'nhan' ? moNhan : k === 'loc' ? moLoc : k === 'chan' ? moChan : moTraLoi)(); });
     const nutPush = d.querySelector('#mhtPushNut');
     if (nutPush) nutPush.onclick = () => nutBan(nutPush, async () => {
       const dang = !!(await layDangKyPush());
@@ -923,6 +980,27 @@
       await goiH('ht_cai_dat_toi', body);
       C.toast('Đã lưu', 'ok'); dongLop(); napToi(true);
     });
+  }
+
+  /** Người gửi đã chặn: có ô tìm + khung cuộn, bỏ chặn từng người. */
+  async function moChan() {
+    let ds = [], loc = '';
+    const d = moLop('Người gửi đã chặn', `<p class="mht-nho" style="margin:0">Bấm <b>Thư rác</b> trên thư của người ngoài công ty là chặn luôn người đó: thư sau vào thẳng Thư rác, không báo. Đưa thư ra khỏi Thư rác là bỏ chặn.</p>
+      <input type="text" id="mhtChanTim" placeholder="Tìm địa chỉ…" aria-label="Tìm người gửi đã chặn" spellcheck="false">
+      <div class="mht-chands" id="mhtChanDs" style="max-height:min(50vh,360px);overflow:auto;border:1px solid var(--mv);border-radius:10px"><div class="mht-trong">Đang tải…</div></div>`,
+      `<button type="button" class="mht-vien" data-dong>Đóng</button>`);
+    const ve = () => {
+      const q = boDau(loc.trim()), x = ds.filter(r => !q || boDau(r.diaChi).includes(q));
+      $('mhtChanDs').innerHTML = x.length ? x.map(r => `<div class="mht-hang" style="padding:8px 10px;border-bottom:1px solid var(--mv)"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(r.diaChi)}</b><br><span class="mht-nho" style="margin:0">Chặn lúc ${esc(ngayGio(new Date(r.luc)))}</span></span>
+        <button type="button" class="mht-vien" data-bo="${esc(r.diaChi)}" style="height:34px;padding:0 12px">Bỏ chặn</button></div>`).join('')
+        : `<div class="mht-trong">${ds.length ? 'Không có địa chỉ nào khớp.' : 'Chưa chặn ai.'}</div>`;
+      $('mhtChanDs').querySelectorAll('[data-bo]').forEach(b => b.onclick = () => nutBan(b, async () => {
+        await goiH('ht_chan_xoa', { diaChi: b.dataset.bo }); ds = ds.filter(r => r.diaChi !== b.dataset.bo); ve(); C.toast('Đã bỏ chặn ' + b.dataset.bo, 'ok');
+      }));
+    };
+    $('mhtChanTim').addEventListener('input', e => { loc = e.target.value; ve(); });
+    try { ds = (await goiH('ht_chan_ds', {})).data || []; ve(); } catch (e) { $('mhtChanDs').innerHTML = `<div class="mht-trong">${esc(loiTxt(e))}</div>`; }
+    return d;
   }
 
   /* ─────────── đợt 2C: hẹn giờ gửi, nhãn màu, bộ lọc, tự trả lời, phím tắt ─────────── */
@@ -1150,6 +1228,7 @@
           <button type="button" class="mht-gui" id="mhtQlLuu">Lưu cài đặt</button>
         </div>
         <p class="mht-nho">Tên miền phải đã Onboard ở Email Sending và có Email Routing (Catch-all → Worker). Đổi tên miền không đổi địa chỉ đã giao.</p>
+        <p class="mht-nho" id="mhtQlHomNay">Hôm nay cả hệ thống đã gửi <b>${esc(QL.tongGuiHomNay || 0)}</b> thư. Hộp nào gửi tới 80% hạn mức thì chủ hệ thống nhận tin Telegram.</p>
         <div class="mht-canh xanh" style="margin:10px 0 0" id="mhtSaoLuu">Đang xem tình trạng sao lưu…</div></div>` : ''}
       <div class="the"><h3>Hộp thư chung</h3>
         <p class="mht-nho" style="margin:0 0 8px">Ví dụ ketoan@, datphong@, cskh@. Mỗi hộp chọn ai được <b>đọc</b>, ai được <b>gửi thay</b> (thư đi từ địa chỉ chung, hệ thống ghi lại ai bấm gửi). Rút quyền là mất ngay.</p>
@@ -1247,7 +1326,7 @@
       const h = t.hop, dau = h ? h.diaChi.split('@')[0] : t.taikhoan.replace(/[^a-z0-9._-]/g, '');
       return `<tr data-tk="${esc(t.taikhoan)}"><td><b>${esc(t.hoTen || t.taikhoan)}</b><br><span class="mht-nho">${esc(t.taikhoan)}${t.hoatDong ? '' : ' · đã khoá tài khoản'}</span></td>
         <td><div class="dc"><input type="text" value="${esc(dau)}" aria-label="Tên hộp thư của ${esc(t.hoTen)}" spellcheck="false" data-giu-bo><span class="mht-nho" style="margin:0">@${esc(h ? h.diaChi.split('@')[1] : mien)}</span></div></td>
-        <td>${h ? (h.trangThai === 'mo' ? `<span class="mht-chip">Đang dùng</span><br><span class="mht-nho">${h.soThu} thư · ${kichThuoc(h.dungLuong || 0)}</span>` : h.trangThai === 'khoa_tai_khoan' ? '<span class="mht-chip khoa">Khoá theo tài khoản</span><br><span class="mht-nho">Giao người đọc tiếp ở phần dưới</span>' : '<span class="mht-chip khoa">Đã khoá</span>') : '<span class="mht-chip chua">Chưa có</span>'}</td>
+        <td>${h ? (h.trangThai === 'mo' ? `<span class="mht-chip">Đang dùng</span><br><span class="mht-nho">${h.soThu} thư · ${kichThuoc(h.dungLuong || 0)}${h.guiHomNay ? ' · hôm nay gửi ' + h.guiHomNay + '/' + QL.caiDat.tranNgay : ''}</span>${h.guiHomNay >= Math.ceil(QL.caiDat.tranNgay * 0.8) ? '<br><span class="mht-chip khoa">Gần chạm hạn mức</span>' : ''}` : h.trangThai === 'khoa_tai_khoan' ? '<span class="mht-chip khoa">Khoá theo tài khoản</span><br><span class="mht-nho">Giao người đọc tiếp ở phần dưới</span>' : '<span class="mht-chip khoa">Đã khoá</span>') : '<span class="mht-chip chua">Chưa có</span>'}</td>
         <td style="white-space:nowrap"><button type="button" class="mht-vien" data-gan style="height:36px;padding:0 12px">${h ? 'Lưu' : 'Giao'}</button>
           ${h && h.trangThai !== 'khoa_tai_khoan' ? `<button type="button" class="mht-vien" data-khoa="${h.trangThai === 'mo' ? 1 : 0}" style="height:36px;padding:0 12px">${h.trangThai === 'mo' ? 'Khoá' : 'Mở'}</button>` : ''}</td></tr>`;
     }).join('') : '<tr><td colspan="4" class="mht-trong">Không có nhân viên nào khớp.</td></tr>';
@@ -1302,11 +1381,49 @@
         VIEW = 'hop'; veHop(); taiDs(true).then(() => { if (d.hoi) moDong(d.hoi); });
       });
     }
+    moSong();   // báo thư mới tức thì khi máy chủ có Durable Object; nhịp 60 giây dưới đây vẫn chạy làm dự phòng
     NHIP = setInterval(() => {   // mỗi phút: số chưa đọc; đang ở Hộp thư đến trang đầu, không chọn gì thì làm mới danh sách
       if (!K || !K.offsetParent || document.hidden || VIEW !== 'hop') return;
       if (THU_MUC === 'den' && !Q && !TRANG && !CHON.size) taiDs(); else napToi(true);
     }, 60000);
   }
+
+  /* ─────────── báo thư mới tức thì (Durable Object) ─────────── */
+  let SONG = null, SONG_HEN = null, SONG_LAN = 0, SONG_PING = null, SONG_U = '';
+  function lamMoiTuSong(d) {
+    if (!K || !TOI) return;
+    if (d.loai === 'thu' && !d.yen) {
+      const dangXem = K.offsetParent && !document.hidden && VIEW === 'hop' && THU_MUC === 'den' && (d.hop === HOP_ID || (!HOP_ID && TOI.hop && TOI.hop.id === d.hop));
+      if (!dangXem && C.toast) C.toast('📧 Thư mới' + (d.tu ? ' từ ' + d.tu : '') + (d.chuDe ? ': ' + d.chuDe : ''), 'ok');
+    }
+    napToi(true);
+    const hopDang = HOP_ID || (TOI.hop && TOI.hop.id);
+    if (VIEW === 'hop' && d.hop === hopDang && !Q && !TRANG && !CHON.size && (THU_MUC === (d.loai === 'gui' ? 'gui' : 'den') || THU_MUC === 'tatca')) taiDs();
+  }
+  async function moSong() {
+    if (typeof WebSocket !== 'function') return;
+    const ph = C.phien && C.phien(), user = (ph && ph.user) || '';
+    if (!user) return;
+    if (SONG && SONG_U === user && (SONG.readyState === 0 || SONG.readyState === 1)) return;
+    dongSong();
+    SONG_U = user;
+    let ve = '';
+    try { ve = (await goi('ht_song_ve', {}, { nen: true })).ve || ''; } catch (e) {}
+    if (!ve) { SONG_HEN = setTimeout(moSong, 5 * 60e3); return; }   // máy chủ chưa có Durable Object: vẫn tự hỏi mỗi phút như trước
+    const goc = (typeof CFG !== 'undefined' && CFG.API) || '';
+    if (!/^https?:/.test(goc)) return;
+    let ws;
+    try { ws = new WebSocket(goc.replace(/^http/, 'ws') + '/ht-song?v=' + encodeURIComponent(ve)); } catch (e) { return henMoLai(); }
+    SONG = ws;
+    ws.onopen = () => { SONG_LAN = 0; if (K) K.dataset.song = 'mo'; clearInterval(SONG_PING); SONG_PING = setInterval(() => { try { ws.readyState === 1 && ws.send('ping'); } catch (e) {} }, 45000); };
+    ws.onmessage = e => { if (e.data === 'pong') return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d && d.loai) lamMoiTuSong(d); };
+    ws.onclose = () => { if (SONG !== ws) return; SONG = null; if (K) K.dataset.song = ''; clearInterval(SONG_PING); henMoLai(); };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+  function henMoLai() { clearTimeout(SONG_HEN); SONG_LAN = Math.min(SONG_LAN + 1, 6); SONG_HEN = setTimeout(moSong, Math.min(60e3, 2000 * 2 ** SONG_LAN)); }
+  function dongSong() { clearTimeout(SONG_HEN); clearInterval(SONG_PING); const w = SONG; SONG = null; if (w) { try { w.close(1000); } catch (e) {} } }
+  // máy ngủ dậy / mở lại tab: kết nối lại ngay
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && K && TOI && (!SONG || SONG.readyState > 1)) { clearTimeout(SONG_HEN); moSong(); } });
 
   window.BMB_MOD = window.BMB_MOD || {};
   window.BMB_MOD.hopthu = {

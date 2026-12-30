@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-11">
+<meta name="bmb-phien-ban" content="2026.12.30-12">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -3191,7 +3191,7 @@ async function chanBamKep(btn, fn, ...args){
  *   - 'login': tuy là action ghi (tạo/cập nhật phiên đăng nhập) nhưng GHI ĐÈ theo thietBi, gửi lại
  *     nhiều lần với cùng thiết bị không bao giờ tạo phiên trùng → an toàn tự thử lại như action đọc.
  *  (Đã bỏ nhánh BAN_DANG_BAN_THU_LAI — mã lỗi riêng của khoá ghi GAS, Worker + D1 không dùng, 24/09/2026.) */
-const ACTION_CHI_DOC = ['khoi_dong','ht_toi','ht_ds','ht_hoi','ht_goi_y','list','suco_list','suco_lichsu','suco_list_da_xoa','kythuat_list',
+const ACTION_CHI_DOC = ['khoi_dong','ht_toi','ht_ds','ht_hoi','ht_goi_y','ht_nhom','ht_chan_ds','ht_song_ve','list','suco_list','suco_lichsu','suco_list_da_xoa','kythuat_list',
   'kythuat_vitri_list','loaisuco_list','taikhoan_list','chinhanh_list','telegram_thongtin',
   'truycap_thongke','truycap_thongke_trangchu'];
 const API_TIMEOUT_MS = 15000;   // Worker thường phản hồi <1 giây; 15 giây là đủ rộng cho mạng 4G yếu (GAS cũ cần 25 giây)
