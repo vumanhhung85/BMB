@@ -3710,4 +3710,40 @@ kb('Thanh toán · nhân viên văn phòng (29/12): có tab Thanh toán, lập �
   } finally { await trinh.close(); }
 });
 
+kb('Cấp văn phòng phẩm (điện thoại 390px): quản lý chi nhánh lập phiếu 33 món, Nhân sự tiếp nhận và đặt mua, nhận hàng; không tràn ngang, không lỗi JS', async () => {
+  const m = await taoMoiTruong(), ad = await m.dangNhap('admin');
+  dung((await m.goi('taikhoan_them', { taikhoan: 'nsvpp', hoten: 'Nhân sự VPP', vaitro: 'nghiepvu', matkhau: '1234' }, ad)).ok);
+  dung((await m.goi('quyen_cap', { taikhoan: 'nsvpp', quyen: 'VPP.NHANSU', phamVi: 'TATCA' }, ad)).ok);
+  const ns = await m.dangNhap('nsvpp'); dung((await m.goi('vpp_cai_luu', { bat: true }, ns)).ok, 'bật công tắc');
+  const dt = await moTrinhDuyet(m, { width: 390, height: 844 });
+  try {
+    const { trang, loiJS } = dt, K = '#mod_vpp ';
+    await dangNhapUI(trang, 'ql01');
+    await trang.waitForTimeout(1200); await trang.evaluate(() => diToi('vpp'));
+    await trang.waitForSelector(K + '.mv', { state: 'visible', timeout: 10000 });
+    await trang.click(K + '[data-moi]'); await trang.waitForSelector(K + '[data-sl]');
+    bang(await trang.$$eval(K + '[data-sl]', x => x.length), 33, '33 món');
+    
+    const o = trang.locator(K + 'input[data-sl]'); await o.nth(0).fill('5'); await o.nth(2).fill('20');
+    await trang.screenshot({ path: join(ANH_CHUP, 'vpp-1-lap-dien-thoai.png') });
+    dung(await trang.evaluate(() => document.documentElement.scrollWidth) <= 390, 'form không tràn ngang');
+    await trang.click(K + '[data-luu="gui"]');
+    await trang.waitForFunction(() => document.querySelector('#mod_vpp .mv-chip, #mod_vpp [data-mo]'), null, { timeout: 10000 });
+    bang(m.sql('SELECT COUNT(*) n FROM vpp_phieu')[0].n, 1, 'có 1 phiếu');
+    await trang.screenshot({ path: join(ANH_CHUP, 'vpp-2-ds-dien-thoai.png') });
+    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await dt.trinh.close(); }
+  const mt = await moTrinhDuyet(m, { width: 1360, height: 900 });
+  try {
+    await dangNhapUI(mt.trang, 'nsvpp'); await mt.trang.waitForTimeout(1000); await mt.trang.evaluate(() => diToi('vpp'));
+    await mt.trang.waitForSelector("#mod_vpp " + '.mv', { state: 'visible', timeout: 10000 });
+    await mt.trang.screenshot({ path: join(ANH_CHUP, 'vpp-3-nhan-su-may-tinh.png') });
+    await mt.trang.click("#mod_vpp " + '[data-th]'); await mt.trang.waitForTimeout(800);
+    await mt.trang.screenshot({ path: join(ANH_CHUP, 'vpp-4-tong-hop.png') });
+    await mt.trang.click("#mod_vpp " + '[data-ve]'); await mt.trang.waitForSelector("#mod_vpp " + '[data-ch]'); await mt.trang.click("#mod_vpp " + '[data-ch]'); await mt.trang.waitForSelector("#mod_vpp " + '#mvBat'); await mt.trang.waitForTimeout(300);
+    await mt.trang.screenshot({ path: join(ANH_CHUP, 'vpp-5-cai-dat.png') });
+    bang(mt.loiJS.length, 0, 'lỗi JS: ' + mt.loiJS.join(' | '));
+  } finally { await mt.trinh.close(); }
+});
+
 await chayTatCa();

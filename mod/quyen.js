@@ -22,8 +22,8 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  var NHOM_TEN = { DANHGIA: 'Đánh giá khách hàng', BAOTRI: 'Bảo trì · Sự cố', DATPHONG: 'Đặt phòng', NHANSU: 'Nhân sự', KETOAN: 'Kế toán', THANHTOAN: 'Thanh toán nội bộ', MARKETING: 'Marketing · Khuyến mãi', HUONGDAN: 'Hướng dẫn sử dụng' };
-  var NHOM_ICO = { DANHGIA: '⭐', BAOTRI: '🛠', DATPHONG: '📅', NHANSU: '👥', KETOAN: '🧾', THANHTOAN: '💳', MARKETING: '🧧', HUONGDAN: '❓' };
+  var NHOM_TEN = { DANHGIA: 'Đánh giá khách hàng', BAOTRI: 'Bảo trì · Sự cố', DATPHONG: 'Đặt phòng', NHANSU: 'Nhân sự', KETOAN: 'Kế toán', THANHTOAN: 'Thanh toán nội bộ', MARKETING: 'Marketing · Khuyến mãi', HUONGDAN: 'Hướng dẫn sử dụng', VPP: 'Cấp văn phòng phẩm' };
+  var NHOM_ICO = { DANHGIA: '⭐', BAOTRI: '🛠', DATPHONG: '📅', NHANSU: '👥', KETOAN: '🧾', THANHTOAN: '💳', MARKETING: '🧧', HUONGDAN: '❓', VPP: '📦' };
   /* Quyền phụ thuộc: có quyền bên trái thì phải có quyền bên phải (ở phạm vi bằng hoặc rộng hơn) mới dùng được */
   var CAN = {
     'DANHGIA.XULY': 'DANHGIA.XEM', 'DANHGIA.XEM_SDT': 'DANHGIA.XEM', 'DANHGIA.XUAT': 'DANHGIA.XEM',
@@ -62,6 +62,11 @@
     { ten: 'Phụ trách menu chi nhánh', mo: 'Marketing: đăng, thay, ẩn/hiện menu các chi nhánh trên trang chủ', q: ['MARKETING.MENU'] },
     { ten: 'Nhân viên Marketing', mo: 'Marketing: xem, soạn chương trình, xem báo cáo (không bật/tắt, không chia quyền)', q: ['MARKETING.XEM', 'MARKETING.SOAN', 'MARKETING.BAOCAO'] },
     { ten: 'Giữ kho mã voucher', mo: 'Marketing: nhập kho mã iPOS, tra/hủy mã, đối soát file iPOS', q: ['MARKETING.XEM', 'MARKETING.KHO_MA', 'MARKETING.DOISOAT', 'MARKETING.BAOCAO'] },
+    // Cấp văn phòng phẩm (30/12/2026): quản lý chi nhánh / quản lý vùng / trưởng bộ phận tự có quyền theo phân công khi Nhân sự bật công tắc; mẫu dưới đây để tick tay
+    { ten: 'Nhân sự phụ trách văn phòng phẩm', mo: 'VPP: tiếp nhận, duyệt thay, tổng hợp cả chuỗi, đặt mua, sửa danh mục và cài đặt (phạm vi toàn chuỗi)', q: ['VPP.NHANSU'] },
+    { ten: 'Lập phiếu văn phòng phẩm', mo: 'VPP: lập phiếu đề nghị và xác nhận nhận hàng cho chi nhánh / bộ phận được chọn', q: ['VPP.LAP'] },
+    { ten: 'Duyệt văn phòng phẩm', mo: 'VPP: duyệt phiếu cấp 1 (quản lý vùng, người duyệt thay trưởng bộ phận) và sửa số lượng', q: ['VPP.DUYET'] },
+    { ten: 'Xem văn phòng phẩm', mo: 'VPP: chỉ xem phiếu và tổng hợp trong phạm vi', q: ['VPP.XEM'] },
     { ten: 'Tổng Giám đốc (thanh toán)', mo: 'Thanh toán: duyệt phiếu trên 20 triệu và nhu cầu lớn; xem số tài khoản, báo cáo', q: ['THANHTOAN.DUYET_CAO', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] }
   ];
   var LOI = {
