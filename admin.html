@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-5">
+<meta name="bmb-phien-ban" content="2026.12.30-6">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -293,6 +293,23 @@ code,.ff-body li,.ff-body p,.tb-mo{overflow-wrap:anywhere}
   body.vt-admin .tabs,body.vt-admin .hdr-logo{display:none}
 }
 body:not(.vt-admin) .side,body:not(.vt-admin) .side-mask,body:not(.vt-admin) .hdr-menu{display:none!important}
+/* Tab Mail rộng như Gmail (30/12/2026): chỉ khi đang ở tab Mail (class mail-mode do switchTab gắn). Bỏ khung 1180px; admin máy tính có chuột:
+   thanh bên thu thành cột biểu tượng 72px, rê chuột vào thì bung ra 256px đè lên nội dung (không đẩy nội dung). Máy cảm ứng giữ thanh bên như cũ. */
+body.mail-mode .wrap.panel,body.mail-mode header.hdr .wrap{max-width:min(2400px,100%)}
+@media(min-width:1024px) and (hover:hover){
+  body.vt-admin.mail-mode .main{margin-left:72px}
+  body.vt-admin.mail-mode .side{width:72px;overflow-x:hidden;transition:width .18s ease,box-shadow .18s ease}
+  body.vt-admin.mail-mode .side:is(:hover,:focus-within){width:256px;box-shadow:var(--shadow)}
+  body.vt-admin.mail-mode .side:not(:hover):not(:focus-within) .nav-i{font-size:0;gap:0;justify-content:center;position:relative;padding-inline:0}
+  body.vt-admin.mail-mode .side:not(:hover):not(:focus-within) .nav-i .cnt{position:absolute;top:2px;right:8px;min-width:16px;height:16px;padding:0 4px;font-size:10px;margin:0}
+  body.vt-admin.mail-mode .side:not(:hover):not(:focus-within) .nav-g>small{display:none}
+  body.vt-admin.mail-mode .side:not(:hover):not(:focus-within) .nav-g+.nav-g{border-top:1px solid var(--side-soft);padding-top:8px}
+  body.vt-admin.mail-mode .side:not(:hover):not(:focus-within) .side-brand{justify-content:center;padding:0}
+  body.vt-admin.mail-mode .side:not(:hover):not(:focus-within) .side-brand>div,
+  body.vt-admin.mail-mode .side:not(:hover):not(:focus-within) .side-foot>*:not(.ava){display:none}
+  body.vt-admin.mail-mode .side:not(:hover):not(:focus-within) .side-foot{justify-content:center;padding:8px 0;background:none}
+}
+@media(max-width:760px){body.mail-mode .wrap.panel{padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}}
 
 header.hdr{position:sticky;top:0;z-index:100;background:var(--hdr);color:var(--hdr-txt);box-shadow:0 6px 20px -16px rgba(0,0,0,.5)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:101;background:var(--hdr)}
@@ -4264,6 +4281,7 @@ function switchTab(el, khongTai){   // khongTai = true: chỉ đổi giao diện
   capNhatDieuHuong();
   capNhatDaiLanhDao();
   if(!isBaoTri) document.body.classList.remove('kb-mode');
+  document.body.classList.toggle('mail-mode', TAB==='hopthu');
 
   // Vào tab Bảo trì: admin mặc định mở ra là view Bảng (theo yêu cầu, mới 08/09/2026) — luôn đặt lại
   // đúng view mặc định mỗi lần bấm vào tab (giống cách trước đây luôn quay về Danh sách), các vai trò
