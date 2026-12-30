@@ -22,8 +22,8 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  var NHOM_TEN = { DANHGIA: 'Đánh giá khách hàng', BAOTRI: 'Bảo trì · Sự cố', DATPHONG: 'Đặt phòng', NHANSU: 'Nhân sự', KETOAN: 'Kế toán', THANHTOAN: 'Thanh toán nội bộ', MARKETING: 'Marketing · Khuyến mãi' };
-  var NHOM_ICO = { DANHGIA: '⭐', BAOTRI: '🛠', DATPHONG: '📅', NHANSU: '👥', KETOAN: '🧾', THANHTOAN: '💳', MARKETING: '🧧' };
+  var NHOM_TEN = { DANHGIA: 'Đánh giá khách hàng', BAOTRI: 'Bảo trì · Sự cố', DATPHONG: 'Đặt phòng', NHANSU: 'Nhân sự', KETOAN: 'Kế toán', THANHTOAN: 'Thanh toán nội bộ', MARKETING: 'Marketing · Khuyến mãi', HUONGDAN: 'Hướng dẫn sử dụng' };
+  var NHOM_ICO = { DANHGIA: '⭐', BAOTRI: '🛠', DATPHONG: '📅', NHANSU: '👥', KETOAN: '🧾', THANHTOAN: '💳', MARKETING: '🧧', HUONGDAN: '❓' };
   /* Quyền phụ thuộc: có quyền bên trái thì phải có quyền bên phải (ở phạm vi bằng hoặc rộng hơn) mới dùng được */
   var CAN = {
     'DANHGIA.XULY': 'DANHGIA.XEM', 'DANHGIA.XEM_SDT': 'DANHGIA.XEM', 'DANHGIA.XUAT': 'DANHGIA.XEM',

@@ -1,5 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════════
    MODULE "THANH TOÁN NỘI BỘ" — cắm vào vỏ admin.html (14/12/2026).
+   NHÃN data-hd="tt-…" (30/12/2026) trên nút / khối của form lập phiếu là chỗ robot "Chỉ cho tôi" của mod/huongdan.js bám vào.
+   Đổi tên hay bỏ nhãn thì sửa ROBOT trong mod/huongdan.js cùng lần; bộ thử gd-huong-dan.mjs (kho BMB-worker) báo đỏ nếu thiếu.
    Đề nghị thanh toán thay giấy + ảnh Zalo: lập phiếu nhiều dòng (hàng nhập kho / dịch vụ), chụp chứng từ,
    duyệt theo lộ trình (trưởng Vận hành / QC → kế toán kiểm theo dòng → kế toán trưởng → Tổng GĐ nếu vượt ngưỡng
    → kế toán thanh toán ghi UNC), trả về / gửi lại, xuất Excel UNC nhập MIS.
@@ -449,7 +451,7 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
     if (coQ('PQ')) tabs.push(['uq', '🔑 Phân quyền', 0]);
     if (toanChuoi('KTT') || toanChuoi('DM')) tabs.push(['cd', '⚙️ Cài đặt', 0]);
     $('mttTabs').innerHTML = tabs.map(t => `<button type="button" data-tab="${t[0]}" class="${TAB === t[0] ? 'on' : ''}">${t[1]}${t[2] ? '<i>' + t[2] + '</i>' : ''}</button>`).join('') +
-      (coLap() ? '<button type="button" class="mtt-cong" data-act="lap" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Lập đề nghị</button>' : '');
+      (coLap() ? '<button type="button" class="mtt-cong" data-act="lap" data-hd="tt-lap" style="background:var(--acc);border-color:var(--acc);color:var(--on-acc)">➕ Lập đề nghị</button>' : '');
     const qh = DS.filter(p => p.quaHan && p.toiLam).length;
     $('mttKpi').innerHTML = [
       ['cho', n('cho'), 'Chờ tôi xử lý', n('cho') > 0],
@@ -1570,7 +1572,7 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
   }
   function ungSuaHtml(s) {
     if (s.loai !== 'hoan_tien' || !s.ungCo || !s.ungCo.length) return '';
-    return `<div class="mtt-box mtt-ung"><h5>➖ Quyết toán tiền đã tạm ứng</h5><div class="mtt-nho" style="margin-bottom:6px">Bạn đang giữ tiền tạm ứng. Phiếu này chi từ khoản nào thì <b>tích khoản đó</b>. Không liên quan thì để trống.</div>
+    return `<div class="mtt-box mtt-ung" data-hd="tt-tru-ung"><h5>➖ Quyết toán tiền đã tạm ứng</h5><div class="mtt-nho" style="margin-bottom:6px">Bạn đang giữ tiền tạm ứng. Phiếu này chi từ khoản nào thì <b>tích khoản đó</b>. Không liên quan thì để trống.</div>
       ${s.ungCo.map(u => `<label class="mtt-ung-o"><input type="checkbox" data-ung="${esc(u.ma)}" ${(s.ung || []).includes(u.ma) ? 'checked' : ''}> <span><b>${esc(u.ma)}</b> · chi ngày ${dmy(u.ngayChi)}<small>${esc(u.noiDung)}</small></span><b class="st">${tien(u.conChon)}</b></label>`).join('')}
       <div id="mttConLai"></div></div>`;
   }
@@ -1628,14 +1630,14 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
     const nccDl = noiDl + '<datalist id="mttNccDl">' + [...new Set([...cuaCN, ...(DM.ncc || []).filter(n => n.hoatDong)])].map(n => `<option value="${esc(nccNhan(n))}"></option>`).join('') + '</datalist>';
     const hmOpt = v => `<option value="">${tt ? '— Chọn hạng mục được giao —' : '— Hạng mục (không bắt buộc) —'}</option>` + (DM.hangMuc || []).filter(h => h.ma === v || (h.hoatDong && (!tt || (DM.hmGiao || []).includes(h.ma)))).map(h => `<option value="${esc(h.ma)}" data-tim="${esc(h.ma + ' ' + (h.maKeToan || ''))}" ${h.ma === v ? 'selected' : ''}>${esc(h.ten)}</option>`).join('');
     const ctOpt = v => Object.entries(DM.loaiChungTu).map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
-    const dongHtml = s.dong.map((x, i) => ung ? `<div class="mtt-sd" data-i="${i}">
+    const dongHtml = s.dong.map((x, i) => ung ? `<div class="mtt-sd" data-i="${i}" data-hd="tt-dong">
       <div class="so"><b>Khoản ${i + 1}</b>${s.dong.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-act="xoaDong" aria-label="Xoá dòng">🗑</button>' : ''}</div>
       <div class="mtt-hai">
         <label class="mtt-truong" style="grid-column:1/-1">Ứng để làm gì *<input data-k="noiDung" value="${esc(x.noiDung)}" maxlength="300" placeholder="vd: Mua đèn LED thay cho phòng 5, 6, 7"></label>
         <label class="mtt-truong">Số tiền xin ứng *<input data-k="soTien" inputmode="numeric" value="${x.soTien === '' ? '' : (Number(x.soTien) || 0).toLocaleString('vi-VN')}" placeholder="0"></label>
         <label class="mtt-truong">Hạng mục${tt ? ' *' : ''}<select data-tim data-k="hangMucMa">${hmOpt(x.hangMucMa)}</select></label>
-      </div></div>` : `<div class="mtt-sd" data-i="${i}">
-      <div class="so"><b>Dòng ${i + 1}</b><div class="mtt-seg ${x.luong ? '' : 'can'}" style="flex:1;max-width:330px"><button type="button" data-luong="dichvu" class="${x.luong === 'dichvu' ? 'on' : ''}">🔧 Dịch vụ</button><button type="button" data-luong="kho" class="${x.luong === 'kho' ? 'on' : ''}">📦 Hàng nhập kho</button></div>
+      </div></div>` : `<div class="mtt-sd" data-i="${i}" data-hd="tt-dong">
+      <div class="so"><b>Dòng ${i + 1}</b><div class="mtt-seg ${x.luong ? '' : 'can'}" data-hd="tt-luong" style="flex:1;max-width:330px"><button type="button" data-luong="dichvu" class="${x.luong === 'dichvu' ? 'on' : ''}">🔧 Dịch vụ</button><button type="button" data-luong="kho" class="${x.luong === 'kho' ? 'on' : ''}">📦 Hàng nhập kho</button></div>
         ${s.dong.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-act="xoaDong" aria-label="Xoá dòng">🗑</button>' : ''}</div>
       <div class="mtt-hai">
         <label class="mtt-truong" style="grid-column:1/-1">Nội dung *<input data-k="noiDung" value="${esc(x.noiDung)}" maxlength="300" placeholder="vd: Mua 2 bóng đèn LED phòng 5"></label>
@@ -1651,9 +1653,9 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
       </div>${x.luong ? '' : '<div class="mtt-nho" style="margin-top:8px;color:var(--warn)">Chọn <b>Hàng nhập kho</b> nếu hàng đã vào kho chi nhánh (bia, nước, vật tư), chọn <b>Dịch vụ</b> nếu là công sửa, phí, đồ không qua kho.</div>'}${kepHtmlSua(x, i)}${x.kiem === 'tra_ve' ? `<div class="mtt-canh" style="margin:8px 0 0">❌ Kế toán ghi: ${esc(x.kiemGhiChu || 'sai / thiếu')}</div>` : ''}</div>`).join('');
     return nccDl + nhDl() + `<div class="mtt-dau"><h4>${s.ma ? '✏️ Sửa ' + esc(s.ma) : ung ? '💰 Xin tạm ứng' : '➕ Lập đề nghị thanh toán'}</h4><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
       <div class="mtt-than">
-        <div class="mtt-loai">${KIEU_MUA.filter(k => k[0] !== 'le' || s.boPhan !== 'mua_hang').map(k => `<button type="button" data-kieumua="${k[0]}" aria-pressed="${kieu === k[0]}" class="${kieu === k[0] ? 'on' : ''}"><b>${k[1]}</b><small>${k[2]}</small></button>`).join('')}</div>
+        <div class="mtt-loai" data-hd="tt-kieu">${KIEU_MUA.filter(k => k[0] !== 'le' || s.boPhan !== 'mua_hang').map(k => `<button type="button" data-kieumua="${k[0]}" aria-pressed="${kieu === k[0]}" class="${kieu === k[0] ? 'on' : ''}"><b>${k[1]}</b><small>${k[2]}</small></button>`).join('')}</div>
         ${kieu !== 'le' && !ung ? `<div class="mtt-nho mtt-ai-lap">🤝 Ai đặt hàng thì người đó lập phiếu${s.boPhan === 'mua_hang' ? ', chi nhánh không lập lại.' : '. Hàng do bộ phận Mua hàng đặt thì chi nhánh không lập nữa.'}</div>` : ''}
-        <div class="mtt-box"><div class="mtt-hai">
+        <div class="mtt-box" data-hd="tt-chung"><div class="mtt-hai">
           ${s.boPhan === 'mua_hang' ? `<div class="mtt-truong">Chi nhánh<b style="padding:9px 0">🛒 Văn phòng (mua tập trung)</b></div>` : cn.length > 1 && !s.ma ? `<label class="mtt-truong">${tt ? 'Chi nhánh chịu chi phí' : 'Chi nhánh'} *<select data-f="chiNhanhId"><option value="">— Chọn —</option>${cn.map(c => `<option value="${esc(c.id)}" ${c.id === s.chiNhanhId ? 'selected' : ''}>${esc(c.ten)}</option>`).join('')}</select></label>` : `<div class="mtt-truong">Chi nhánh<b style="padding:9px 0">${esc(tenCN(s.chiNhanhId) || '—')}</b></div>`}
           ${bpChon(s).length > 1 ? `<label class="mtt-truong">Bộ phận<select data-f="boPhan">${bpChon(s).map(k => `<option value="${k}" ${k === s.boPhan ? 'selected' : ''}>${esc(DM.boPhan[k])}</option>`).join('')}</select></label>` : `<div class="mtt-truong">Bộ phận<b style="padding:9px 0">${esc(DM.boPhan[s.boPhan] || '')}</b></div>`}
           ${s.boPhan === 'phong_ban' ? '<div class="mtt-nho" style="grid-column:1/-1">🏢 Trưởng bộ phận của bạn duyệt nhu cầu trước, sau đó tới kế toán.</div>' : ''}
@@ -1663,19 +1665,19 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
           <label class="mtt-truong" style="grid-column:1/-1">Nội dung chung<input data-f="noiDung" value="${esc(s.noiDung)}" maxlength="300" placeholder="vd: Chi phí sửa chữa tuần 2 tháng 12"></label>
           <label class="mtt-truong">Hạn thanh toán<input data-f="hanThanhToan" type="date" value="${esc(s.hanThanhToan)}"></label>
         </div></div>
-        ${s.loai !== 'tra_ncc' ? `<div class="mtt-box"><h5>🏦 Tài khoản nhận tiền ${ung ? 'ứng' : 'hoàn'}</h5><div class="mtt-hai">
+        ${s.loai !== 'tra_ncc' ? `<div class="mtt-box" data-hd="tt-tk"><h5>🏦 Tài khoản nhận tiền ${ung ? 'ứng' : 'hoàn'}</h5><div class="mtt-hai">
           <label class="mtt-truong">Tên chủ tài khoản *<input data-f="nhanTen" value="${esc(s.nhanTen)}" maxlength="80"></label>
           ${nhHtml('sua', s.nhanNganHang, s.nhanMaNh, true)}
           <label class="mtt-truong">Số tài khoản *<input data-f="nhanStk" value="${esc(s.nhanStk)}" maxlength="30" inputmode="numeric"></label>${nutQRForm}</div>
-          <div class="mtt-nho" style="margin-top:6px">Lần sau app tự điền lại tài khoản này.</div></div>` : `<div id="mttTkNcc" data-ds="${esc(dsNccDong(s).join())}">${tkNccHtml(s)}</div>`}
-        <div class="mtt-box"><h5>📎 ${ung ? 'Báo giá, ảnh tin nhắn (không bắt buộc)' : 'Chứng từ của phiếu'} <button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="suaThemFile">📄 Chọn PDF / ảnh</button><button type="button" class="btn btn-ghost btn-sm" data-act="suaChup">📷 Chụp</button></h5>
+          <div class="mtt-nho" style="margin-top:6px">Lần sau app tự điền lại tài khoản này.</div></div>` : `<div id="mttTkNcc" data-hd="tt-tk" data-ds="${esc(dsNccDong(s).join())}">${tkNccHtml(s)}</div>`}
+        <div class="mtt-box" data-hd="tt-ct"><h5>📎 ${ung ? 'Báo giá, ảnh tin nhắn (không bắt buộc)' : 'Chứng từ của phiếu'} <button type="button" class="btn btn-sm" style="background:#0EA5A4;color:#fff" data-act="suaThemFile">📄 Chọn PDF / ảnh</button><button type="button" class="btn btn-ghost btn-sm" data-act="suaChup">📷 Chụp</button></h5>
           ${fileHtmlSua()}
           <div class="mtt-cho-anh" id="mttSuaCamBox"></div><div id="mttSuaCamLuu"></div></div>
         <div class="mtt-tong"><span>${ung ? 'Tổng xin ứng' : 'Tổng đề nghị'}</span><b id="mttTong">0đ</b></div>
         <div id="mttUng">${ungSuaHtml(s)}</div>
         ${dongHtml}
-        <button type="button" class="btn btn-ghost" data-act="themDong" style="width:100%;margin-bottom:12px">➕ Thêm dòng</button>
-        <div class="mtt-hanh"><button type="button" class="btn btn-ghost" data-act="luuNhap">💾 Lưu nháp</button><button type="button" class="btn btn-y" data-act="luuGui">📤 Lưu và gửi duyệt</button></div>
+        <button type="button" class="btn btn-ghost" data-act="themDong" data-hd="tt-them-dong" style="width:100%;margin-bottom:12px">➕ Thêm dòng</button>
+        <div class="mtt-hanh"><button type="button" class="btn btn-ghost" data-act="luuNhap">💾 Lưu nháp</button><button type="button" class="btn btn-y" data-act="luuGui" data-hd="tt-gui">📤 Lưu và gửi duyệt</button></div>
       </div>`;
   }
   function tinhTong() { if (!SUA) return; const t = SUA.dong.reduce((a, d) => a + soTien(d.soTien), 0); const el = $('mttTong'); if (el) el.textContent = tien(t);
