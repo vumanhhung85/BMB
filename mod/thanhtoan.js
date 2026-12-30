@@ -200,7 +200,8 @@
 .mtt-view{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .mtt-view button{border:0;background:var(--surface);padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted)}
 .mtt-view button.on{background:var(--pri);color:#fff}
-@media(max-width:700px){.mtt-kb{flex-direction:column;overflow:visible}.mtt-kbc{flex:none;width:100%}}
+body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
+@media(max-width:700px){.mtt-kb{flex-direction:column;overflow:visible}.mtt-kbc,body.tt-kb .mtt-kbc{flex:none;width:100%;max-width:none}}
 .mtt-chon{width:22px;height:22px;accent-color:var(--pri);align-self:center;flex:none}
 .mtt-ax input{width:128px;min-height:34px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--txt);padding:4px 8px;font:inherit}
 .mtt-ax td:first-child,.mtt-ax th:first-child{position:sticky;left:0;background:var(--surface);min-width:110px}
@@ -551,6 +552,7 @@
     } else $('mttDotGoi').innerHTML = '';
     $('mttView').style.display = TAB === 'tat' ? '' : 'none';
     $('mttView').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === VIEW));
+    document.body.classList.toggle('tt-kb', TAB === 'tat' && VIEW === 'kb');   // Kanban Thanh toán dùng hết bề ngang như Kanban Bảo trì (30/12/2026); vỏ gỡ lớp này khi rời tab
     $('mttDs').innerHTML = (TAB === 'tat' && VIEW === 'kb') ? kanbanHtml(ds, daLoc.tt === 'da_huy', xuatDuoc) : ds.length ? ds.map((p, i) => {
       const m = TT_MAU[p.trangThai] || TT_MAU.nhap;
       const cham = (p.loTrinh || []).map((c, k) => `<span title="${esc(tenBuoc(c))}" class="${p.trangThai === 'da_dong' || k < p.buoc || (p.trangThai === 'cho_duyet' && c === p.ncXong) ? 'xong' : (p.trangThai === 'cho_duyet' && (k === p.buoc || c === p.ncMo) ? 'nay' : '')}"></span>`).join('');
