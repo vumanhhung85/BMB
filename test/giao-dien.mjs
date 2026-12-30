@@ -350,7 +350,7 @@ kb('Kỹ thuật (điện thoại): Việc của tôi chia nhóm, việc đang x
     const tab = await trang.$$eval('.tabs .tab', d => d.filter(x => getComputedStyle(x).display !== 'none').map(x => x.textContent.trim()));
     dung(tab[0].startsWith('Việc của tôi') && tab[tab.length - 1] === 'Tài khoản', 'tab dưới: ' + tab.join(' · '));
     const vt = await trang.$eval('.tabs', e => { const r = e.getBoundingClientRect(); return [getComputedStyle(e).position, Math.round(r.bottom)]; });
-    bang(vt.join(','), 'fixed,844', 'thanh tab nằm sát đáy');
+    bang(vt.join(','), 'fixed,834', 'thanh tab nổi, cách đáy 10px (thanh dạng viên từ 30/12/2026)');
     const rong = await trang.evaluate(() => document.documentElement.scrollWidth);
     dung(rong <= 390, 'không tràn ngang (' + rong + 'px)');
     await trang.screenshot({ path: join(ANH_CHUP, '5-kythuat-viec-cua-toi.png') });

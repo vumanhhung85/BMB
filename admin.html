@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-8">
+<meta name="bmb-phien-ban" content="2026.12.30-9">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -18,7 +18,7 @@
   var r=document.documentElement,m='auto',p='tim';
   try{m=localStorage.getItem('bmb2_adm_theme')||'auto';p=localStorage.getItem('bmb2_adm_palette')||'tim';}catch(e){}
   if(['light','dark','auto'].indexOf(m)<0)m='auto';
-  if(['tim','troi','bacha','sanho','nang'].indexOf(p)<0)p='tim';
+  if(['tim','troi','bacha','sanho','nang','lq'].indexOf(p)<0)p='tim';
   var toi=m==='dark'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
   r.setAttribute('data-theme',toi?'dark':'light');r.setAttribute('data-theme-mode',m);
   if(p!=='tim')r.setAttribute('data-palette',p);
@@ -167,6 +167,43 @@ html:not(.chi-mail) .chi-mail-hien{display:none!important}
   --glow:rgba(255,201,60,.12);--input-bg:#221C09;--hover:rgba(255,255,255,.06);
   --shadow:0 18px 50px -18px rgba(0,0,0,.8);--shadow-sm:0 6px 20px -12px rgba(0,0,0,.7);
 }
+
+/* 6. Liquid (30/12/2026) — Liquid Glass tím vàng giống remote BMBPlayer: nền pastel + đốm sáng, đầu trang tím→hồng, ô chọn vàng.
+   Sáng = ban ngày, Tối = ban đêm (theo nút sáng/tối có sẵn). Thẻ để hơi trong (alpha ~.86) để thấy nền; kính mờ chỉ ở thanh bên, thanh tab, bảng Thêm. */
+:root[data-palette="lq"]{
+  --bg:#EFE4FF;--surface:rgba(255,255,255,.86);--surface2:rgba(255,255,255,.62);--line:rgba(139,92,246,.26);--line-soft:rgba(139,92,246,.15);
+  --txt:#2A1450;--txt-dim:#4B2A7A;--txt-mute:#6B5A8E;
+  --hdr:linear-gradient(110deg,#5E1896,#7C3AED 55%,#B83A9E);--hdr-txt:#FFFFFF;--hdr-soft:rgba(255,255,255,.2);--hdr-line:rgba(255,255,255,.5);
+  --pri:#7C3AED;--on-pri:#FFFFFF;--acc:#FFD21A;--on-acc:#3A0F5A;--sel:rgba(124,58,237,.14);
+  --side:rgba(255,255,255,.66);--side-txt:#2A1450;--side-soft:rgba(124,58,237,.1);--nav-on:linear-gradient(135deg,#fff08a,#ffd21a);--nav-on-txt:#3A0F5A;
+  --glow:rgba(183,148,255,.3);--input-bg:rgba(255,255,255,.92);--hover:rgba(124,58,237,.07);
+  --shadow:0 12px 34px -14px rgba(90,40,170,.38);--shadow-sm:0 1px 2px rgba(90,40,170,.06),0 6px 18px -10px rgba(90,40,170,.25);
+  --overlay:rgba(40,12,80,.5);
+}
+:root[data-palette="lq"][data-theme="dark"]{
+  --bg:#150A28;--surface:rgba(36,16,66,.88);--surface2:rgba(255,255,255,.06);--line:rgba(255,255,255,.17);--line-soft:rgba(255,255,255,.1);
+  --txt:#F3EAFF;--txt-dim:#DCCBF3;--txt-mute:#BFAEDF;
+  --hdr:linear-gradient(110deg,#3A0E66,#5A24B0 55%,#9A2F86);--hdr-txt:#FFFFFF;--hdr-soft:rgba(255,255,255,.14);--hdr-line:rgba(255,255,255,.3);
+  --pri:#B79CFF;--on-pri:#1A0830;--acc:#FFD24D;--on-acc:#2A1700;--sel:rgba(183,156,255,.2);
+  --side:rgba(30,12,56,.74);--side-txt:#F3EAFF;--side-soft:rgba(255,255,255,.08);--nav-on:linear-gradient(135deg,#ffe685,#ffc21f);--nav-on-txt:#2A1700;
+  --glow:rgba(124,58,237,.3);--input-bg:rgba(255,255,255,.08);--hover:rgba(255,255,255,.07);
+  --shadow:0 18px 46px -16px rgba(0,0,0,.8);--shadow-sm:0 6px 20px -12px rgba(0,0,0,.7);
+  --overlay:rgba(8,2,18,.74);
+}
+:root[data-palette="lq"]{background:linear-gradient(135deg,#e4d6ff,#ffdcec 45%,#d6ecff) fixed}
+:root[data-palette="lq"][data-theme="dark"]{background:linear-gradient(135deg,#150a28,#2a0f44 48%,#0f1f3d) fixed}
+:root[data-palette="lq"] body{background:transparent}
+:root[data-palette="lq"]::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40vmax 40vmax at 8% 6%,#b794ff 0,transparent 70%),radial-gradient(34vmax 34vmax at 96% 30%,#ff9ec6 0,transparent 70%),
+    radial-gradient(38vmax 38vmax at 20% 100%,#86cfff 0,transparent 70%),radial-gradient(22vmax 22vmax at 85% 92%,#ffe27a 0,transparent 70%)}
+:root[data-palette="lq"][data-theme="dark"]::before{opacity:.5}
+@media(min-width:1024px) and (prefers-reduced-motion:no-preference){:root[data-palette="lq"]::before{will-change:transform;animation:lqTroi 22s ease-in-out infinite alternate}}
+@keyframes lqTroi{to{transform:translate3d(3%,2.5%,0) scale(1.12)}}
+:root[data-palette="lq"] .side,:root[data-palette="lq"] .bt-sheet{-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);border:1px solid var(--line)}
+:root[data-palette="lq"] .side{border-width:0 1px 0 0}
+:root[data-palette="lq"] .btn-y{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;box-shadow:0 8px 20px -8px rgba(124,58,237,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+:root[data-palette="lq"] .hdr .btn-y{background:linear-gradient(135deg,#fff08a,#ffd21a);color:#3A0F5A}
+:root[data-palette="lq"] .loginbox{background:var(--surface);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7)}
 
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
@@ -350,18 +387,46 @@ body.vt-admin #hBranch{display:none}
   background:var(--bad);color:#fff;font-size:11px;font-weight:800}
 .tab .n.zero{display:none}
 @media(max-width:767px){
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:120;background:var(--surface);border-top:1px solid var(--line);
-    padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));gap:2px;overflow:visible;
-    box-shadow:0 -8px 24px -18px rgba(0,0,0,.45)}
-  .tab{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:6px 2px;min-height:54px;border-radius:12px;background:none;
+  .tabs{position:fixed;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:120;
+    background:var(--surface);border:1px solid var(--line);border-radius:32px;padding:6px;gap:2px;overflow:visible;
+    box-shadow:0 14px 34px -12px rgba(30,10,60,.5)}   /* thanh tab nổi dạng viên (30/12/2026) */
+  .tab{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:6px 2px;min-height:60px;border-radius:22px;background:none;
     color:var(--txt-mute);font-size:11.5px;font-weight:700}
   .tab:hover{background:none}
   .tab .ti svg{width:23px;height:23px}
   .tab .tl{overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .tab[aria-selected="true"],:root[data-palette="troi"]:not([data-theme="dark"]) .tab[aria-selected="true"]{background:var(--sel);color:var(--pri)}
   .tab .n{position:absolute;top:2px;left:calc(50% + 7px);height:18px;min-width:18px;font-size:10.5px}
-  #app .main{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
-  #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+  #app .main{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+  #toast{bottom:calc(108px + env(safe-area-inset-bottom,0px))!important}
+}
+
+
+/* ══ TAB BÊN TRÁI TRÊN MÁY TÍNH (30/12/2026) ══
+   Vai không phải admin có hơn 3 tab → hàng tab trên đầu trang chuyển thành thanh bên trái (JS capNhatTabTrai gắn body.tab-trai; KHÔNG thêm
+   danh sách riêng nên đúng quyền/đếm/chọn như hàng tab cũ). Màn ≥1600px: 232px; màn vừa hoặc trang rộng (Kanban, Mail): cột biểu tượng 72px,
+   rê chuột thì bung 232px đè lên nội dung (body.tab-hep). Điện thoại và máy tính ít tab giữ như cũ. */
+@media(min-width:1024px){
+  body.tab-trai{--sw:232px}
+  body.tab-trai.tab-hep{--sw:72px}
+  body.tab-trai .main{margin-left:var(--sw)}
+  body.tab-trai .hdr-logo{display:none}
+  body.tab-trai .tabs{position:fixed;top:0;bottom:0;left:0;width:var(--sw);z-index:150;flex-direction:column;gap:3px;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 12px 14px;overflow-x:hidden;overflow-y:auto;background:var(--side);color:var(--side-txt);
+    border-right:1px solid var(--line);box-shadow:var(--shadow);transition:width .18s ease}
+  :root[data-palette="lq"] body.tab-trai .tabs{-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7)}
+  body.tab-trai .tabs::before{content:"";flex:none;height:46px;margin:0 6px 12px;background:url(Logo_BoomBox.png) left center/contain no-repeat}
+  body.tab-trai .tab{width:100%;flex:none;justify-content:flex-start;background:none;color:var(--side-txt);min-height:44px;padding:7px 10px;border-radius:14px;font-size:14px}
+  body.tab-trai .tab:hover{background:var(--side-soft)}
+  body.tab-trai .tab[aria-selected="true"]{background:var(--nav-on);color:var(--nav-on-txt)}
+  body.tab-trai .tab .n{margin-left:auto}
+  body.tab-trai .tab-them{display:none!important}
+  body.tab-trai.tab-hep .tabs:not(:hover):not(:focus-within){width:72px}
+  body.tab-trai.tab-hep .tabs:not(:hover):not(:focus-within)::before{display:none}
+  body.tab-trai.tab-hep .tabs:not(:hover):not(:focus-within) .tab{justify-content:center;padding:7px 0;position:relative}
+  body.tab-trai.tab-hep .tabs:not(:hover):not(:focus-within) .tl{display:none}
+  body.tab-trai.tab-hep .tabs:not(:hover):not(:focus-within) .tab .n{position:absolute;top:1px;right:7px;min-width:16px;height:16px;padding:0 4px;font-size:10px;margin:0}
+  body.tab-trai.tab-hep .tabs:is(:hover,:focus-within){width:232px;box-shadow:var(--shadow)}
 }
 
 /* ══ TAB NHIỀU MÀU + THANH TAB ĐIỆN THOẠI 5 Ô (30/12/2026) ══
@@ -417,10 +482,10 @@ body.bt-mo .bt-sheet{transform:none}
   .tab .ti svg{width:20px;height:20px}
   .tab:hover .ti{transform:none}
   .tab .tl{font-size:11px}
-  .tabs .tab[aria-selected="true"]{background:color-mix(in srgb,var(--tc1,var(--pri)) 15%,var(--surface))!important;color:var(--tc2,var(--pri))!important}
-  .tabs .tab[aria-selected="true"] .ti{transform:translateY(-3px) scale(1.12);box-shadow:0 9px 14px -6px var(--tc2,#4b1272)}
+  .tabs .tab[aria-selected="true"]{background:var(--acc)!important;color:var(--on-acc)!important;box-shadow:0 8px 18px -8px var(--acc),inset 0 1px 0 rgba(255,255,255,.6)}
+  :root[data-palette="lq"] .tabs .tab[aria-selected="true"]{background:var(--nav-on)!important}
   .tabs .tab[aria-selected="true"] .tl{font-weight:800}
-  .tabs .tab[aria-selected="true"]::before{content:"";position:absolute;top:-1px;left:28%;right:28%;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--tc1,var(--pri)),var(--tc2,var(--pri)))}
+  :root[data-palette="lq"] .tabs{-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7)}
   .tab .n{left:calc(50% + 11px);top:0}
   .tabs .tab[data-an]{display:none!important}
   .tabs .tab[data-ord="1"]{order:1}.tabs .tab[data-ord="2"]{order:2}.tabs .tab[data-ord="3"]{order:3}.tabs .tab[data-ord="4"]{order:4}.tabs .tab[data-ord="5"]{order:5}
@@ -672,7 +737,7 @@ button.stat:hover{border-color:var(--pri);transform:translateY(-1px)}
   border:2px solid var(--info);border-radius:50%;box-shadow:0 0 0 5px var(--info-bg),0 4px 10px rgba(0,0,0,.3)}
 
 /* modal "Lịch sử & trao đổi" */
-#banMoi{position:fixed;bottom:calc(82px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:160;display:flex;align-items:center;gap:10px;white-space:nowrap;
+#banMoi{position:fixed;bottom:calc(104px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:160;display:flex;align-items:center;gap:10px;white-space:nowrap;
   padding:8px 8px 8px 16px;border-radius:999px;background:linear-gradient(90deg,#6d28d9,#db2777,#ea580c);color:#fff;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(40,10,80,.35);animation:banMoiVao .35s ease both}
 #banMoi button{border:0;border-radius:999px;padding:7px 14px;font:inherit;background:#ffd23f;color:#2a0f4a;cursor:pointer}
 @keyframes banMoiVao{from{opacity:0;transform:translate(-50%,140%)}}
@@ -2072,7 +2137,9 @@ const BO_MAU = [
   {id:'sanho', ten:'San Hô', mo:'Ấm áp, tươi', meta:'#E9583A', metaToi:'#4A1E12',
    l:{hdr:'linear-gradient(100deg,#E9583A,#FF8A5C)',bg:'#FFF5F0',pri:'#D2462A',acc:'#1F8FA8'}, d:{hdr:'linear-gradient(100deg,#4A1E12,#5E2617)',bg:'#1F110D',pri:'#FF8E6E',acc:'#4FC3DB'}},
   {id:'nang',  ten:'Nắng Sớm', mo:'Vàng rực, nổi bật', meta:'#FFC531', metaToi:'#3B300B',
-   l:{hdr:'linear-gradient(100deg,#FFC531,#FFD966)',bg:'#FFFAEB',pri:'#2B2105',acc:'#E85D2C'}, d:{hdr:'linear-gradient(100deg,#3B300B,#4A3C0E)',bg:'#1A1606',pri:'#FFC93C',acc:'#FF8A5C'}}
+   l:{hdr:'linear-gradient(100deg,#FFC531,#FFD966)',bg:'#FFFAEB',pri:'#2B2105',acc:'#E85D2C'}, d:{hdr:'linear-gradient(100deg,#3B300B,#4A3C0E)',bg:'#1A1606',pri:'#FFC93C',acc:'#FF8A5C'}},
+  {id:'lq',    ten:'Liquid', mo:'Kính mờ tím vàng, sáng ban ngày, tối ban đêm', meta:'#5E1896', metaToi:'#3A0E66',
+   l:{hdr:'linear-gradient(110deg,#5E1896,#7C3AED 55%,#B83A9E)',bg:'linear-gradient(135deg,#e4d6ff,#ffdcec 45%,#d6ecff)',pri:'#7C3AED',acc:'#FFD21A'}, d:{hdr:'linear-gradient(110deg,#3A0E66,#5A24B0 55%,#9A2F86)',bg:'linear-gradient(135deg,#150a28,#2a0f44 48%,#0f1f3d)',pri:'#B79CFF',acc:'#FFD24D'}}
 ];
 const ICON_CHE_DO = {
   light:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
@@ -2150,6 +2217,17 @@ function tabUuTienTheoVaiTro(){
   else if(chinh==='thanhtoan') ds = ['thanhtoan','hopthu','daotao'];
   return [chinh, ...ds];
 }
+/** Tab bên trái trên máy tính (30/12/2026): vai không phải admin có >3 tab hiện → body.tab-trai; màn <1600px hoặc trang rộng → body.tab-hep (cột biểu tượng). */
+function capNhatTabTrai(){
+  const b = document.body, bar = document.querySelector('.tabs'); if(!b || !bar) return;
+  let bat = false;
+  if(SESSION && SESSION.role !== 'admin' && window.matchMedia('(min-width:1024px)').matches){
+    bat = [...bar.querySelectorAll('.tab[data-t]:not(.tab-them)')].filter(t => t.style.display !== 'none' && !t.hidden).length > 3;
+  }
+  const hep = bat && (window.matchMedia('(max-width:1599px)').matches || ['mail-mode','kb-mode','tt-kb'].some(c => b.classList.contains(c)));
+  if(b.classList.contains('tab-trai') !== bat) b.classList.toggle('tab-trai', bat);
+  if(b.classList.contains('tab-hep') !== hep) b.classList.toggle('tab-hep', hep);
+}
 function xepTabDt(){
   const bar = document.querySelector('.tabs'); if(!bar) return;
   const tabs = [...bar.querySelectorAll('.tab[data-t]')];
@@ -2213,12 +2291,12 @@ function chonTabThem(k){
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && bangThemMo()) dongBangThem(); });
 (function(){
   const bar = document.querySelector('.tabs'); if(!bar) return;
-  let cho = 0; const dat = () => { cancelAnimationFrame(cho); cho = requestAnimationFrame(xepTabDt); };
+  let cho = 0; const dat = () => { cancelAnimationFrame(cho); cho = requestAnimationFrame(() => { xepTabDt(); capNhatTabTrai(); }); };
   new MutationObserver(dat).observe(bar, { attributes:true, attributeFilter:['style','hidden'], subtree:true });
   new MutationObserver(rs => { const them = $('tabThem'); if(rs.some(r => !them.contains(r.target))){ capNhatDemThem(); capNhatThemChon(); } })
     .observe(bar, { attributes:true, attributeFilter:['aria-selected','class'], childList:true, characterData:true, subtree:true });
-  const mq = window.matchMedia('(max-width:767px)');
-  if(mq.addEventListener) mq.addEventListener('change', dat); else mq.addListener(dat);
+  ['(max-width:767px)','(min-width:1024px)','(max-width:1599px)'].forEach(q => { const mq = window.matchMedia(q); if(mq.addEventListener) mq.addEventListener('change', dat); else mq.addListener(dat); });
+  new MutationObserver(dat).observe(document.body, { attributes:true, attributeFilter:['class'] });
   dat();
 })();
 /** Đi tới 1 trang: 'tongquan' | 'baotri' | 'dat-phong' | 'cd:<mục cài đặt>'; view = view con của Bảo trì. */
