@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-9">
+<meta name="bmb-phien-ban" content="2026.12.30-10">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -427,6 +427,24 @@ body.vt-admin #hBranch{display:none}
   body.tab-trai.tab-hep .tabs:not(:hover):not(:focus-within) .tl{display:none}
   body.tab-trai.tab-hep .tabs:not(:hover):not(:focus-within) .tab .n{position:absolute;top:1px;right:7px;min-width:16px;height:16px;padding:0 4px;font-size:10px;margin:0}
   body.tab-trai.tab-hep .tabs:is(:hover,:focus-within){width:232px;box-shadow:var(--shadow)}
+}
+
+/* ══ ĐIỆN THOẠI: ĐẦU TRANG TỰ ẨN/HIỆN + NÚT CHÍNH NỔI (30/12/2026) ══
+   Cuộn xuống thì đầu trang trượt lên khuất (thêm chỗ cho nội dung), cuộn lên là hiện lại — giống ô tìm kiếm ở remote. Dùng top của thanh sticky (KHÔNG dùng
+   transform vì sẽ làm thanh tab fixed bên trong bị lệch). Nút chính nổi (#fabChinh): mỗi tab có 1 nút chính thật (FAB_NUT); chỉ hiện khi nút thật đã cuộn
+   khuất, bấm là bấm đúng nút thật. */
+.fab-chinh{display:none}
+@media(max-width:767px){
+  header.hdr{transition:top .24s ease}
+  body.hdr-an header.hdr{top:calc(env(safe-area-inset-top,0px) - 86px)}
+  .fab-chinh{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:119;display:flex;align-items:center;gap:8px;
+    height:48px;padding:0 18px 0 13px;border-radius:24px;border:0;cursor:pointer;font-weight:800;font-size:14px;background:var(--acc);color:var(--on-acc);
+    box-shadow:0 12px 26px -8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.6);opacity:0;transform:translateY(20px) scale(.92);pointer-events:none;
+    transition:opacity .2s ease,transform .2s ease}
+  .fab-chinh.hien{opacity:1;transform:none;pointer-events:auto}
+  .fab-chinh svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  :root[data-palette="lq"] .fab-chinh{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff}
+  @media (prefers-reduced-motion:reduce){header.hdr,.fab-chinh{transition:none}}
 }
 
 /* ══ TAB NHIỀU MÀU + THANH TAB ĐIỆN THOẠI 5 Ô (30/12/2026) ══
@@ -1017,6 +1035,7 @@ select.ln-goc{display:none!important}
     </div>
   </div>
 </header>
+<button type="button" class="fab-chinh" id="fabChinh" aria-hidden="true" tabindex="-1" onclick="bamFabChinh()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="fabNhan"></span></button>
 <div class="bt-mask" id="btMask" onclick="dongBangThem()"></div>
 <div class="bt-sheet" id="bangThem" role="dialog" aria-modal="true" aria-label="Các mục khác" aria-hidden="true">
   <div class="bt-grip"></div><h3 class="bt-h">Các mục khác</h3><div class="bt-luoi" id="btLuoi"></div>
@@ -2298,6 +2317,51 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && bangThemMo(
   ['(max-width:767px)','(min-width:1024px)','(max-width:1599px)'].forEach(q => { const mq = window.matchMedia(q); if(mq.addEventListener) mq.addEventListener('change', dat); else mq.addListener(dat); });
   new MutationObserver(dat).observe(document.body, { attributes:true, attributeFilter:['class'] });
   dat();
+})();
+/* ── Điện thoại: đầu trang tự ẩn/hiện khi cuộn + nút chính nổi (30/12/2026) ── */
+const FAB_NUT = {
+  baotri:    { sel:'#ctaBaoSuCo,#btnTaoSuCo', nhan:'Báo sự cố' },
+  thanhtoan: { sel:'#mod_thanhtoan .mtt-cong[data-act="lap"]', nhan:'Lập đề nghị' },
+  qc:        { sel:'#mod_qc [data-moi]', nhan:'Kiểm tra mới' },
+  marketing: { sel:'#mod_marketing #mmkTao,#mod_marketing [data-sang-ct]', nhan:'Tạo chương trình' }
+};
+function nutChinhHienTai(){
+  const c = FAB_NUT[TAB]; if(!c) return null;
+  const el = [...document.querySelectorAll(c.sel)].find(e => e.offsetParent !== null && !e.disabled);
+  return el ? { el, nhan:c.nhan } : null;
+}
+function capNhatFab(){
+  const f = $('fabChinh'); if(!f) return;
+  let hien = false;
+  if(SESSION && window.matchMedia('(max-width:767px)').matches && !document.body.classList.contains('bt-mo')){
+    const n = nutChinhHienTai();
+    if(n){
+      const r = n.el.getBoundingClientRect();
+      hien = r.bottom < 70 || r.top > window.innerHeight - 90;   // nút thật đã khuất (cuộn qua, hoặc còn dưới màn hình)
+      if($('fabNhan').textContent !== n.nhan) $('fabNhan').textContent = n.nhan;
+    }
+  }
+  if(f.classList.contains('hien') !== hien){ f.classList.toggle('hien', hien); f.setAttribute('aria-hidden', String(!hien)); f.tabIndex = hien ? 0 : -1; }
+}
+function bamFabChinh(){ const n = nutChinhHienTai(); if(n) n.el.click(); }
+(function(){
+  let ycu = window.scrollY || 0, cho = 0;
+  const chay = () => {
+    cho = 0;
+    const phone = window.matchMedia('(max-width:767px)').matches, y = window.scrollY || 0, dy = y - ycu;
+    if(phone && SESSION && !document.body.classList.contains('mail-mode') && !document.body.classList.contains('bt-mo')){
+      if(y < 40 || dy < -8) document.body.classList.remove('hdr-an');
+      else if(dy > 8 && y > 120) document.body.classList.add('hdr-an');
+    } else document.body.classList.remove('hdr-an');
+    if(Math.abs(dy) > 8 || y < 40) ycu = y;
+    capNhatFab();
+  };
+  const dat = () => { if(!cho) cho = requestAnimationFrame(chay); };
+  window.addEventListener('scroll', dat, { passive:true });
+  window.addEventListener('resize', dat);
+  const goc = document.querySelector('.wrap.panel');
+  if(goc) new MutationObserver(dat).observe(goc, { childList:true, subtree:true, attributes:true, attributeFilter:['style','hidden','class'] });
+  new MutationObserver(dat).observe(document.body, { attributes:true, attributeFilter:['class'] });
 })();
 /** Đi tới 1 trang: 'tongquan' | 'baotri' | 'dat-phong' | 'cd:<mục cài đặt>'; view = view con của Bảo trì. */
 function diToi(dich, view){
