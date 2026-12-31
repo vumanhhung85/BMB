@@ -2361,7 +2361,7 @@ const FAB_NUT = {
   baotri:    { sel:'#ctaBaoSuCo,#btnTaoSuCo', nhan:'Báo sự cố' },
   thanhtoan: { sel:'#mod_thanhtoan .mtt-cong[data-act="lap"]', nhan:'Lập đề nghị' },
   qc:        { sel:'#mod_qc [data-moi]', nhan:'Kiểm tra mới' },
-  vpp:       { sel:'#mod_vpp [data-moi]', nhan:'Lập phiếu VPP' },
+  vpp:       { sel:'#mod_vpp [data-moi]', nhan:'Đăng ký VPP' },
   marketing: { sel:'#mod_marketing #mmkTao,#mod_marketing [data-sang-ct]', nhan:'Tạo chương trình' }
 };
 function nutChinhHienTai(){
@@ -2447,7 +2447,7 @@ const MODULES = {
   thanhtoan: { src:'mod/thanhtoan.js', ten:'Thanh toán nội bộ' },
   nhansu: { src:'mod/nhansu.js', ten:'Nhân sự & phân công' },
   marketing: { src:'mod/marketing.js', ten:'Marketing' },
-  vpp: { src:'mod/vpp.js', ten:'Cấp văn phòng phẩm' },   // 30/12/2026: xin VPP theo quy định (dự thảo) — quản lý CN/trưởng BP lập, quản lý vùng duyệt, Nhân sự tổng hợp; quyền VPP.*
+  vpp: { src:'mod/vpp.js', ten:'Cấp văn phòng phẩm' },   // 30–31/12/2026: giỏ hàng xin VPP theo kỳ, định mức, tồn kho, duyệt, điều chuyển, mua, nhận hàng; quyền VPP.*
   qc: { src:'mod/qc.js', ten:'QC chi nhánh' },   // 29/12/2026: đợt 1 — ticket kiểm tra, ghi lỗi QC-01..10, minh chứng; quyền QC.*
   hopthu: { src:'mod/hopthu.js', ten:'BMB Mail' },   // 30/12/2026: hộp thư kiểu Gmail — HRM giao địa chỉ; tab hiện khi có hộp thư (ht_toi) hoặc quản lý hộp thư
   daotao: { src:'mod/daotao.js', ten:'Đào tạo' },   // 28/12/2026: học viên = nhân viên có tài khoản riêng; L&D theo quyền DAOTAO.*   // 23/12/2026: chương trình khuyến mãi, trò chơi, kho mã iPOS — quyền MARKETING.* (Phòng Marketing)   // 19/12/2026: nhân viên, giao quản lý chi nhánh (1 chi nhánh 1 quản lý), trực thay, vùng — quyền NHANSU.PHANCONG   // 14/12/2026: đề nghị thanh toán + duyệt + UNC; chỉ hiện khi được tick quyền THANHTOAN.*   // 24/11/2026: giao diện Đặt phòng; DỮ LIỆU đơn + thông báo vẫn ở vỏ

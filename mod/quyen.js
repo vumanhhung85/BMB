@@ -63,8 +63,9 @@
     { ten: 'Nhân viên Marketing', mo: 'Marketing: xem, soạn chương trình, xem báo cáo (không bật/tắt, không chia quyền)', q: ['MARKETING.XEM', 'MARKETING.SOAN', 'MARKETING.BAOCAO'] },
     { ten: 'Giữ kho mã voucher', mo: 'Marketing: nhập kho mã iPOS, tra/hủy mã, đối soát file iPOS', q: ['MARKETING.XEM', 'MARKETING.KHO_MA', 'MARKETING.DOISOAT', 'MARKETING.BAOCAO'] },
     // Cấp văn phòng phẩm (30/12/2026): quản lý chi nhánh / quản lý vùng / trưởng bộ phận tự có quyền theo phân công khi Nhân sự bật công tắc; mẫu dưới đây để tick tay
-    { ten: 'Nhân sự phụ trách văn phòng phẩm', mo: 'VPP: tiếp nhận, duyệt thay, tổng hợp cả chuỗi, đặt mua, sửa danh mục và cài đặt (phạm vi toàn chuỗi)', q: ['VPP.NHANSU'] },
-    { ten: 'Lập phiếu văn phòng phẩm', mo: 'VPP: lập phiếu đề nghị và xác nhận nhận hàng cho chi nhánh / bộ phận được chọn', q: ['VPP.LAP'] },
+    { ten: 'Nhân sự phụ trách văn phòng phẩm', mo: 'VPP: mở / đóng kỳ, định mức, danh mục và ảnh, tồn kho cả chuỗi, duyệt, điều chuyển, mua và giao, tổng hợp Excel (phạm vi toàn chuỗi)', q: ['VPP.NHANSU'] },
+    { ten: 'Tự đăng ký văn phòng phẩm', mo: 'VPP: nhân viên văn phòng đăng ký cho bản thân, trưởng bộ phận duyệt; chỉ thấy phiếu của mình', q: ['VPP.DANGKY'] },
+    { ten: 'Lập phiếu văn phòng phẩm', mo: 'VPP: lập phiếu, kiểm kê tồn kho và xác nhận nhận hàng cho chi nhánh / bộ phận được chọn', q: ['VPP.LAP'] },
     { ten: 'Duyệt văn phòng phẩm', mo: 'VPP: duyệt phiếu cấp 1 (quản lý vùng, người duyệt thay trưởng bộ phận) và sửa số lượng', q: ['VPP.DUYET'] },
     { ten: 'Xem văn phòng phẩm', mo: 'VPP: chỉ xem phiếu và tổng hợp trong phạm vi', q: ['VPP.XEM'] },
     { ten: 'Tổng Giám đốc (thanh toán)', mo: 'Thanh toán: duyệt phiếu trên 20 triệu và nhu cầu lớn; xem số tài khoản, báo cáo', q: ['THANHTOAN.DUYET_CAO', 'THANHTOAN.XEM_STK', 'THANHTOAN.BAOCAO'] }

@@ -3710,40 +3710,85 @@ kb('Thanh toán · nhân viên văn phòng (29/12): có tab Thanh toán, lập �
   } finally { await trinh.close(); }
 });
 
-kb('Cấp văn phòng phẩm (điện thoại 390px): quản lý chi nhánh lập phiếu 33 món, Nhân sự tiếp nhận và đặt mua, nhận hàng; không tràn ngang, không lỗi JS', async () => {
-  const m = await taoMoiTruong(), ad = await m.dangNhap('admin');
+kb('Cấp văn phòng phẩm: giỏ hàng trên điện thoại (tồn, định mức, lý do), Nhân sự duyệt riêng, điều chuyển, giao, nhận hàng; đủ màn cho Nhân sự; không tràn ngang, không lỗi JS', async () => {
+  const m = await taoMoiTruong(), ad = await m.dangNhap('admin'), P = '#mod_vpp ', homNay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   dung((await m.goi('taikhoan_them', { taikhoan: 'nsvpp', hoten: 'Nhân sự VPP', vaitro: 'nghiepvu', matkhau: '1234' }, ad)).ok);
   dung((await m.goi('quyen_cap', { taikhoan: 'nsvpp', quyen: 'VPP.NHANSU', phamVi: 'TATCA' }, ad)).ok);
-  const ns = await m.dangNhap('nsvpp'); dung((await m.goi('vpp_cai_luu', { bat: true }, ns)).ok, 'bật công tắc');
-  const dt = await moTrinhDuyet(m, { width: 390, height: 844 });
+  const ns = await m.dangNhap('nsvpp'), q2 = await m.dangNhap('ql02'), lam = async (a, b, t) => { const r = await m.goi(a, b, t); dung(r.ok, a + ': ' + r.error); return r; };
+  await lam('vpp_cai_luu', { bat: true }, ns); await lam('vpp_ky_luu', { ky: homNay.slice(0, 7), tu: homNay, den: homNay }, ns);
+  const dm = (await lam('vpp_tong_quan', {}, ns)).danhMuc;
+  await lam('vpp_dinh_muc_luu', { kieu: 'CN', donVi: '*', ds: [{ mucId: dm[0].id, sl: 5 }, { mucId: dm[2].id, sl: 10 }] }, ns);
+  await lam('vpp_ton_luu', { kieu: 'CN', donVi: 'CN02', ds: [{ mucId: dm[0].id, sl: 8 }] }, q2);
+  const ton = (cn, i) => (m.sql('SELECT sl FROM vpp_ton WHERE kieu=? AND don_vi=? AND muc_id=?', 'CN', cn, dm[i].id)[0] || {}).sl;
+  const chup = (t, n, full) => t.screenshot({ path: join(ANH_CHUP, 'vpp-' + n + '.png'), fullPage: !!full });
+  const vao = async (t, u) => { await dangNhapUI(t, u); await t.waitForTimeout(1000); await t.evaluate(() => diToi('vpp')); await t.waitForSelector(P + '.mv', { state: 'visible', timeout: 10000 }); };
+  const hop = async (t, w, n) => dung(await t.evaluate(() => document.documentElement.scrollWidth) <= w, n + ' không tràn ngang');
+  const bam = async (t, sel, cho) => { await t.click(P + sel); if (cho) await t.waitForSelector(P + cho, { timeout: 10000 }); };
+  const doiTT = tt => async () => m.sql('SELECT trang_thai t FROM vpp_phieu')[0].t === tt;
+  const choTT = async (t, tt) => { for (let i = 0; i < 50 && !(await doiTT(tt)()); i++) await t.waitForTimeout(100); bang(m.sql('SELECT trang_thai t FROM vpp_phieu')[0].t, tt); await t.waitForTimeout(400); };
+
+  const dt = await moTrinhDuyet(m, { width: 390, height: 844 }), mt = await moTrinhDuyet(m, { width: 1360, height: 900 });
   try {
-    const { trang, loiJS } = dt, K = '#mod_vpp ';
-    await dangNhapUI(trang, 'ql01');
-    await trang.waitForTimeout(1200); await trang.evaluate(() => diToi('vpp'));
-    await trang.waitForSelector(K + '.mv', { state: 'visible', timeout: 10000 });
-    await trang.click(K + '[data-moi]'); await trang.waitForSelector(K + '[data-sl]');
-    bang(await trang.$$eval(K + '[data-sl]', x => x.length), 33, '33 món');
-    
-    const o = trang.locator(K + 'input[data-sl]'); await o.nth(0).fill('5'); await o.nth(2).fill('20');
-    await trang.screenshot({ path: join(ANH_CHUP, 'vpp-1-lap-dien-thoai.png') });
-    dung(await trang.evaluate(() => document.documentElement.scrollWidth) <= 390, 'form không tràn ngang');
-    await trang.click(K + '[data-luu="gui"]');
-    await trang.waitForFunction(() => document.querySelector('#mod_vpp .mv-chip, #mod_vpp [data-mo]'), null, { timeout: 10000 });
-    bang(m.sql('SELECT COUNT(*) n FROM vpp_phieu')[0].n, 1, 'có 1 phiếu');
-    await trang.screenshot({ path: join(ANH_CHUP, 'vpp-2-ds-dien-thoai.png') });
-    bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
-  } finally { await dt.trinh.close(); }
-  const mt = await moTrinhDuyet(m, { width: 1360, height: 900 });
-  try {
-    await dangNhapUI(mt.trang, 'nsvpp'); await mt.trang.waitForTimeout(1000); await mt.trang.evaluate(() => diToi('vpp'));
-    await mt.trang.waitForSelector("#mod_vpp " + '.mv', { state: 'visible', timeout: 10000 });
-    await mt.trang.screenshot({ path: join(ANH_CHUP, 'vpp-3-nhan-su-may-tinh.png') });
-    await mt.trang.click("#mod_vpp " + '[data-th]'); await mt.trang.waitForTimeout(800);
-    await mt.trang.screenshot({ path: join(ANH_CHUP, 'vpp-4-tong-hop.png') });
-    await mt.trang.click("#mod_vpp " + '[data-ve]'); await mt.trang.waitForSelector("#mod_vpp " + '[data-ch]'); await mt.trang.click("#mod_vpp " + '[data-ch]'); await mt.trang.waitForSelector("#mod_vpp " + '#mvBat'); await mt.trang.waitForTimeout(300);
-    await mt.trang.screenshot({ path: join(ANH_CHUP, 'vpp-5-cai-dat.png') });
-    bang(mt.loiJS.length, 0, 'lỗi JS: ' + mt.loiJS.join(' | '));
-  } finally { await mt.trinh.close(); }
+    const t = dt.trang, n = mt.trang;
+    await vao(t, 'ql01'); await chup(t, '1-ds-dien-thoai'); await hop(t, 390, 'danh sách');
+    // Giỏ hàng: bấm ＋, vượt định mức phải có lý do, thiếu tồn thì chặn ngay và tô đỏ
+    await bam(t, '[data-moi]', '[data-sl]');
+    bang(await t.$$eval(P + '[data-sl]', x => x.length), 33, '33 món');
+    for (let i = 0; i < 3; i++) await t.click(`${P}[data-tang="${dm[0].id}"]`);
+    bang(await t.inputValue(`${P}[data-sl="${dm[0].id}"]`), '3');
+    await t.fill(`${P}[data-sl="${dm[2].id}"]`, '12');
+    dung(await t.isVisible(`${P}[data-mon="${dm[2].id}"] .bao`), 'báo vượt định mức ngay khi gõ');
+    dung(/2 món/.test(await t.textContent(P + '#mvSoMon')) && /1 món cần duyệt riêng/.test(await t.textContent(P + '#mvSoVuot')), 'thanh giỏ đếm đúng');
+    await chup(t, '2-gio-hang-dien-thoai'); await hop(t, 390, 'giỏ hàng');
+    await bam(t, '[data-luu="gui"]'); await t.waitForSelector(P + '.mv-mon.thieu');
+    bang(await t.$$eval(P + '.mv-mon.thieu', x => x.length), 2, 'tô đỏ 2 món chưa đếm tồn'); bang(m.sql('SELECT COUNT(*) n FROM vpp_phieu')[0].n, 0, 'chưa tạo phiếu');
+    await t.fill(`${P}[data-ton="${dm[0].id}"]`, '1'); await t.fill(`${P}[data-ton="${dm[2].id}"]`, '0');
+    // Tìm món không làm mất số đã nhập
+    await t.fill(P + '#mvTim', 'giay'); await t.fill(P + '#mvTim', '');
+    await t.click(P + '.mv-tabs [data-xemgio="1"]'); bang(await t.$$eval(P + '.mv-mon:not([hidden])', x => x.length), 2, 'xem giỏ còn 2 món'); await chup(t, '3-xem-gio');
+    await t.fill(`${P}[data-gc="${dm[2].id}"]`, 'Tháng này kiểm kê lớn'); await bam(t, '[data-luu="gui"]'); await choTT(t, 'cho_duyet');
+    await t.waitForSelector(P + '.mv-buoc'); await chup(t, '4-phieu-dien-thoai', true); await hop(t, 390, 'phiếu'); bang(ton('CN01', 0), 1, 'tồn đã ghi');
+
+    // Nhân sự (máy tính): duyệt thay cấp 1, phải chọn riêng cho món vượt
+    await vao(n, 'nsvpp'); await bam(n, '[data-loc=""]', '[data-mo]'); await chup(n, '5-nhan-su'); await bam(n, '[data-mo]', '[data-duyet1]');
+    await bam(n, '[data-duyet1]', '#mvLoiHd .mv-bad'); await chup(n, '6-duyet-rieng', true); await choTT(n, 'cho_duyet');
+    await n.locator(P + '.mv-nl:not([hidden]) input[value="dong_y"]').check(); await bam(n, '[data-duyet1]'); await choTT(n, 'cho_ns');
+    await bam(n, '[data-loc=""]', '[data-mo]'); await bam(n, '[data-mo]', '[data-nsduyet]');
+    await n.locator(P + '.mv-nl:not([hidden]) input[value="khong"]').check(); await bam(n, '[data-nsduyet]'); await choTT(n, 'da_duyet');
+    bang(m.sql('SELECT sl_duyet s FROM vpp_dong WHERE muc_id=?', dm[2].id)[0].s, 10, 'không đồng ý phần vượt thì hạ về định mức');
+    // Điều chuyển 2 từ chi nhánh còn dư ngay trên phiếu
+    await n.locator(P + '[data-dctu]').first().click(); await n.waitForSelector(P + '#mvDcSl'); bang(await n.inputValue(P + '#mvDcSl'), '3', 'điền sẵn số còn cần');
+    await n.fill(P + '#mvDcSl', '2'); await n.selectOption(P + '#mvDcTu', 'CN|CN02', { force: true }); await chup(n, '7-dieu-chuyen'); await bam(n, '[data-dcluu]', '[data-dat]');
+    await chup(n, '8-phieu-may-tinh', true); await bam(n, '[data-dat]'); await choTT(n, 'da_dat');
+
+    // Chi nhánh nhận điều chuyển rồi nhận hàng: tồn tự cập nhật hai bên
+    await bam(t, '[data-ve]', '[data-tai]'); await bam(t, '[data-loc="viec"]', '[data-dcnhan]'); await chup(t, '9-viec-cua-toi'); await hop(t, 390, 'thẻ điều chuyển');
+    await bam(t, '[data-dcnhan]'); await t.waitForSelector(P + '[data-dcnhan]', { state: 'detached' }); bang([ton('CN01', 0), ton('CN02', 0)].join(), '3,6', 'tồn sau điều chuyển');
+    await bam(t, '[data-mo]', '[data-nhan]'); await chup(t, '10-nhan-hang', true); await hop(t, 390, 'nhận hàng');
+    bang((await t.$$eval(P + '[data-slnhan]', x => x.map(e => e.value))).join(), '1,10', 'chỉ chờ phần mua mới');
+    await t.click(P + 'button[data-nhan]'); await choTT(t, 'da_nhan'); bang([ton('CN01', 0), ton('CN01', 2)].join(), '4,10', 'nhận xong tồn tự cộng');
+    // Kiểm kê
+    await bam(t, '[data-ve]', '[data-kk]'); await bam(t, '[data-kk]', '[data-kiem]'); await hop(t, 390, 'kiểm kê'); await t.fill(`${P}[data-kiem="${dm[5].id}"]`, '7'); await bam(t, '[data-kkluu]');
+    for (let i = 0; i < 30 && ton('CN01', 5) !== 7; i++) await t.waitForTimeout(100); bang(ton('CN01', 5), 7, 'lưu kiểm kê'); await t.waitForTimeout(400); await chup(t, '11-kiem-ke');
+
+    // Các màn của Nhân sự, máy tính rồi điện thoại
+    await bam(n, '[data-ve]', '[data-th]');
+    for (const [nut, cho, ten] of [['th', '[data-excel]', '12-tong-hop'], ['tk', '#mvTkTim', '13-ton-ca-chuoi'], ['dc', '[data-dctao]', '14-ds-dieu-chuyen'], ['dm', '[data-muc]', '15-dinh-muc'], ['ch', '#mvBat', '16-cai-dat']]) {
+      await bam(n, `[data-${nut}]`, cho); await n.waitForTimeout(300); await chup(n, ten); await hop(n, 1360, ten);
+      if (process.env.XLSX_BUNDLE && ['th', 'tk'].includes(nut)) { const [f] = await Promise.all([n.waitForEvent('download'), n.click(P + (nut === 'th' ? '[data-excel]' : '[data-tkexcel]'))]); await f.saveAs(join(ANH_CHUP, 'vpp-' + nut + '.xlsx')); }
+      await n.setViewportSize({ width: 390, height: 844 }); await n.waitForTimeout(250); await chup(n, ten + '-dt'); await hop(n, 390, ten + ' điện thoại'); await n.setViewportSize({ width: 1360, height: 900 });
+      if (nut === 'dm') {   // gõ dở mà bấm về thì hỏi, bấm Huỷ thì giữ nguyên chữ
+        await n.fill(`${P}[data-muc="${dm[1].id}"]`, '4'); let hoi = 0; n.once('dialog', d => { hoi++; d.dismiss(); }); await bam(n, '[data-ve]'); await n.waitForTimeout(300);
+        bang(hoi, 1, 'hỏi trước khi bỏ'); bang(await n.inputValue(`${P}[data-muc="${dm[1].id}"]`), '4', 'giữ số đang gõ');
+        await bam(n, '[data-dmmluu]'); for (let i = 0; i < 30 && !m.sql('SELECT 1 FROM vpp_dinh_muc WHERE muc_id=?', dm[1].id).length; i++) await n.waitForTimeout(100); await n.waitForTimeout(400);
+      }
+      if (nut === 'ch') { await n.locator(P + '[data-kydong]').first().click(); await n.waitForSelector(P + '[data-kydong]', { state: 'detached' }); }
+      await bam(n, '[data-ve]', '[data-th]');
+    }
+    // Kỳ đã đóng: chi nhánh chỉ còn phiếu đột xuất
+    await bam(t, '[data-ve]', '[data-tai]'); await bam(t, '[data-tai]'); await t.waitForTimeout(700); await bam(t, '[data-moi]', '#mvLoai'); bang(await t.inputValue(P + '#mvLoai'), 'dot_xuat', 'kỳ đóng thì mặc định đột xuất');
+    bang(dt.loiJS.concat(mt.loiJS).length, 0, 'lỗi JS: ' + dt.loiJS.concat(mt.loiJS).join(' | '));
+  } finally { await dt.trinh.close(); await mt.trinh.close(); }
 });
 
 await chayTatCa();
