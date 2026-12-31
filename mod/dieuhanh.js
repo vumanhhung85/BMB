@@ -238,10 +238,11 @@
       '<path d="' + vung + '" fill="url(#' + id + ')"/><path d="' + duong + '" fill="none" stroke="var(--m)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' + diem + nhan +
       (coDL ? '' : '<text x="' + W / 2 + '" y="' + (H / 2 - 6) + '" text-anchor="middle" style="font-size:12px">Chưa có số liệu</text>') + '</svg>';
   }
+  const tn = t => window.tenHT ? window.tenHT(t) : t;
   function bdCay(b) {
     const goc = b.phong.find(p => p.loai === 'cong_ty') || { ten: 'Ban giám đốc', truong: '', n: 0 };
     const phong = b.phong.filter(p => p !== goc);
-    const nut = (p, phu) => '<div class="nut"><b>' + esc(p.ten) + '</b><span>' + esc(p.truong ? p.truong : 'Chưa có trưởng') + ' · ' + esc(phu) + '</span></div>';
+    const nut = (p, phu) => '<div class="nut"><b>' + esc(p.ten) + '</b><span>' + esc(p.truong ? tn(p.truong) : 'Chưa có trưởng') + ' · ' + esc(phu) + '</span></div>';
     return '<div class="mdh-cay"><div class="goc">' + nut(goc, so(goc.n) + ' người') + '</div>' +
       (phong.length ? '<div class="tang">' + phong.map(p => nut(p, so(p.n) + ' người')).join('') + '</div>' : '') +
       (b.vung.length ? '<h6>Vùng chi nhánh</h6><div class="tang vung">' + b.vung.map(v => nut(v, so(v.n) + ' chi nhánh')).join('') + '</div>' : '') + '</div>';
@@ -316,7 +317,7 @@
       if (bp.loi) { h += '<div class="mdh-loi">Chưa tải được số liệu bộ phận này. Bấm Làm mới để thử lại.</div></div>'; return; }
       h += '<div class="mdh-cs">' + bp.chiSo.map(c => '<div style="--c:' + MUC[c.muc || ''][0] + '"><small>' + esc(c.k) + '</small>' + soDem(c.v) + '<span>' + esc(c.phu || '') + '</span></div>').join('') + '</div>';
       const bd = (bp.bieuDo || []).filter(b => BD[b.loai]);
-      h += '<div class="mdh-hai"><div><div class="mdh-bd"><h5>Cần chú ý</h5>' + (bp.canChu.length ? '<div class="mdh-viec">' + bp.canChu.map((v, i) => '<button type="button" data-bp="' + esc(bp.ma) + '" data-i="' + i + '" style="--c:' + MUC[v.muc || ''][0] + '"><div><b>' + esc(v.t) + '</b><span>' + esc(v.phu || '') + '</span></div></button>').join('') + '</div>' : '<div class="mdh-trong">Không có việc gì cần chú ý.</div>') + '</div></div>' +
+      h += '<div class="mdh-hai"><div><div class="mdh-bd"><h5>Cần chú ý</h5>' + (bp.canChu.length ? '<div class="mdh-viec">' + bp.canChu.map((v, i) => '<button type="button" data-bp="' + esc(bp.ma) + '" data-i="' + i + '" style="--c:' + MUC[v.muc || ''][0] + '"><div><b>' + esc(tn(v.t)) + '</b><span>' + esc(v.phu || '') + '</span></div></button>').join('') + '</div>' : '<div class="mdh-trong">Không có việc gì cần chú ý.</div>') + '</div></div>' +
         '<div>' + bd.map(b => '<div class="mdh-bd"><h5>' + esc(b.ten) + '</h5>' + BD[b.loai](b) + '</div>').join('') + '</div></div></div>';
     });
     const vpCu = K.querySelector('#mdhVP');
