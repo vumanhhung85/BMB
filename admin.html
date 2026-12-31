@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.30-13">
+<meta name="bmb-phien-ban" content="2026.12.31-1">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -446,6 +446,26 @@ body.vt-admin #hBranch{display:none}
   :root[data-palette="lq"] .fab-chinh{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff}
   @media (prefers-reduced-motion:reduce){header.hdr,.fab-chinh{transition:none}}
 }
+
+/* ══ TRÒ CHUYỆN NỘI BỘ (31/12/2026, mod/trochuyen.js) ══
+   Bong bóng + khung chat. Máy tính: khung dính bên phải (nội dung dịch sang trái để không bị che). Điện thoại: bong bóng nằm trên nút chính nổi, kéo đi đâu cũng được
+   (nhớ vị trí), bấm vào thì mở toàn màn hình. Nền khung ĐẶC, không làm mờ; bong bóng chỉ lắc khi có tin mới. Phần bên trong khung do module tự thêm CSS. */
+#tcBong{display:none;position:fixed;right:20px;bottom:20px;z-index:118;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;color:#fff;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#7c3aed,#ec4899);box-shadow:0 14px 28px -10px rgba(124,58,237,.85),inset 0 1px 0 rgba(255,255,255,.5);touch-action:none;padding:0;-webkit-tap-highlight-color:transparent}
+#tcBong.hien{display:flex}
+#tcBong svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#tcBong .tc-so{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;border-radius:11px;padding:0 5px;box-sizing:border-box;background:#ef4444;color:#fff;font:800 12px/18px system-ui,sans-serif;
+  display:none;align-items:center;justify-content:center;border:2px solid var(--surface);pointer-events:none}
+#tcBong.co-tin{animation:tcNay .7s ease 3}
+body.tc-mo #tcBong{display:none!important}
+#tcKhung{display:none;position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100vw;z-index:140;background:var(--surface);border-left:1px solid var(--line);box-shadow:-16px 0 38px -26px rgba(45,20,80,.55)}
+body.tc-mo #tcKhung{display:block}
+@media(min-width:1100px){body.tc-mo{padding-right:380px;transition:padding-right .2s ease}}
+@media(max-width:767px){
+  #tcBong{right:14px;bottom:calc(166px + env(safe-area-inset-bottom,0px));width:54px;height:54px}
+  #tcKhung{width:100%;border-left:0;z-index:170}
+}
+@media (prefers-reduced-motion:reduce){body.tc-mo{transition:none}}
 
 /* ══ TAB NHIỀU MÀU + THANH TAB ĐIỆN THOẠI 5 Ô (30/12/2026) ══
    Mỗi mục một màu (--tc1 → --tc2); biểu tượng nằm trong ô gradient để nhìn là phân biệt được ngay. Dùng chung cho hàng tab, thanh bên admin,
@@ -1038,6 +1058,8 @@ select.ln-goc{display:none!important}
   </div>
 </header>
 <button type="button" class="fab-chinh" id="fabChinh" aria-hidden="true" tabindex="-1" onclick="bamFabChinh()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="fabNhan"></span></button>
+<button type="button" id="tcBong" aria-label="Trò chuyện nội bộ" title="Trò chuyện" onclick="bamBongTroChuyen()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.6-.8L3 20l1.2-4.6A8.3 8.3 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg><span class="tc-so" id="tcSo"></span></button>
+<aside id="tcKhung" aria-label="Trò chuyện nội bộ"></aside>
 <div class="bt-mask" id="btMask" onclick="dongBangThem()"></div>
 <div class="bt-sheet" id="bangThem" role="dialog" aria-modal="true" aria-label="Các mục khác" aria-hidden="true">
   <div class="bt-grip"></div><h3 class="bt-h">Các mục khác</h3><div class="bt-luoi" id="btLuoi"></div>
@@ -2481,6 +2503,7 @@ function napModule(k){
 /* Module PHỤ (không phải tab): nạp khi cần, vd hộp "Phân quyền" (mod/quyen.js). Cùng cầu nối MOD_CTX. */
 const MODULES_PHU = {
   quyen: { src:'mod/quyen.js', ten:'Phân quyền' },
+  trochuyen: { src:'mod/trochuyen.js', ten:'Trò chuyện nội bộ' },   // 31/12/2026: khung chat bên phải / bong bóng điện thoại — xem khối TRÒ CHUYỆN bên dưới
   huongdan: { src:'mod/huongdan.js', ten:'Hướng dẫn' },   // 30/12/2026: nút ❓ mọi tab, Có gì mới, robot Thanh toán — xem moHuongDan()
   baotri: { src:'mod/baotri.js', ten:'Bảo trì · Sự cố' },   // 24/11/2026 — nạp ngay khi đăng nhập nếu thấy được Bảo trì, xem napBaoTri()
 };
@@ -2564,6 +2587,113 @@ async function apiTepLon(payload){
   }catch(e){ throw new Error(e.name === 'AbortError' ? 'QUA_HAN' : 'MAT_MANG'); }
   finally{ clearTimeout(hen); }
 }
+/* ─── TRÒ CHUYỆN NỘI BỘ (31/12/2026, mod/trochuyen.js) ───
+   Vỏ chỉ giữ phần NHẸ: bong bóng, số chưa đọc, 1 kết nối tức thì (WebSocket, chỉ khi tab đang hiện) để báo tin mới. Cả giao diện chat nằm trong module, tải khi bấm lần đầu.
+   Chưa có kết nối tức thì (máy chủ chưa bật Durable Object, hoặc rớt mạng) thì hỏi số chưa đọc mỗi phút. Tab ẩn thì ngắt kết nối (đỡ pin, và máy chủ biết mà gửi thông báo đẩy).
+   Bật / tắt theo người do admin đặt trong ⚙ của khung chat (máy chủ trả bat=false thì không hiện gì với nhân viên). */
+const TC = { bat:false, quanLy:false, laTruong:false, chinhSach:null, chua:0, ws:null, hen:null, ping:null, lan:0, hoi:null, mo:false, nac:0, toast:0, ngat:null };
+const tcPhone = () => window.matchMedia('(max-width:767px)').matches;
+function tcVe(){
+  const b = $('tcBong'); if(!b) return;
+  b.classList.toggle('hien', !!(SESSION && !CHI_MAIL && !SESSION.xemNhu && (TC.bat || TC.quanLy)));
+  const n = $('tcSo'); n.textContent = TC.chua > 99 ? '99+' : String(TC.chua || ''); n.style.display = TC.chua ? 'flex' : 'none';
+  try{ if(navigator.setAppBadge) (TC.chua ? navigator.setAppBadge(TC.chua) : navigator.clearAppBadge()).catch(()=>{}); }catch(e){}
+}
+async function tcHoiSo(){
+  if(!SESSION || CHI_MAIL) return;
+  try{
+    const j = await api({ action:'tc_toi' }, { nen:true });
+    if(!j || !j.ok) return;
+    TC.bat = !!j.bat; TC.quanLy = !!j.quanLy; TC.laTruong = !!j.laTruong; TC.chinhSach = j.chinhSach || null;
+    TC.chua = j.soChuaDoc || 0; tcVe();
+    if(TC.bat) tcNoiSong();
+  }catch(e){}
+}
+function khoiDongTroChuyen(){
+  if(!SESSION || CHI_MAIL || SESSION.xemNhu) return;
+  tcViTri(); tcHoiSo(); clearInterval(TC.hoi);
+  TC.hoi = setInterval(() => { if(!document.hidden && (!TC.ws || TC.ws.readyState !== 1)) tcHoiSo(); }, 60000);
+  try{ const u = new URL(location.href), c = u.searchParams.get('chat'); if(c){ u.searchParams.delete('chat'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); setTimeout(() => moTroChuyen(c), 1500); } }catch(e){}
+}
+async function tcNoiSong(){
+  if(!TC.bat || !SESSION || document.hidden || typeof WebSocket !== 'function') return;
+  if(TC.ws && TC.ws.readyState < 2) return;
+  clearTimeout(TC.hen);
+  let ve = ''; try{ const j = await api({ action:'tc_song_ve' }, { nen:true }); ve = (j && j.ve) || ''; }catch(e){}
+  if(!ve || !/^https?:/.test(CFG.API)) return;   // chưa có kết nối tức thì: vẫn hỏi số chưa đọc mỗi phút như trên
+  let ws; try{ ws = new WebSocket(CFG.API.replace(/^http/, 'ws') + '/tc-song?v=' + encodeURIComponent(ve)); }catch(e){ return tcHenLai(); }
+  TC.ws = ws;
+  ws.onopen = () => { TC.lan = 0; clearInterval(TC.ping); TC.ping = setInterval(() => { try{ ws.readyState === 1 && ws.send('ping'); }catch(e){} }, 45000); tcHoiSo(); };
+  ws.onmessage = e => { if(e.data === 'pong') return; let d; try{ d = JSON.parse(e.data); }catch(x){ return; } if(d && d.loai) tcNhan(d); };
+  ws.onclose = () => { if(TC.ws !== ws) return; TC.ws = null; clearInterval(TC.ping); if(TC.bat && !document.hidden) tcHenLai(); };
+  ws.onerror = () => { try{ ws.close(); }catch(e){} };
+}
+function tcHenLai(){ clearTimeout(TC.hen); TC.lan = Math.min(TC.lan + 1, 6); TC.hen = setTimeout(tcNoiSong, Math.min(60000, 2000 * 2 ** TC.lan) * (0.75 + Math.random() * 0.5)); }
+function tcNgat(){ clearTimeout(TC.hen); clearInterval(TC.ping); const w = TC.ws; TC.ws = null; if(w){ try{ w.close(1000); }catch(e){} } }
+document.addEventListener('visibilitychange', () => {
+  if(!SESSION || !TC.bat) return;
+  clearTimeout(TC.ngat);
+  if(document.hidden) TC.ngat = setTimeout(tcNgat, 20000);   // ẩn quá 20 giây thì ngắt: máy chủ thấy không còn ai mở app sẽ gửi thông báo đẩy
+  else { tcHoiSo(); }
+});
+function tcNhan(d){
+  const m = window.BMB_MOD && window.BMB_MOD.trochuyen;
+  if(m) try{ m.nhan(d); }catch(e){}
+  if(d.loai === 'tin'){
+    if(d.tu === (SESSION && SESSION.user ? SESSION.user.toLowerCase() : '')) return;
+    if(m && m.dangXem(d.cuoc)) return;
+    TC.chua++; tcVe();
+    const b = $('tcBong'); if(b && !TC.mo){ b.classList.remove('co-tin'); void b.offsetWidth; b.classList.add('co-tin'); }
+    if(!TC.mo && Date.now() - TC.toast > 3000){ TC.toast = Date.now(); toast('💬 ' + (d.kieu === 'dm' ? d.tuTen : (d.tenCuoc || 'Nhóm') + ' · ' + d.tuTen) + ': ' + (d.nd ? d.nd.slice(0, 70) : '📎 Tệp đính kèm')); }
+  } else if(d.loai === 'doc' || d.loai === 'ds' || d.loai === 'thu_hoi') tcHoiSo();
+}
+/* Bong bóng: kéo được, nhớ vị trí (chỉ nhớ theo thiết bị, trong localStorage). Kéo xong tự dính vào cạnh trái / phải gần nhất. */
+function tcViTri(){
+  const b = $('tcBong'); if(!b || b._keo) return; b._keo = true;
+  const luu = () => { try{ return JSON.parse(localStorage.getItem('bmb_tc_vt') || 'null'); }catch(e){ return null; } };
+  const ap = v => { if(!v) return; const w = innerWidth, h = innerHeight, kt = b.offsetWidth || 56;
+    b.style.right = 'auto'; b.style.bottom = 'auto'; b.style.left = (v.t ? 10 : w - kt - 10) + 'px'; b.style.top = Math.max(60, Math.min(h - kt - 70, v.y)) + 'px'; };
+  ap(luu());
+  let bd = null, daKeo = false;
+  b.addEventListener('pointerdown', e => { const r = b.getBoundingClientRect(); bd = { x:e.clientX, y:e.clientY, l:r.left, t:r.top }; daKeo = false; try{ b.setPointerCapture(e.pointerId); }catch(x){} });
+  b.addEventListener('pointermove', e => {
+    if(!bd) return; const dx = e.clientX - bd.x, dy = e.clientY - bd.y;
+    if(!daKeo && Math.hypot(dx, dy) < 8) return; daKeo = true;
+    b.style.right = 'auto'; b.style.bottom = 'auto'; b.style.left = Math.max(4, Math.min(innerWidth - b.offsetWidth - 4, bd.l + dx)) + 'px'; b.style.top = Math.max(50, Math.min(innerHeight - b.offsetHeight - 4, bd.t + dy)) + 'px';
+  });
+  const xong = () => { if(!bd) return; if(daKeo){ const r = b.getBoundingClientRect(), v = { t: r.left + r.width / 2 < innerWidth / 2 ? 1 : 0, y: r.top }; try{ localStorage.setItem('bmb_tc_vt', JSON.stringify(v)); }catch(e){} ap(v); b._vuaKeo = Date.now(); } bd = null; };
+  b.addEventListener('pointerup', xong); b.addEventListener('pointercancel', xong);
+  addEventListener('resize', () => ap(luu()));
+}
+const TC_CTX = Object.assign({}, MOD_CTX, {
+  dong: () => dongTroChuyen(),
+  // Trên điện thoại mỗi lớp (danh sách → cuộc trò chuyện → tệp…) mượn 1 nấc lịch sử để nút Back lùi từng lớp; máy tính không mượn (Back vẫn là Back của app)
+  moModalCoBack: () => { if(tcPhone()){ TC.nac++; moModalCoBack(); } },
+  dongModalCoBack: () => { if(tcPhone() && TC.nac > 0){ TC.nac--; dongModalCoBack(); } },
+  baoCaiDat: () => tcHoiSo()
+});
+async function moTroChuyen(cuoc){
+  if(!SESSION || CHI_MAIL) return;
+  try{
+    const m = await napModulePhu('trochuyen');
+    const lanDau = !TC.mo;
+    TC.mo = true; document.body.classList.add('tc-mo');
+    if(lanDau && tcPhone()){ TC.nac++; moModalCoBack(); }
+    m.mo(TC_CTX, { bat:TC.bat, quanLy:TC.quanLy, laTruong:TC.laTruong, chinhSach:TC.chinhSach });
+    if(cuoc) m.vaoCuoc(cuoc);
+  }catch(e){ if(e && e.message !== 'BAN_CU') toast('Chưa mở được Trò chuyện. Kiểm tra mạng rồi thử lại.','bad'); }
+}
+function dongTroChuyen(tuBack){
+  if(!TC.mo) return;
+  TC.mo = false; document.body.classList.remove('tc-mo');
+  if(!tuBack){ while(TC.nac > 0){ TC.nac--; dongModalCoBack(); } } else TC.nac = Math.max(0, TC.nac - 1);
+  tcHoiSo();
+}
+function bamBongTroChuyen(){
+  const b = $('tcBong'); if(b && b._vuaKeo && Date.now() - b._vuaKeo < 400) return;   // vừa kéo xong, không tính là bấm
+  moTroChuyen();
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const d = e.data || {}; if(d.t === 'chat') moTroChuyen(d.cuoc); });
 async function moModule(k){
   const khung = $('mod_'+k), view = MOD_VIEW_CHO; MOD_VIEW_CHO = '';
   if(!khung.firstChild) khung.innerHTML = '<div class="empty"><div class="big">⏳</div>Đang mở '+esc(MODULES[k].ten)+'…</div>';
@@ -3208,7 +3338,7 @@ async function chanBamKep(btn, fn, ...args){
  *   - 'login': tuy là action ghi (tạo/cập nhật phiên đăng nhập) nhưng GHI ĐÈ theo thietBi, gửi lại
  *     nhiều lần với cùng thiết bị không bao giờ tạo phiên trùng → an toàn tự thử lại như action đọc.
  *  (Đã bỏ nhánh BAN_DANG_BAN_THU_LAI — mã lỗi riêng của khoá ghi GAS, Worker + D1 không dùng, 24/09/2026.) */
-const ACTION_CHI_DOC = ['khoi_dong','ht_toi','ht_ds','ht_hoi','ht_goi_y','ht_nhom','ht_chan_ds','ht_song_ve','list','suco_list','suco_lichsu','suco_list_da_xoa','kythuat_list',
+const ACTION_CHI_DOC = ['khoi_dong','tc_toi','tc_ds','tc_tin_ds','tc_nguoi','tc_tep_ds','tc_tep_link','tc_song_ve','tc_cai_dat_xem','ht_toi','ht_ds','ht_hoi','ht_goi_y','ht_nhom','ht_chan_ds','ht_song_ve','list','suco_list','suco_lichsu','suco_list_da_xoa','kythuat_list',
   'kythuat_vitri_list','loaisuco_list','taikhoan_list','chinhanh_list','telegram_thongtin',
   'truycap_thongke','truycap_thongke_trangchu'];
 const API_TIMEOUT_MS = 15000;   // Worker thường phản hồi <1 giây; 15 giây là đủ rộng cho mạng 4G yếu (GAS cũ cần 25 giây)
@@ -3784,6 +3914,7 @@ async function enterApp(){
   ['click','keydown','scroll','touchstart'].forEach(e=>document.addEventListener(e,resetIdle,{passive:true}));
 
   await khoiDongDuLieu();   // 1 lượt gọi duy nhất thay cho 8 lượt rời rạc như trước
+  setTimeout(khoiDongTroChuyen, 1800);   // Trò chuyện: bong bóng + số chưa đọc (nhẹ), phần giao diện chỉ tải khi bấm
   setTimeout(khoiDongHuongDan, 2500);   // Hướng dẫn: chấm đỏ nút ❓ + ô Có gì mới — sau khi trang đã vẽ xong
   // Nạp ngầm thư viện Excel lúc trình duyệt rảnh — tới lúc bấm nút Excel là đã sẵn, không phải chờ.
   if(!isKyThuat()) (window.requestIdleCallback || (f => setTimeout(f, 4000)))(() => napXLSX().catch(()=>{}));
@@ -4541,6 +4672,7 @@ function logout(reason){
   }
   localStorage.removeItem(CFG.PREFIX+'s');
   try{ window.BMB_MOD && window.BMB_MOD.huongdan && window.BMB_MOD.huongdan.don(); }catch(e){}
+  try{ tcNgat(); localStorage.removeItem('bmb_tc_vt'); }catch(e){}
   if(reason) sessionStorage.setItem(CFG.PREFIX+'logoutMsg', reason);
   location.reload();
 }
@@ -5077,6 +5209,11 @@ function dongModalTrenCungKhiBack(){   // trả về true nếu vừa đóng đ�
   if(dangNhap && dangDo(dangNhap) && !hoiBo()){ history.pushState({ bmbModal:true }, ''); return true; }
   if($('modalOverlay').style.display === 'flex'){ closeLichSu(); NGAN_XEP_MODAL = Math.max(0,NGAN_XEP_MODAL-1); return true; }
   if(bangThemMo()){ dongBangThem(true); NGAN_XEP_MODAL = Math.max(0,NGAN_XEP_MODAL-1); return true; }
+  if(TC.mo && TC.nac > 0 && tcPhone()){   // Trò chuyện (điện thoại): Back lùi từng lớp trong khung, hết lớp thì đóng khung
+    const mt = window.BMB_MOD && window.BMB_MOD.trochuyen;
+    if(mt && mt.dongKhiBack()) TC.nac = Math.max(0, TC.nac - 1); else dongTroChuyen(true);
+    NGAN_XEP_MODAL = Math.max(0,NGAN_XEP_MODAL-1); return true;
+  }
   if(dongModuleKhiBack()){ NGAN_XEP_MODAL = Math.max(0,NGAN_XEP_MODAL-1); return true; }
   return false;
 }
