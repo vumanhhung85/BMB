@@ -229,20 +229,20 @@
   const dcToi = () => DC.filter(c => c.duocNhan);
   const locDs = () => DS.filter(p => LOC === 'viec' ? p.canToi : !LOC ? true : (LOC_TT[LOC] || []).includes(p.trangThai));
   function veDs() {
-    const q = TQ.quyen, ds = locDs(), dc = dcToi(), nViec = DS.filter(p => p.canToi).length + dc.length, b = (k, n) => `<button class="btn btn-sm" type="button" data-${k}>${n}</button>`;
+    const q = TQ.quyen, ds = locDs(), dc = dcToi(), nViec = DS.filter(p => p.canToi).length + dc.length, b = (k, n, hd) => `<button class="btn btn-sm" type="button" data-${k}${hd ? ` data-hd="${hd}"` : ''}>${n}</button>`;
     K.innerHTML = `<div class="mv">${veKy()}
       ${q.nhanSu && !TQ.cai.bat ? '<div class="mv-canh">⚠️ Mục này đang <b>chưa mở</b> cho chi nhánh và bộ phận: chỉ người được tick quyền dùng được. Bật ở ⚙️ Kỳ, danh mục, cài đặt.</div>' : ''}
-      <div class="mv-nut">${TQ.donViLap.length ? '<button class="btn btn-y" type="button" data-moi>🛒 Đăng ký văn phòng phẩm</button>' : ''}
-        ${TQ.donViKho.length && (q.lap || q.duyet) ? b('kk', '📋 Kiểm kê tồn kho') : ''}
-        ${q.nhanSu || q.xem ? b('th', '📊 Tổng hợp & mua') + b('tk', '🏬 Tồn kho cả chuỗi') : ''}${q.nhanSu || q.xem || DC.length ? b('dc', '🔁 Điều chuyển') : ''}
-        ${q.nhanSu ? b('dm', '🎯 Định mức') + b('ch', '⚙️ Kỳ, danh mục, cài đặt') : ''}${b('tai', '↻ Tải lại')}</div>
-      <div class="mv-tabs">${NHOM_LOC.map(([k, n]) => `<button type="button" data-loc="${k}" class="${LOC === k ? 'on' : ''}">${n}${k === 'viec' && nViec ? `<span class="n">${nViec}</span>` : ''}</button>`).join('')}</div>
+      <div class="mv-nut">${TQ.donViLap.length ? '<button class="btn btn-y" type="button" data-moi data-hd="vpp-moi">🛒 Đăng ký văn phòng phẩm</button>' : ''}
+        ${TQ.donViKho.length && (q.lap || q.duyet) ? b('kk', '📋 Kiểm kê tồn kho', 'vpp-kk') : ''}
+        ${q.nhanSu || q.xem ? b('th', '📊 Tổng hợp & mua', 'vpp-th') + b('tk', '🏬 Tồn kho cả chuỗi') : ''}${q.nhanSu || q.xem || DC.length ? b('dc', '🔁 Điều chuyển') : ''}
+        ${q.nhanSu ? b('dm', '🎯 Định mức', 'vpp-dm') + b('ch', '⚙️ Kỳ, danh mục, cài đặt', 'vpp-ch') : ''}${b('tai', '↻ Tải lại')}</div>
+      <div class="mv-tabs">${NHOM_LOC.map(([k, n]) => `<button type="button" data-loc="${k}" class="${LOC === k ? 'on' : ''}"${k === 'viec' ? ' data-hd="vpp-viec"' : ''}>${n}${k === 'viec' && nViec ? `<span class="n">${nViec}</span>` : ''}</button>`).join('')}</div>
       <div class="mv-luoi">${LOC === 'viec' || !LOC ? dc.map(veDcThe).join('') : ''}${ds.map(veThe).join('')}</div>
       ${ds.length || (dc.length && (LOC === 'viec' || !LOC)) ? '' : `<div class="mv-trong"><div class="big">📭</div><div>${LOC === 'viec' ? 'Hiện không có phiếu nào đang chờ bạn.' : 'Chưa có phiếu nào.'}</div></div>`}</div>`;
   }
   function veThe(p) {
     const m = (TT[p.trangThai] || [])[1] || '#64748b';
-    return `<div class="mv-the" style="--m:${m}" data-mo="${p.id}"><h4>${esc(p.donViTen)}</h4>
+    return `<div class="mv-the" style="--m:${m}" data-mo="${p.id}" data-hd="vpp-the-${p.trangThai}" role="button" tabindex="0"><h4>${esc(p.donViTen)}</h4>
       <div class="mv-dong">${chip(p.trangThai)}${p.canToi ? '<span class="mv-toi">Việc của bạn</span>' : ''}${p.soNgoaiLe && ['cho_duyet', 'cho_ns'].includes(p.trangThai) ? `<span class="mv-rieng">⚠️ ${p.soNgoaiLe} món duyệt riêng</span>` : ''}</div>
       <div class="mv-dong">🧾 ${esc(p.ma)} · ${esc(p.loaiTen)} · ${esc(thang(p.ky))}</div>
       <div class="mv-dong">📝 ${p.soDong} món · 👤 ${nguoi(p.nguoiLapTen, p.nguoiLap)} · ${esc(gio(p.capNhatLuc))}</div></div>`;
@@ -279,8 +279,8 @@
   function veMon(x) {
     const f = FORM, s = soMon(x.id), sl = f.sl[x.id] == null ? '' : f.sl[x.id], ton = f.ton[x.id] != null ? f.ton[x.id] : s.daKiem ? s.ton : '';
     return `<div class="mv-mon" data-mon="${x.id}" data-tenk="${esc(khongDau(x.ten))}">${hinh(x)}<div><b class="ten">${esc(x.ten)}</b> <small>/ ${esc(x.dvt)}</small>${veSo(s, SO.suaTon)}</div>
-      <div class="mv-hang">${SO.suaTon ? `<label class="o">Tồn thực tế<input type="number" inputmode="numeric" min="0" max="9999" data-ton="${x.id}" value="${esc(ton)}" placeholder="${s.ton == null ? 'đếm' : 'cũ: ' + s.ton}"></label>` : '<span></span>'}
-        <div class="mv-tang"><button type="button" data-giam="${x.id}" aria-label="Bớt ${esc(x.ten)}">−</button><input type="number" inputmode="numeric" min="0" max="9999" step="1" data-sl="${x.id}" value="${esc(sl)}" placeholder="0" aria-label="Số lượng ${esc(x.ten)}"><button type="button" data-tang="${x.id}" aria-label="Thêm ${esc(x.ten)}">＋</button></div></div>
+      <div class="mv-hang">${SO.suaTon ? `<label class="o" data-hd="vpp-ton">Tồn thực tế<input type="number" inputmode="numeric" min="0" max="9999" data-ton="${x.id}" value="${esc(ton)}" placeholder="${s.ton == null ? 'đếm' : 'cũ: ' + s.ton}"></label>` : '<span></span>'}
+        <div class="mv-tang" data-hd="vpp-sl"><button type="button" data-giam="${x.id}" aria-label="Bớt ${esc(x.ten)}">−</button><input type="number" inputmode="numeric" min="0" max="9999" step="1" data-sl="${x.id}" value="${esc(sl)}" placeholder="0" aria-label="Số lượng ${esc(x.ten)}"><button type="button" data-tang="${x.id}" aria-label="Thêm ${esc(x.ten)}">＋</button></div></div>
       <div class="bao" hidden></div><input class="gc" data-gc="${x.id}" maxlength="300" value="${esc(f.gc[x.id] || '')}" aria-label="Ghi chú ${esc(x.ten)}"></div>`;
   }
   /** Cập nhật thẻ món theo số đang gõ (không vẽ lại để khỏi mất con trỏ). */
@@ -307,7 +307,7 @@
     K.innerHTML = `<div class="mv" id="mvForm">${veHero(moi ? 'Chọn món và số lượng cần cấp như bỏ hàng vào giỏ, rồi gửi duyệt.' : 'Sửa phiếu ' + esc(CT.phieu.ma) + '.')}
       <div class="mv-nut">${nutVe()}</div>
       ${CT && CT.phieu.traVe ? `<div class="mv-bad">↩️ Bị trả về bởi ${nguoi(CT.phieu.traVe.ten, CT.phieu.traVe.boi)}: ${esc(CT.phieu.traVe.lyDo)}</div>` : ''}
-      <div class="mv-pan"><div class="mv-luoi2">
+      <div class="mv-pan" data-hd="vpp-dau"><div class="mv-luoi2">
         <label class="o">Chi nhánh / Bộ phận${moi ? `<select id="mvDv" data-tim>${optDv(TQ.donViLap, f.kieu + '|' + f.donVi)}</select>` : `<input value="${esc(f.tenDonVi)}" disabled>`}</label>
         <label class="o">Loại đăng ký<select id="mvLoai" ${moi ? '' : 'disabled'}><option value="dinh_ky" ${f.loai === 'dinh_ky' ? 'selected' : ''} ${k || !moi ? '' : 'disabled'}>${moi ? 'Định kỳ ' + (k ? thang(k.ky).toLowerCase() : '(kỳ đang đóng)') : 'Định kỳ ' + thang(f.ky).toLowerCase()}</option><option value="dot_xuat" ${f.loai === 'dot_xuat' ? 'selected' : ''}>Phát sinh đột xuất</option></select></label></div>
         <label class="o" style="margin-top:10px">${f.loai === 'dot_xuat' ? 'Lý do phát sinh đột xuất (bắt buộc)' : 'Ghi chú chung (không bắt buộc)'}<textarea id="mvLy" maxlength="400">${esc(f.lyDo)}</textarea></label>
@@ -319,7 +319,7 @@
           <input type="number" inputmode="numeric" min="0" max="9999" data-ks value="${esc(x.sl)}" placeholder="SL" aria-label="Số lượng"><input data-kg value="${esc(x.ghiChu)}" maxlength="300" placeholder="Lý do cần món này" aria-label="Lý do"><button class="btn btn-sm" type="button" data-kxoa="${i}" aria-label="Bỏ món">✕</button></div>`).join('')}
         <button class="btn btn-sm" type="button" data-kthem>＋ Thêm món ngoài danh mục</button></div>
       <div id="mvLoiForm"></div>
-      <div class="mv-gio"><span class="n"><i id="mvSoMon">🛒 0 món</i><small id="mvSoVuot"></small></span><button class="btn btn-sm" type="button" data-xemgio="1">Xem giỏ</button><button class="btn btn-sm" type="button" data-luu="nhap">💾 Lưu nháp</button><button class="btn btn-y btn-sm" type="button" data-luu="gui">📨 Gửi duyệt</button></div></div>`;
+      <div class="mv-gio"><span class="n"><i id="mvSoMon">🛒 0 món</i><small id="mvSoVuot"></small></span><button class="btn btn-sm" type="button" data-xemgio="1">Xem giỏ</button><button class="btn btn-sm" type="button" data-luu="nhap">💾 Lưu nháp</button><button class="btn btn-y btn-sm" type="button" data-luu="gui" data-hd="vpp-gui">📨 Gửi duyệt</button></div></div>`;
     K.querySelectorAll('.mv-mon').forEach(capNhatMon); capNhatGio(); locMon();
   }
   const dongTuForm = () => [
@@ -340,7 +340,7 @@
     if (kiem) r += `<label class="o">Tồn thực tế<input type="number" inputmode="numeric" min="0" max="9999" data-tond="${d.mucId}" value="${d.daKiem ? d.ton : ''}" placeholder="${d.ton == null ? 'đếm' : 'cũ: ' + d.ton}"></label>`;
     if (sua) r += `<label class="o">Số duyệt<input type="number" inputmode="numeric" min="0" max="9999" data-duyet="${d.id}" value="${d.slDuyet}"></label>`;
     if (t.nhan && can > 0) r += `<label class="o">Tổng đã nhận dùng được<input type="number" inputmode="numeric" min="0" max="9999" data-slnhan="${d.id}" value="${can}"></label><label class="o">Kết quả<select data-kq="${d.id}">${Object.keys(KQ).map(k => `<option value="${k}">${KQ[k]}</option>`).join('')}</select></label><label class="o rong">Ghi chú<input data-ngc="${d.id}" maxlength="300" placeholder="Bắt buộc nếu thiếu / sai / hỏng"></label>`;
-    if (t.dieuChuyen && d.mucId && can > 0) r += `<button class="btn btn-sm" type="button" data-dctu="${d.id}">🔁 Lấy từ đơn vị khác</button>`;
+    if (t.dieuChuyen && d.mucId && can > 0) r += `<button class="btn btn-sm" type="button" data-dctu="${d.id}" data-hd="vpp-dctu">🔁 Lấy từ đơn vị khác</button>`;
     const nl = sua ? `<div class="mv-nl" data-nl="${d.id}" data-con="${d.mucId ? (d.conLai == null ? '' : d.conLai) : 'ngoai'}" hidden><span></span><br><label><input type="radio" name="mvnl${d.id}" value="dong_y"> Đồng ý riêng</label><label><input type="radio" name="mvnl${d.id}" value="khong"> Không đồng ý</label></div>`
       : (d.nlCap1 || d.nlNs) ? `<div class="mv-nl">${d.mucId ? 'Vượt định mức' : 'Ngoài danh mục'}: ${[d.nlCap1 && 'cấp 1 ' + QD[d.nlCap1], d.nlNs && 'Nhân sự ' + QD[d.nlNs]].filter(Boolean).join(', ')}.</div>` : '';
     return `<div class="mv-d ${d.ngoaiLe ? 'rieng' : ''}">${hinh(monDm(d.mucId) || d, true)}<div><b>${esc(d.ten)}</b> <small>/ ${esc(d.dvt)}</small>${d.ngoaiLe ? ` <span class="mv-rieng">${d.mucId ? 'Vượt định mức' : 'Ngoài danh mục'}</span>` : ''}${d.mucId ? veSo(d) : ''}${d.ghiChu ? `<div class="mv-dong">💬 ${esc(d.ghiChu)}</div>` : ''}${d.nhanGhiChu && !t.nhan ? `<div class="mv-dong">📦 ${esc(d.nhanGhiChu)}</div>` : ''}
@@ -366,7 +366,7 @@
         ${p.dat ? `<div class="mv-dong">🚚 ${ai(p.dat, 'Mua / giao hàng')}${p.dat.ngayGiao ? ' · dự kiến giao ' + esc(ngay(p.dat.ngayGiao)) : ''}${p.dat.ghiChu ? ' · ' + esc(p.dat.ghiChu) : ''}</div>` : ''}
         ${p.nhan ? `<div class="mv-dong">🏁 ${ai(p.nhan, 'Xác nhận nhận hàng')}${p.nhan.ghiChu ? ' · ' + esc(p.nhan.ghiChu) : ''}</div>` : ''}
         ${p.xuLy ? `<div class="mv-ok">🛠 ${ai(p.xuLy, 'Nhân sự xử lý')}: ${esc(p.xuLy.ghiChu)}</div>` : ''}</div>
-      <div class="mv-pan"><h3>Các món (${dg.length})</h3>${dg.map(d => veDong(d, t, coNhan)).join('')}</div>
+      <div class="mv-pan" data-hd="vpp-mon"><h3>Các món (${dg.length})</h3>${dg.map(d => veDong(d, t, coNhan)).join('')}</div>
       ${veAnh(t)}${veHanhDong(p, t)}
       <div class="mv-pan"><h3>Lịch sử</h3>${CT.lichSu.map(n => `<div class="mv-nk">${esc(gio(n.luc))} · ${nguoi(n.aiTen, n.ai)} ${esc(NK[n.hanhDong] || n.hanhDong)}${n.noiDung ? ': ' + esc(n.noiDung) : ''}</div>`).join('')}</div></div>`;
     dg.forEach(d => capNhatNl(d.id));
@@ -374,10 +374,10 @@
   function veAnh(t) {
     if (!CT.anh.length && !t.anh) return '';
     return `<div class="mv-pan"><h3>Ảnh hàng nhận (${CT.anh.length})</h3><div class="mv-anh">${CT.anh.map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener"><img src="${esc(a.url)}" alt="Ảnh hàng nhận" loading="lazy">${t.anh && a.cuaToi ? `<span class="x" data-anhxoa="${a.id}">×</span>` : ''}</a>`).join('') || '<span class="mv-dong">Chưa có ảnh</span>'}</div>
-      ${t.anh ? '<label class="btn btn-sm" style="cursor:pointer">📷 Thêm ảnh<input type="file" accept="image/*" multiple hidden data-anh></label><div class="mv-dong">Món thiếu / sai / hỏng thì phải có ít nhất 1 ảnh.</div>' : ''}</div>`;
+      ${t.anh ? '<label class="btn btn-sm" style="cursor:pointer" data-hd="vpp-anh">📷 Thêm ảnh<input type="file" accept="image/*" multiple hidden data-anh></label><div class="mv-dong">Món thiếu / sai / hỏng thì phải có ít nhất 1 ảnh.</div>' : ''}</div>`;
   }
   function veHanhDong(p, t) {
-    const b = [], y = (k, n) => b.push(`<button class="btn btn-y" type="button" data-${k}>${n}</button>`), x = (k, n) => b.push(`<button class="btn btn-sm" type="button" data-${k}>${n}</button>`);
+    const b = [], y = (k, n) => b.push(`<button class="btn btn-y" type="button" data-${k} data-hd="vpp-${k}">${n}</button>`), x = (k, n) => b.push(`<button class="btn btn-sm" type="button" data-${k}>${n}</button>`);
     if (t.sua) { y('gui', '📨 Gửi duyệt'); x('sua', '✏️ Sửa giỏ'); x('xoa', '🗑 Xoá phiếu'); }
     if (t.rut) x('rut', '↩ Rút về nháp');
     if (t.duyet1) y('duyet1', '✅ ' + (t.duyetThay ? 'Duyệt thay' : 'Duyệt') + ' và chuyển Nhân sự');
@@ -404,8 +404,8 @@
     K.innerHTML = `<div class="mv">${veHero('Đếm tồn kho thực tế mỗi kỳ một lần, không cần ghi từng lần dùng. Nhận hàng và điều chuyển thì app tự cộng trừ.')}
       <div class="mv-nut">${nutVe()}<label class="o" style="flex:1 1 220px">Chi nhánh / Bộ phận<select id="mvKkDv" data-tim>${optDv(TQ.donViKho, KK.dv)}</select></label></div>
       <div class="mv-pan"><h3>Kỳ ${esc(thang(KK.kyKK).toLowerCase())}: đã đếm ${da}/${dm.length} món</h3><div class="mv-tien" style="margin-bottom:10px"><i style="width:${Math.round(da / Math.max(1, dm.length) * 100)}%"></i></div>
-        ${dm.map(x => { const s = KK.mon[x.id] || {}; return `<div class="mv-hs">${hinh(x, true)}<span><b>${esc(x.ten)}</b> <small>/ ${esc(x.dvt)}</small></span><small>${s.daKiem ? '✅ đã đếm' : s.ton == null ? 'chưa đếm' : 'số cũ: ' + s.ton}</small><input type="number" inputmode="numeric" min="0" max="9999" data-kiem="${x.id}" value="${s.daKiem ? s.ton : ''}" aria-label="Tồn ${esc(x.ten)}"></div>`; }).join('')}
-        <div class="mv-nut" style="margin-top:12px"><button class="btn btn-y" type="button" data-kkluu>💾 Lưu kiểm kê</button></div></div>
+        ${dm.map(x => { const s = KK.mon[x.id] || {}; return `<div class="mv-hs">${hinh(x, true)}<span><b>${esc(x.ten)}</b> <small>/ ${esc(x.dvt)}</small></span><small>${s.daKiem ? '✅ đã đếm' : s.ton == null ? 'chưa đếm' : 'số cũ: ' + s.ton}</small><input type="number" inputmode="numeric" min="0" max="9999" data-kiem="${x.id}" data-hd="vpp-kk-o" value="${s.daKiem ? s.ton : ''}" aria-label="Tồn ${esc(x.ten)}"></div>`; }).join('')}
+        <div class="mv-nut" style="margin-top:12px"><button class="btn btn-y" type="button" data-kkluu data-hd="vpp-kk-luu">💾 Lưu kiểm kê</button></div></div>
       <div class="mv-pan"><h3>Lịch sử tồn kho</h3>${(KK.lichSu || []).map(l => `<div class="mv-nk">${esc(gio(l.luc))} · ${esc(NK[l.loai] || l.loai)} · ${esc(l.ten)}: ${l.doi > 0 ? '+' : ''}${l.doi} → còn ${l.sau} · ${nguoi(l.aiTen, l.ai)}${l.ref && l.loai !== 'KIEM_KE' ? ' · ' + esc(l.ref) : ''}</div>`).join('') || '<div class="mv-dong">Chưa có.</div>'}</div></div>`;
   }
 
@@ -415,8 +415,8 @@
     const kys = [-12, -11, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1].map(n => congThang(TQ.ky, n)).reverse(); if (!kys.includes(TH.ky)) kys.push(TH.ky);
     K.innerHTML = `<div class="mv">${veHero('Cộng nhu cầu cả chuỗi theo từng món, đối chiếu tồn kho rồi điều chuyển hoặc mua mới.')}
       <div class="mv-nut">${nutVe()}<label class="o" style="width:170px">Kỳ<select id="mvThKy">${kys.map(k => `<option value="${k}" ${k === TH.ky ? 'selected' : ''}>${thang(k)}</option>`).join('')}</select></label>
-        <button class="btn btn-sm" type="button" data-excel ${TH.dong.length ? '' : 'disabled'}>📥 Xuất Excel</button><button class="btn btn-sm" type="button" data-tk>🏬 Tồn kho cả chuỗi</button></div>
-      <div class="mv-pan"><h3>Theo sản phẩm (${TH.dong.length} món, ${ph.length} phiếu)</h3>
+        <button class="btn btn-sm" type="button" data-excel data-hd="vpp-excel" ${TH.dong.length ? '' : 'disabled'}>📥 Xuất Excel</button><button class="btn btn-sm" type="button" data-tk>🏬 Tồn kho cả chuỗi</button></div>
+      <div class="mv-pan" data-hd="vpp-th-bang"><h3>Theo sản phẩm (${TH.dong.length} món, ${ph.length} phiếu)</h3>
         ${TH.dong.length ? `<div class="mv-cuon"><table class="mv-th"><thead><tr><th>Món</th><th>ĐVT</th><th>Đề nghị</th><th>Duyệt</th><th>Tồn cả chuỗi</th><th>Điều chuyển</th><th>Cần mua</th><th>Chi nhánh / bộ phận</th></tr></thead><tbody>
           ${TH.dong.map(m => `<tr><td>${esc(m.ten)}${m.ngoaiDanhMuc ? ' <span class="mv-rieng">ngoài danh mục</span>' : ''}</td><td>${esc(m.dvt)}</td><td class="so">${m.tongDeNghi}</td><td class="so">${m.tongDuyet}</td><td class="so">${m.tonChuoi == null ? '' : m.tonChuoi}</td><td class="so">${m.dieuChuyen || ''}</td><td class="so mua">${m.canMua}</td>
             <td class="dv">${m.theoDonVi.map(x => `<span class="cn">${esc(x.donViTen)}${x.nguoi ? ' (' + nguoi(x.nguoi) + ')' : ''}: <b>${x.sl}</b></span>`).join('')}</td></tr>`).join('')}</tbody></table></div>`
@@ -446,7 +446,7 @@
   /* ───────── Điều chuyển ───────── */
   function veDcThe(c) {
     const m = c.trangThai === 'cho_nhan' ? '#7c3aed' : c.trangThai === 'huy' ? '#64748b' : '#16a34a';
-    return `<div class="mv-the dc" style="--m:${m}"><h4>🔁 ${esc(c.ten)}: ${c.sl} ${esc(c.dvt)}</h4><div class="mv-dong"><span class="mv-chip" style="--m:${m}">${c.trangThai === 'cho_nhan' ? '🚚 Đang chuyển' : c.trangThai === 'huy' ? '🚫 Đã huỷ' : '🏁 Đã nhận ' + c.slNhan}</span>${c.duocNhan ? '<span class="mv-toi">Việc của bạn</span>' : ''}</div>
+    return `<div class="mv-the dc" style="--m:${m}"${c.duocNhan ? ' data-hd="vpp-dc-the"' : ''}><h4>🔁 ${esc(c.ten)}: ${c.sl} ${esc(c.dvt)}</h4><div class="mv-dong"><span class="mv-chip" style="--m:${m}">${c.trangThai === 'cho_nhan' ? '🚚 Đang chuyển' : c.trangThai === 'huy' ? '🚫 Đã huỷ' : '🏁 Đã nhận ' + c.slNhan}</span>${c.duocNhan ? '<span class="mv-toi">Việc của bạn</span>' : ''}</div>
       <div class="mv-dong">🏠 ${esc(c.tuTen)} → <b>${esc(c.denTen)}</b></div><div class="mv-dong">🧾 ${esc(c.ma)}${c.phieuMa ? ' · phiếu ' + esc(c.phieuMa) : ''} · ${nguoi(c.tao.ten, c.tao.boi)} · ${esc(gio(c.tao.luc))}</div>
       ${c.ghiChu ? `<div class="mv-dong">💬 ${esc(c.ghiChu)}</div>` : ''}${c.nhan ? `<div class="mv-dong">🏁 ${nguoi(c.nhan.ten, c.nhan.boi)} · ${esc(gio(c.nhan.luc))}${c.nhan.ghiChu ? ' · ' + esc(c.nhan.ghiChu) : ''}</div>` : ''}${c.huy ? `<div class="mv-dong">🚫 ${esc(c.huy.lyDo)}</div>` : ''}
       ${c.duocNhan ? `<div class="mv-d" style="border:0;padding:0;display:block"><div class="r"><label class="o">Thực nhận<input type="number" inputmode="numeric" min="0" max="${c.sl}" data-dcsl="${c.id}" value="${c.sl}"></label><label class="o rong">Ghi chú<input data-dcgc="${c.id}" maxlength="300" placeholder="Bắt buộc nếu nhận thiếu"></label><button class="btn btn-y btn-sm" type="button" data-dcnhan="${c.id}">🏁 Đã nhận</button></div></div>` : ''}
@@ -457,11 +457,11 @@
     let form = '';
     if (DCF) {
       const f = DCF, nguon = f.mucId ? dvNguon(f.mucId).filter(d => d.kieu + '|' + d.ma !== f.den) : [];
-      form = `<div class="mv-pan"><h3>${f.dongId ? 'Lấy hàng từ đơn vị khác cho ' + esc(f.denTen) : 'Tạo điều chuyển'}</h3><div class="mv-luoi2">
+      form = `<div class="mv-pan" data-hd="vpp-dc-form"><h3>${f.dongId ? 'Lấy hàng từ đơn vị khác cho ' + esc(f.denTen) : 'Tạo điều chuyển'}</h3><div class="mv-luoi2">
         ${f.dongId ? `<div class="mv-dong"><b>${esc(f.ten)}</b> · còn cần ${f.can}</div>` : `<label class="o">Món<select id="mvDcMon" data-tim><option value="">Chọn món…</option>${TQ.danhMuc.filter(x => !x.an).map(x => `<option value="${x.id}" ${x.id === Number(f.mucId) ? 'selected' : ''}>${esc(x.ten)}</option>`).join('')}</select></label><label class="o">Chuyển đến<select id="mvDcDen" data-tim><option value="">Chọn đơn vị…</option>${optDv(TK.donVi, f.den)}</select></label>`}
         <label class="o">Lấy từ (đơn vị còn hàng)<select id="mvDcTu" data-tim><option value="">${f.mucId ? (nguon.length ? 'Chọn đơn vị…' : 'Không đơn vị nào còn tồn') : 'Chọn món trước'}</option>${optDv(nguon, f.tu)}</select></label>
         <label class="o">Số lượng<input type="number" inputmode="numeric" min="1" max="9999" id="mvDcSl" value="${esc(f.sl)}"></label><label class="o">Ghi chú<input id="mvDcGc" maxlength="300" value="${esc(f.gc || '')}"></label></div>
-        <div id="mvLoiHd"></div><div class="mv-nut" style="margin:12px 0 0"><button class="btn btn-y" type="button" data-dcluu>🔁 Tạo điều chuyển</button><button class="btn btn-sm" type="button" data-dcthoi>${f.dongId ? '← Về phiếu' : 'Thôi'}</button></div></div>`;
+        <div id="mvLoiHd"></div><div class="mv-nut" style="margin:12px 0 0"><button class="btn btn-y" type="button" data-dcluu data-hd="vpp-dcluu">🔁 Tạo điều chuyển</button><button class="btn btn-sm" type="button" data-dcthoi>${f.dongId ? '← Về phiếu' : 'Thôi'}</button></div></div>`;
     }
     K.innerHTML = `<div class="mv">${veHero('Chuyển văn phòng phẩm từ đơn vị còn dư sang đơn vị cần. Bên nhận xác nhận thì tồn kho hai bên tự cập nhật.')}
       <div class="mv-nut">${nutVe()}${TQ.quyen.nhanSu && !DCF ? '<button class="btn btn-y" type="button" data-dctao>＋ Tạo điều chuyển</button>' : ''}</div>${form}
@@ -476,12 +476,12 @@
     const o = [...CHUNG, ...DM.phamVi].map(d => { const n = DM.daDat[d.kieu + '|' + d.ma]; return { ...d, them: n ? ' · đã đặt ' + n + ' món' : '' }; }), chung = DM.donVi === '*';
     K.innerHTML = `<div class="mv">${veHero('Số lượng tối đa mỗi kỳ cho từng món. Đặt mức chung trước, đơn vị nào khác thì đặt mức riêng.')}
       <div class="mv-nut">${nutVe()}</div>
-      <div class="mv-pan"><div class="mv-luoi2"><label class="o">Định mức của<select id="mvDmPv" data-tim>${optDv(o, DM.pv)}</select></label>
+      <div class="mv-pan"><div class="mv-luoi2"><label class="o" data-hd="vpp-dm-pv">Định mức của<select id="mvDmPv" data-tim>${optDv(o, DM.pv)}</select></label>
         <label class="o">Chép số từ<select id="mvDmChep" data-tim><option value="">Chọn nơi để chép…</option>${optDv(o.filter(d => d.them && d.kieu + '|' + d.ma !== DM.pv))}</select></label>
         <label class="o">Điền nhanh mọi ô trống<span style="display:flex;gap:6px"><input type="number" inputmode="numeric" min="0" max="9999" id="mvDmNhanh" placeholder="Số" style="width:90px"><button class="btn btn-sm" type="button" data-dmnhanh>Điền</button></span></label></div>
         <div class="mv-canh">Để trống = ${chung ? 'không giới hạn' : 'theo mức chung (nếu có)'}. Số 0 = không cấp món này. ${DM.kieu === 'DV' ? 'Văn phòng tính cả định mức bộ phận lẫn định mức từng nhân viên.' : ''}</div>
-        ${TQ.danhMuc.filter(x => !x.an).map(x => { const m = DM.mon[x.id] || {}; return `<div class="mv-hs">${hinh(x, true)}<span><b>${esc(x.ten)}</b> <small>/ ${esc(x.dvt)}</small></span><small>${chung ? '' : m.chung == null || m.chung === undefined ? 'chung: không giới hạn' : 'chung: ' + m.chung}</small><input type="number" inputmode="numeric" min="0" max="9999" data-muc="${x.id}" value="${m.sl == null ? '' : m.sl}" placeholder="${!chung && m.chung != null ? m.chung : '–'}" aria-label="Định mức ${esc(x.ten)}"></div>`; }).join('')}
-        <div class="mv-gio"><span class="n">🎯 Định mức mỗi kỳ</span><button class="btn btn-y btn-sm" type="button" data-dmmluu>💾 Lưu định mức</button></div></div></div>`;
+        ${TQ.danhMuc.filter(x => !x.an).map(x => { const m = DM.mon[x.id] || {}; return `<div class="mv-hs">${hinh(x, true)}<span><b>${esc(x.ten)}</b> <small>/ ${esc(x.dvt)}</small></span><small>${chung ? '' : m.chung == null || m.chung === undefined ? 'chung: không giới hạn' : 'chung: ' + m.chung}</small><input type="number" inputmode="numeric" min="0" max="9999" data-muc="${x.id}" data-hd="vpp-dm-o" value="${m.sl == null ? '' : m.sl}" placeholder="${!chung && m.chung != null ? m.chung : '–'}" aria-label="Định mức ${esc(x.ten)}"></div>`; }).join('')}
+        <div class="mv-gio"><span class="n">🎯 Định mức mỗi kỳ</span><button class="btn btn-y btn-sm" type="button" data-dmmluu data-hd="vpp-dm-luu">💾 Lưu định mức</button></div></div></div>`;
   }
 
   /* ───────── Excel ───────── */
@@ -521,15 +521,15 @@
     const c = TQ.cai, moc = [['dk', 'Đăng ký'], ['duyet', 'Quản lý duyệt'], ['mua', 'Nhân sự mua'], ['giao', 'Giao hàng']];
     K.innerHTML = `<div class="mv">${veHero('Phòng Nhân sự tự chỉnh: mở / đóng kỳ đăng ký, mốc ngày, danh mục và ảnh món.')}
       <div class="mv-nut">${nutVe()}</div>
-      <div class="mv-pan"><h3>Kỳ đăng ký</h3><div class="mv-dong">Ngoài kỳ thì chi nhánh và bộ phận chỉ lập được phiếu đột xuất. Muốn mở sớm hoặc gia hạn: đổi ngày rồi bấm Mở.</div>
+      <div class="mv-pan" data-hd="vpp-ky"><h3>Kỳ đăng ký</h3><div class="mv-dong">Ngoài kỳ thì chi nhánh và bộ phận chỉ lập được phiếu đột xuất. Muốn mở sớm hoặc gia hạn: đổi ngày rồi bấm Mở.</div>
         ${TQ.cacKy.map(k => `<div class="mv-ky" data-ky="${k.ky}"><div><b>${thang(k.ky)}</b><br><span class="mv-chip" style="--m:${k.mo ? '#15803d' : '#64748b'}">${k.mo ? '🟢 Đang mở' : k.dong ? '🔒 Nhân sự đã đóng' : k.tu > TQ.homNay ? '🕒 Chưa tới ngày' : '🔒 Đã hết hạn'}</span>${k.rieng ? ' <small>chỉnh riêng</small>' : ''}</div>
           <label class="o">Từ ngày<input type="date" data-kytu value="${k.tu}"></label><label class="o">Đến ngày<input type="date" data-kyden value="${k.den}"></label>
           <button class="btn btn-y btn-sm" type="button" data-kymo="${k.ky}">🟢 Mở theo ngày này</button>${k.mo ? `<button class="btn btn-sm" type="button" data-kydong="${k.ky}">🔒 Đóng ngay</button>` : ''}${k.rieng ? `<button class="btn btn-sm" type="button" data-kymac="${k.ky}">↺ Về lịch mặc định</button>` : ''}</div>`).join('')}</div>
       <div class="mv-pan"><h3>Mốc ngày mặc định hằng tháng</h3><div class="mv-luoi2">${moc.map(([k, n]) => `<label class="o">${n}: từ ngày … đến ngày<span style="display:flex;gap:6px"><input type="number" id="mvC${k}Tu" min="1" max="31" value="${c[k + 'Tu']}" style="width:50%" aria-label="${n} từ ngày"><input type="number" id="mvC${k}Den" min="1" max="31" value="${c[k + 'Den']}" style="width:50%" aria-label="${n} đến ngày"></span></label>`).join('')}</div>
         <div class="mv-dong">Chỉ mốc Đăng ký là chặn thật, ba mốc còn lại để nhắc.</div>
         <label class="o" style="margin-top:10px">Phiếu do chính trưởng bộ phận lập<select id="mvBpGui"><option value="ns" ${c.truongBpGui === 'ns' ? 'selected' : ''}>Gửi thẳng Nhân sự (mặc định)</option><option value="duyet" ${c.truongBpGui === 'duyet' ? 'selected' : ''}>Phải có người khác duyệt trước (hoặc Nhân sự duyệt thay)</option></select></label>
-        <label class="tich" style="margin:12px 0"><input type="checkbox" id="mvBat" ${c.bat ? 'checked' : ''}> <span>Mở cho cả chuỗi: quản lý chi nhánh đăng ký, quản lý vùng duyệt, nhân viên văn phòng đăng ký, trưởng bộ phận duyệt (theo phân công ở mục Nhân sự). Tắt thì chỉ người được tick quyền dùng được.</span></label>
-        <button class="btn btn-y" type="button" data-cailuu>💾 Lưu cài đặt</button></div>
+        <label class="tich" style="margin:12px 0" data-hd="vpp-bat"><input type="checkbox" id="mvBat" ${c.bat ? 'checked' : ''}> <span>Mở cho cả chuỗi: quản lý chi nhánh đăng ký, quản lý vùng duyệt, nhân viên văn phòng đăng ký, trưởng bộ phận duyệt (theo phân công ở mục Nhân sự). Tắt thì chỉ người được tick quyền dùng được.</span></label>
+        <button class="btn btn-y" type="button" data-cailuu data-hd="vpp-cailuu">💾 Lưu cài đặt</button></div>
       <div class="mv-pan"><h3>Danh mục văn phòng phẩm (${TQ.danhMuc.length})</h3><div class="mv-dong">Bấm vào hình để đổi ảnh. Món bị ẩn không còn hiện khi đăng ký, phiếu cũ giữ nguyên.</div>
         <div class="mv-mc"><span class="mv-anhm nho">✨</span><span>Món mới</span><input id="mvDmTen" maxlength="120" placeholder="Tên món"><input id="mvDmDvt" maxlength="20" placeholder="ĐVT"><button class="btn btn-y btn-sm" type="button" data-dmthem style="grid-column:span 2">＋ Thêm</button></div>
         ${TQ.danhMuc.map(x => `<div class="mv-mc"><label class="anh" title="Đổi ảnh">${hinh(x, true)}<input type="file" accept="image/*" hidden data-dmanh="${x.id}"></label><input type="number" data-dmtt="${x.id}" value="${x.thuTu}" aria-label="Thứ tự"><input data-dmten="${x.id}" value="${esc(x.ten)}" maxlength="120" aria-label="Tên món"><input data-dmdvt="${x.id}" value="${esc(x.dvt)}" maxlength="20" aria-label="Đơn vị tính"><label class="tich"><input type="checkbox" data-dman="${x.id}" ${x.an ? 'checked' : ''}> Ẩn</label><button class="btn btn-sm" type="button" data-dmluu="${x.id}">Lưu</button></div>`).join('')}</div></div>`;
@@ -689,6 +689,9 @@
   window.BMB_MOD = window.BMB_MOD || {};
   window.BMB_MOD.vpp = {
     mo: mo,
+    // cho robot "Chỉ cho tôi" (mod/huongdan.js): quyền để chọn bài hợp với người đang dùng; veDau = đưa về danh sách (đang gõ dở thì hỏi)
+    quyen: function () { return (TQ && TQ.quyen) || null; },
+    veDau: async function () { if (VIEW !== 'ds') { if (!hoiBo()) return false; await veDsSach(); } return true; },
     dongKhiBack: function () {
       if (VIEW === 'ds') return false;
       if (hoiBo()) { if (VIEW === 'dc' && DCF && DCF.phieuId) VIEC.dcthoi(); else veDsSach(); }

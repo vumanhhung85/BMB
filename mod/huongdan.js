@@ -5,9 +5,9 @@
       Danh sách là DỮ LIỆU (bảng hd_* trong Worker) do admin / người có HUONGDAN.QUANLY nhập ở Cài đặt → Hướng dẫn & Có gì mới.
       Sửa code KHÔNG phải sửa phần này; chỉ thêm tab mới thì tab đó tự có trong ô chọn trang (lấy từ thanh tab của vỏ).
    2. Ô "Có gì mới": mỗi dòng mới (trong 14 ngày) hiện MỘT LẦN cho mỗi tài khoản trên máy, có nút xem clip.
-   3. Robot "Chỉ cho tôi": CHỈ cho Thanh toán nội bộ (lập đề nghị, xin tạm ứng, trừ tiền đã ứng). Robot bám NHÃN data-hd="tt-…"
-      đặt trên nút trong mod/thanhtoan.js, không bám vị trí hay chữ trên nút. Đổi / bỏ nhãn trong thanhtoan.js thì phải sửa ROBOT
-      bên dưới — bộ thử test/gd-huong-dan.mjs (kho BMB-worker) báo đỏ khi một nhãn robot dùng không còn trong thanhtoan.js.
+   3. Robot "Chỉ cho tôi": Thanh toán nội bộ và Cấp văn phòng phẩm (mỗi người chỉ thấy bài hợp quyền). Robot bám NHÃN
+      data-hd="tt-…" / "vpp-…" đặt trên nút trong mod/thanhtoan.js, mod/vpp.js, không bám vị trí hay chữ trên nút. Đổi / bỏ nhãn thì
+      phải sửa ROBOT bên dưới — bộ thử test/gd-huong-dan.mjs (kho BMB-worker) báo đỏ khi một nhãn robot dùng không còn trong module.
    CSS tiền tố .mhd-*, dùng token màu của vỏ. Không gọi mạng ngoài trừ khung nhúng youtube-nocookie khi người dùng bấm xem clip.
    ═════════════════════════════════════════════════════════════════════════════ */
 (function () {
@@ -20,8 +20,10 @@
   const homNay = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   const ICO = { pdf: '📄', video: '▶️', link: '🔗' };
 
-  /* ───────── ROBOT "CHỈ CHO TÔI" — chỉ Thanh toán nội bộ ─────────
-     Mỗi bước: [bộ chọn (nhiều cái cách nhau dấu phẩy, theo thứ tự ưu tiên), lời nói]. Bộ chọn CHỈ dùng nhãn data-hd / data-kieumua / data-tab. */
+  /* ───────── ROBOT "CHỈ CHO TÔI" — Thanh toán nội bộ, Cấp văn phòng phẩm ─────────
+     Mỗi bước: [bộ chọn (nhiều cái cách nhau dấu phẩy, theo thứ tự ưu tiên), lời nói, chỉXem]. Bộ chọn CHỈ dùng nhãn data-hd / data-kieumua / data-tab.
+     chỉXem = 1: khối để đọc / bấm nhiều lần (bảng, ô cộng trừ), không tự nhảy bước khi bấm trong đó.
+     khi(q): chỉ hiện bài cho người có quyền phù hợp (q lấy từ window.BMB_MOD[<tab>].quyen()). */
   const ROBOT = {
     thanhtoan: [
       { k: 'lap', t: '🧾 Lập đề nghị thanh toán', s: [
@@ -48,8 +50,75 @@
         ['[data-hd="tt-ct"]', 'Kẹp hoá đơn, chứng từ của khoản đã mua.'],
         ['[data-hd="tt-dong"]', 'Ghi nội dung và số tiền đã chi thật.'],
         ['[data-hd="tt-gui"]', 'Bấm «📤 Lưu và gửi duyệt». Còn dư tiền ứng thì phiếu sẽ hiện tài khoản công ty và mã QR để chuyển lại.']] }
+    ],
+    vpp: [
+      // Chi nhánh, trưởng bộ phận
+      { k: 'vdk', t: '🛒 Đăng ký văn phòng phẩm', khi: q => q.lap, s: [
+        ['[data-hd="vpp-moi"]', 'Bấm «🛒 Đăng ký văn phòng phẩm».'],
+        ['[data-hd="vpp-dau"]', 'Kiểm đúng chi nhánh / bộ phận và loại đăng ký. Ngoài kỳ thì chỉ lập được «Phát sinh đột xuất» và phải ghi lý do.', 1],
+        ['[data-hd="vpp-ton"]', 'Đếm số còn lại của món định xin, ghi vào ô «Tồn thực tế». Món nào xin cũng phải ghi tồn.', 1],
+        ['[data-hd="vpp-sl"]', 'Bấm ＋ hoặc gõ số cần xin. Vượt định mức thì phải ghi lý do ở ô ghi chú của món đó.', 1],
+        ['[data-hd="vpp-gui"]', 'Chọn xong các món thì bấm «📨 Gửi duyệt». Chưa xong thì bấm «💾 Lưu nháp» (nháp chưa gửi đi).']] },
+      // Nhân viên văn phòng (không giữ tồn)
+      { k: 'vnv', t: '🛒 Đăng ký văn phòng phẩm', khi: q => q.dangKy && !q.lap, s: [
+        ['[data-hd="vpp-moi"]', 'Bấm «🛒 Đăng ký văn phòng phẩm».'],
+        ['[data-hd="vpp-dau"]', 'Kiểm loại đăng ký. Ngoài kỳ thì chỉ lập được «Phát sinh đột xuất» và phải ghi lý do.', 1],
+        ['[data-hd="vpp-sl"]', 'Bấm ＋ hoặc gõ số cần xin. Vượt định mức thì phải ghi lý do. Tồn kho do trưởng bộ phận đếm.', 1],
+        ['[data-hd="vpp-gui"]', 'Chọn xong thì bấm «📨 Gửi duyệt». Trưởng bộ phận sẽ nhận được.']] },
+      { k: 'vduyet', t: '✅ Duyệt phiếu', khi: q => q.duyet && !q.nhanSu, s: [
+        ['[data-hd="vpp-viec"]', 'Bấm «Việc của tôi» để thấy phiếu đang chờ bạn.'],
+        ['[data-hd="vpp-the-cho_duyet"]', 'Bấm vào phiếu cần duyệt. Không thấy phiếu nào là chưa có phiếu chờ bạn.'],
+        ['[data-hd="vpp-mon"]', 'Xem tồn và định mức, cần thì sửa «Số duyệt». Trưởng bộ phận nhập «Tồn thực tế». Món khung vàng phải chọn «Đồng ý riêng» hoặc «Không đồng ý».', 1],
+        ['[data-hd="vpp-duyet1"]', 'Bấm nút này để duyệt và chuyển Nhân sự. Chưa đạt thì ghi lý do rồi bấm «↩️ Trả về người lập».']] },
+      { k: 'vnhan', t: '🏁 Nhận hàng', khi: q => q.lap || q.dangKy, s: [
+        ['[data-hd="vpp-viec"]', 'Bấm «Việc của tôi».'],
+        ['[data-hd="vpp-the-da_dat"],[data-hd="vpp-dc-the"]', 'Bấm vào phiếu «Đang giao, chờ nhận hàng». Có thẻ 🔁 (hàng chuyển từ nơi khác) thì ghi số thực nhận rồi bấm «🏁 Đã nhận» ngay trên thẻ.'],
+        ['[data-hd="vpp-mon"]', 'Đếm hàng. Đủ thì để nguyên. Thiếu, sai, hỏng: chọn «Kết quả», ghi số dùng được và ghi chú.', 1],
+        ['[data-hd="vpp-anh"]', 'Thiếu, sai, hỏng thì bấm «📷 Thêm ảnh» trước khi xác nhận. Đủ hàng thì bỏ qua.', 1],
+        ['[data-hd="vpp-nhan"]', 'Bấm «🏁 Xác nhận đã nhận hàng». Tồn kho tự cộng.']] },
+      { k: 'vkk', t: '📋 Kiểm kê tồn kho', khi: q => q.lap, s: [
+        ['[data-hd="vpp-kk"]', 'Bấm «📋 Kiểm kê tồn kho».'],
+        ['[data-hd="vpp-kk-o"]', 'Đếm và ghi số còn lại vào ô bên phải từng món. Mỗi tháng một lần, món chưa đếm để trống.', 1],
+        ['[data-hd="vpp-kk-luu"]', 'Ghi xong kéo xuống cuối, bấm «💾 Lưu kiểm kê».']] },
+      // Phòng Nhân sự
+      { k: 'vns', t: '📥 Tiếp nhận, duyệt', khi: q => q.nhanSu, s: [
+        ['[data-hd="vpp-viec"]', 'Bấm «Việc của tôi».'],
+        ['[data-hd="vpp-the-cho_ns"]', 'Bấm vào phiếu chờ Nhân sự. Không thấy phiếu nào là chưa có phiếu chờ bạn.'],
+        ['[data-hd="vpp-mon"]', 'Xem tồn, định mức, sửa «Số duyệt» nếu cần. Món khung vàng phải chọn «Đồng ý riêng» hoặc «Không đồng ý».', 1],
+        ['[data-hd="vpp-nsduyet"],[data-hd="vpp-duyet1"]', 'Bấm nút này để duyệt. Chưa đạt thì ghi lý do rồi bấm «↩️ Trả về người lập».']] },
+      { k: 'vdc', t: '🔁 Lấy hàng nơi còn dư', khi: q => q.nhanSu, s: [
+        ['[data-hd="vpp-viec"]', 'Bấm «Việc của tôi».'],
+        ['[data-hd="vpp-the-da_duyet"]', 'Bấm vào phiếu «Đã duyệt, chờ điều chuyển / mua». Không thấy phiếu nào là chưa có phiếu chờ bạn.'],
+        ['[data-hd="vpp-dctu"]', 'Ở món cần cấp, bấm «🔁 Lấy từ đơn vị khác».'],
+        ['[data-hd="vpp-dc-form"]', 'Chọn nơi lấy (chỉ hiện nơi còn tồn) và số lượng.', 1],
+        ['[data-hd="vpp-dcluu"]', 'Bấm «🔁 Tạo điều chuyển». Nơi nhận xác nhận thì tồn hai bên mới đổi.']] },
+      { k: 'vmua', t: '🚚 Mua và giao', khi: q => q.nhanSu, s: [
+        ['[data-hd="vpp-viec"]', 'Bấm «Việc của tôi».'],
+        ['[data-hd="vpp-the-da_duyet"]', 'Bấm vào phiếu «Đã duyệt, chờ điều chuyển / mua». Không thấy phiếu nào là chưa có phiếu chờ bạn.'],
+        ['[data-hd="vpp-mon"]', 'Số «Mua mới» là phần cần mua. Món không có chữ này thì mua đúng số duyệt.', 1],
+        ['[data-hd="vpp-dat"]', 'Mua xong hoặc bắt đầu giao: chọn ngày giao dự kiến rồi bấm «🚚 Đã mua / bắt đầu giao».']] },
+      { k: 'vth', t: '📊 Tổng hợp, xuất Excel', khi: q => q.nhanSu || q.xem, s: [
+        ['[data-hd="vpp-th"]', 'Bấm «📊 Tổng hợp & mua».'],
+        ['[data-hd="vpp-th-bang"]', 'Chọn kỳ ở trên. Bảng cộng từng món của cả chuỗi và số cần mua.', 1],
+        ['[data-hd="vpp-excel"]', 'Bấm «📥 Xuất Excel».']] },
+      { k: 'vdm', t: '🎯 Đặt định mức', khi: q => q.nhanSu, s: [
+        ['[data-hd="vpp-dm"]', 'Bấm «🎯 Định mức».'],
+        ['[data-hd="vpp-dm-pv"]', 'Chọn định mức của ai: mức chung, hoặc một chi nhánh, bộ phận, nhân viên.', 1],
+        ['[data-hd="vpp-dm-o"]', 'Ghi số tối đa mỗi kỳ cho từng món. Để trống: mức chung là không giới hạn, mức riêng là theo mức chung. Số 0 là không cấp.', 1],
+        ['[data-hd="vpp-dm-luu"]', 'Bấm «💾 Lưu định mức».']] },
+      { k: 'vky', t: '⚙️ Mở kỳ, mở cho chi nhánh', khi: q => q.nhanSu, s: [
+        ['[data-hd="vpp-ch"]', 'Bấm «⚙️ Kỳ, danh mục, cài đặt».'],
+        ['[data-hd="vpp-ky"]', 'Muốn mở sớm hay gia hạn: sửa ngày của kỳ rồi bấm «🟢 Mở theo ngày này».', 1],
+        ['[data-hd="vpp-bat"]', 'Tích ô này để chi nhánh và bộ phận bắt đầu dùng.', 1],
+        ['[data-hd="vpp-cailuu"]', 'Bấm «💾 Lưu cài đặt».']] }
     ]
   };
+  /** Các bài robot của trang k hợp với người đang dùng (null nếu không có). */
+  function baiRobot(k) {
+    if (!ROBOT[k]) return null;
+    const mod = window.BMB_MOD && window.BMB_MOD[k], q = mod && mod.quyen && mod.quyen(), ds = ROBOT[k].filter(r => !r.khi || (q && r.khi(q)));
+    return ds.length ? ds : null;
+  }
 
   /* ───────── CSS ───────── */
   function napCss() {
@@ -220,7 +289,7 @@
     const k = C.trangHien(), ten = tenTrang(k);
     const cuaTrang = DL.taiLieu.filter(m => m.tab.includes(k));
     const chung = DL.taiLieu.filter(m => !m.tab.length);
-    const robot = (ROBOT[k] && thayTrang(k)) ? ROBOT[k] : null;
+    const robot = thayTrang(k) ? baiRobot(k) : null;
     const moi = moiThay().slice(0, 4);
     const html = dauHtml(ten) + `<div class="mhd-than">
       <h4>Cho trang này</h4>${cuaTrang.length ? cuaTrang.map(mucHtml).join('') : '<div class="mhd-trong">Chưa có tài liệu riêng cho trang ' + esc(ten) + '.' + (DL.quanLy ? ' Bấm «✏️ Quản lý hướng dẫn» ở cuối bảng để thêm.' : '') + '</div>'}
@@ -287,10 +356,12 @@
   function tatSang() { if (SANG) SANG.classList.remove('mhd-sang'); SANG = null; }
   function dungRobot() { tatSang(); RB = null; clearTimeout(HEN); if (TIP) { TIP.remove(); TIP = null; } }
   async function batDauRobot(r) {
-    dungRobot(); RB = r; RB_K = 0;
-    const k = C.trangHien(), dich = Object.keys(ROBOT).find(x => ROBOT[x].includes(r));
+    dungRobot();
+    const k = C.trangHien(), dich = Object.keys(ROBOT).find(x => ROBOT[x].includes(r)), mod = window.BMB_MOD && window.BMB_MOD[dich];
+    let dau = 0;
     if (dich && k !== dich) C.diToi(dich);
-    buoc();
+    else if (mod && mod.veDau && !tim(r.s[0][0]) && !(await mod.veDau())) dau = Math.max(0, r.s.findIndex(x => tim(x[0])));   // đang gõ dở mà không muốn bỏ: chỉ tiếp từ chỗ đang đứng
+    RB = r; RB_K = dau; buoc();
   }
   async function buoc() {
     tatSang(); clearTimeout(HEN);
@@ -314,11 +385,13 @@
     if (RB !== r || RB_K !== i || !TIP) return;
     const y = el ? el.getBoundingClientRect() : { top: innerHeight / 2, bottom: innerHeight / 2 };
     let top = y.bottom + 14; if (top + TIP.offsetHeight > innerHeight - 8) top = y.top - TIP.offsetHeight - 14;
+    if (top < 8) top = innerHeight - TIP.offsetHeight - 90;   // khối cao hơn màn hình: để lời ở dưới, không che đầu khối
     TIP.style.top = Math.max(8, Math.min(top, innerHeight - TIP.offsetHeight - 8)) + 'px';
   }
   // bấm đúng NÚT đang sáng (hoặc một nút trong khối đang sáng) thì tự sang bước sau; gõ vào ô nhập thì không
   document.addEventListener('click', e => {
     if (!RB || !SANG || !e.target.closest || (TIP && TIP.contains(e.target))) return;
+    if (RB.s[RB_K] && RB.s[RB_K][2]) return;   // bước chỉ xem
     const nut = e.target.closest('button,[role="button"],label');
     if (!nut || !SANG.contains(nut) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (nut.tagName === 'LABEL' && !nut.querySelector('input[type=checkbox],input[type=radio]')) return;
