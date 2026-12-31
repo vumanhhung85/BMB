@@ -490,7 +490,7 @@ async function veLichSu(maSuCo, moKhung){
     const anhNho = ds => '<div class="sc-photos">'+ds.map((u,i)=>'<img src="'+esc(driveImgUrl(u))+'" loading="lazy" onclick=\''+esc('openXemAnh('+JSON.stringify(ds.map(x=>driveImgUrl(x,2000)))+','+i+')')+'\'>').join('')+'</div>';
     const timeline = j.data.length ? '<div class="ls-timeline">'+j.data.map(l=>{
       const laTD = l.hanhDong==='TRAO_DOI';
-      const ten = esc(l.tenNguoi || l.nguoiThucHien) + (l.nguoiThucHien===SESSION.user ? ' (bạn)' : '');
+      const ten = esc((window.tenHT ? window.tenHT(l.tenNguoi, l.nguoiThucHien) : l.tenNguoi) || l.nguoiThucHien) + (l.nguoiThucHien===SESSION.user ? ' (bạn)' : '');
       return '<div class="ls-item'+(laTD?' td':'')+'"><div class="ls-dot"></div><div>'+
         '<div style="font-weight:700;font-size:13.5px">'+(HANHDONG_LABEL[l.hanhDong]||esc(l.hanhDong))+'</div>'+
         '<div style="font-size:12px;color:var(--txt-mute)">'+fmtVN(l.luc)+' · '+ten+'</div>'+

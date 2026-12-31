@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2026.12.31-1">
+<meta name="bmb-phien-ban" content="2026.12.31-2">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -1201,6 +1201,11 @@ select.ln-goc{display:none!important}
         <div class="field">
           <label for="tkHoten">Họ tên <span class="req" style="color:var(--bad)">*</span></label>
           <input id="tkHoten" maxlength="60">
+        </div>
+        <div class="field">
+          <label for="tkTenHien">Tên hiển thị trong app <span style="color:var(--txt-mute);font-weight:500">(không bắt buộc)</span></label>
+          <input id="tkTenHien" maxlength="40" placeholder="vd: Sếp Hoài. Để trống = hiện họ tên">
+          <div style="font-size:12px;color:var(--txt-mute);margin-top:4px">Chỉ đổi chữ trên màn hình app (lời chào, chat, bảng, lịch sử duyệt). Phiếu in, file Excel / ngân hàng, email, Telegram, nhật ký vẫn dùng họ tên thật.</div>
         </div>
         <div class="field">
           <label>Vai trò <span class="req" style="color:var(--bad)">*</span></label>
@@ -2860,6 +2865,40 @@ function capNhatTabHopThu(){
   const c = $('sideNHopThu'); if(c){ const n = HT_TOI ? (HT_TOI.chuaDoc || 0) + (HT_TOI.chung || []).reduce((a, h) => a + (h.chuaDoc || 0), 0) : 0; c.textContent = n ? String(n) : ''; }
   if(!co && TAB==='hopthu') switchTab(document.querySelector('.tab[data-t="caidat"]'));
 }
+/* TÊN HIỂN THỊ TRONG APP (31/12/2026) — vd "Sếp Hoài" thay "Hoàng Minh Hoài (TGĐ)" CHỈ khi nhìn trên màn hình.
+   Họ tên thật không bị sửa. Module gọi window.tenHT(họTênThật, tàiKhoản?) ở chỗ HIỆN CHỮ; dữ liệu nhận về / xuất file / in giữ họ tên thật.
+   window.tenTim(họTên) trả "tên thật + tên hiển thị" để ô tìm kiếm gõ tên nào cũng ra. Chỉ admin đặt (Cài đặt → Tài khoản → tên hiển thị). */
+const TEN_HIEN = { theoTen: new Map(), theoTk: new Map(), nap: false };
+function tenHT(ten, tk){
+  const t = String(ten == null ? '' : ten);
+  if(!TEN_HIEN.nap) return t;
+  const h = (tk && TEN_HIEN.theoTk.get(String(tk).toLowerCase())) || TEN_HIEN.theoTen.get(t.trim());
+  return h || t;
+}
+function tenTim(ten, tk){ const h = tenHT(ten, tk); return h && h !== ten ? ten + ' ' + h : String(ten == null ? '' : ten); }
+window.tenHT = tenHT; window.tenTim = tenTim;
+/** Tên của người đang đăng nhập (cho lời chào, góc trên, thanh bên). */
+const tenToi = () => tenHT(SESSION && SESSION.fullName, SESSION && SESSION.user) || (SESSION && SESSION.user) || '';
+function veTenToi(){
+  if(!SESSION) return;
+  const ten = tenToi(), hr = $('hRole'), st = $('sideTen'), sa = $('sideAva');
+  if(hr) hr.textContent = ten;
+  if(st) st.textContent = ten;
+  if(sa) sa.textContent = (ten.trim().split(/\s+/).pop() || 'A').charAt(0).toUpperCase();
+}
+async function napTenHien(){
+  if(!SESSION || SESSION.role === 'quay') return;
+  try{
+    const j = await api({ action:'th_bang' }, { nen:true });
+    if(!j || !j.ok) return;
+    TEN_HIEN.theoTen.clear(); TEN_HIEN.theoTk.clear();
+    (j.ds || []).forEach(x => { TEN_HIEN.theoTk.set(String(x.u).toLowerCase(), x.hien); if(x.that) TEN_HIEN.theoTen.set(String(x.that).trim(), x.hien); });
+    TEN_HIEN.nap = true;
+    veTenToi(); capNhatTheChuaQuyen();
+    try{ const m = window.BMB_MOD && window.BMB_MOD.dieuhanh; if(m && m.veTen) m.veTen(); }catch(e){}
+  }catch(e){}
+}
+window.napTenHien = napTenHien;
 async function napHopThuToi(){
   if(!SESSION || SESSION.role === 'quay') return;
   if(_htToiDang) return _htToiDang;
@@ -3012,7 +3051,7 @@ function capNhatTheChuaQuyen(){
   const the = $('cardChuaQuyen'); if(!the) return;
   const chua = !!SESSION && SESSION.role !== 'admin' && SESSION.role !== 'manager' && !isKyThuat() && tabChinh() === 'caidat';
   the.hidden = !chua; the.style.display = chua ? '' : 'none';
-  if(chua) $('chuaQuyenTen').textContent = SESSION.fullName || SESSION.user || '';
+  if(chua) $('chuaQuyenTen').textContent = tenToi();
 }
 /** #marketing → mở thẳng thẻ Marketing. */
 function moMarketingTuLink(){
@@ -3039,9 +3078,7 @@ function datNhanTheoVaiTro(){
   $('tiCaiDat').innerHTML = laAdmin
     ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
     : '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-  const ten = SESSION.fullName || SESSION.user || '';
-  $('sideTen').textContent = ten;
-  $('sideAva').textContent = (ten.trim().split(/\s+/).pop() || 'A').charAt(0).toUpperCase();
+  veTenToi();
 }
 /** Sau mỗi lần đổi trang: tô mục đang mở ở thanh bên + đặt tiêu đề + chép số đếm sang thanh bên. */
 function capNhatDieuHuong(){
@@ -3101,7 +3138,7 @@ function drawTongQuan(){
   const nPend = (DATA||[]).filter(d=>d.status==='pending').length;
   const coDatPhong = !!(PUBLIC_SETTINGS && PUBLIC_SETTINGS.datPhongBat) || nPend > 0;
   const hom = new Date();
-  $('tqChao').textContent = 'Xin chào, '+(SESSION.fullName||SESSION.user||'');
+  $('tqChao').textContent = 'Xin chào, '+tenToi();
   $('tqNgay').textContent = hom.toLocaleDateString('vi-VN',{weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'})+' · '+open.length+' sự cố đang mở';
   const kpi = (cls, k, v, onclick) => '<button type="button" class="stat '+cls+'" onclick="'+onclick+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><span class="go">→</span></button>';
   $('tqKpi').innerHTML =
@@ -3338,7 +3375,7 @@ async function chanBamKep(btn, fn, ...args){
  *   - 'login': tuy là action ghi (tạo/cập nhật phiên đăng nhập) nhưng GHI ĐÈ theo thietBi, gửi lại
  *     nhiều lần với cùng thiết bị không bao giờ tạo phiên trùng → an toàn tự thử lại như action đọc.
  *  (Đã bỏ nhánh BAN_DANG_BAN_THU_LAI — mã lỗi riêng của khoá ghi GAS, Worker + D1 không dùng, 24/09/2026.) */
-const ACTION_CHI_DOC = ['khoi_dong','tc_toi','tc_ds','tc_tin_ds','tc_nguoi','tc_tep_ds','tc_tep_link','tc_song_ve','tc_cai_dat_xem','ht_toi','ht_ds','ht_hoi','ht_goi_y','ht_nhom','ht_chan_ds','ht_song_ve','list','suco_list','suco_lichsu','suco_list_da_xoa','kythuat_list',
+const ACTION_CHI_DOC = ['khoi_dong','th_bang','tc_toi','tc_ds','tc_tin_ds','tc_nguoi','tc_tep_ds','tc_tep_link','tc_song_ve','tc_cai_dat_xem','ht_toi','ht_ds','ht_hoi','ht_goi_y','ht_nhom','ht_chan_ds','ht_song_ve','list','suco_list','suco_lichsu','suco_list_da_xoa','kythuat_list',
   'kythuat_vitri_list','loaisuco_list','taikhoan_list','chinhanh_list','telegram_thongtin',
   'truycap_thongke','truycap_thongke_trangchu'];
 const API_TIMEOUT_MS = 15000;   // Worker thường phản hồi <1 giây; 15 giây là đủ rộng cho mạng 4G yếu (GAS cũ cần 25 giây)
@@ -3870,7 +3907,8 @@ async function enterApp(){
   if(SESSION.phaiDoiMk) moBatDoiMK();   // HRM vừa đặt mật khẩu tạm (28/12/2026): bắt đặt mật khẩu riêng trước khi dùng
   $('btnVeQuay').style.display = moTuQuay() ? '' : 'none';
   $('hBranch').textContent = SESSION.branchName || 'Toàn hệ thống';
-  $('hRole').textContent = SESSION.fullName || SESSION.user;
+  $('hRole').textContent = tenToi();
+  napTenHien();   // tên hiển thị (vd Sếp Hoài): nền, xong thì vẽ lại tên ở góc trên / thanh bên
   $('hBadge').textContent = ROLE_LABEL[SESSION.role] || SESSION.role;
   $('hBadge').className = 'badge' + (SESSION.role==='admin' ? ' admin' : '');
   hienDaiXemNhu();
@@ -6077,7 +6115,7 @@ function openThemTaiKhoan(){
   tkTaikhoanCu = ''; tkVaiTroChon = 'nghiepvu';
   $('tkTieuDe').textContent = 'Thêm tài khoản mới';
   $('tkTaikhoan').value=''; $('tkTaikhoan').disabled=false;
-  $('tkHoten').value=''; $('tkEmail').value=''; $('tkMatKhau').value=''; $('tkSieuAdmin').checked=false;
+  $('tkHoten').value=''; $('tkTenHien').value=''; $('tkEmail').value=''; $('tkMatKhau').value=''; $('tkSieuAdmin').checked=false;
   $('tkMatKhauWrap').style.display='block';
   fillTkChiNhanhSelect('');
   renderTkVaiTroPick();   // gọi luôn capNhatTkMatKhau()
@@ -6091,6 +6129,7 @@ function openSuaTaiKhoan(taikhoan){
   $('tkTieuDe').textContent = 'Sửa tài khoản — @'+u.taikhoan;
   $('tkTaikhoan').value = u.taikhoan; $('tkTaikhoan').disabled = true;
   $('tkHoten').value = u.hoten; $('tkEmail').value = u.email;
+  $('tkTenHien').value = TEN_HIEN.theoTk.get(String(u.taikhoan).toLowerCase()) || '';
   $('tkSieuAdmin').checked = !!u.sieuAdmin;
   $('tkMatKhauWrap').style.display='none';
   fillTkChiNhanhSelect(u.chinhanhId||'');
@@ -6122,6 +6161,10 @@ async function submitTaiKhoan(){
       if(j.ok && caNhan) hienMkTam(j.taikhoan, j.matkhau, '');
     }
     if(!j.ok) throw new Error(j.error);
+    { // tên hiển thị: chỉ gọi khi có đổi (admin đặt; họ tên thật không đụng tới)
+      const tenMoi = $('tkTenHien').value.trim().replace(/\s+/g,' '), tenCu = TEN_HIEN.theoTk.get(taikhoan) || '';
+      if(tenMoi !== tenCu){ const k = await api({action:'th_luu', taikhoan, ten:tenMoi}); if(k && k.ok) napTenHien(); else toast('Đã lưu tài khoản nhưng chưa đặt được tên hiển thị.','bad'); }
+    }
     if(!tkTaikhoanCu && !VAI_CA_NHAN.includes(tkVaiTroChon)) toast('Đã tạo tài khoản '+j.taikhoan+'. Mật khẩu: '+j.matkhau+' — ghi lại ngay, gửi cho người dùng.','ok');
     else if(!tkTaikhoanCu) toast('Đã tạo tài khoản '+j.taikhoan+'.' + (j.loiMail ? ' Mail chưa gắn được (' + (j.loiMail==='MAIL_TRUNG' ? 'đang là của tài khoản khác' : j.loiMail) + '), sửa tài khoản để gắn lại.' : ''), j.loiMail ? 'bad' : 'ok');
     else toast('Đã lưu thay đổi.','ok');

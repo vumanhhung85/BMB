@@ -23,13 +23,16 @@
   const tenLoi = j => LOI[j && j.error] || ('Chưa làm được (' + ((j && j.error) || 'lỗi mạng') + '). Thử lại nhé.');
   const goi = (action, body, tuyChon) => C.api(Object.assign({ action }, body || {}), tuyChon);
   const toi = () => ((C.phien() || {}).user || '').toLowerCase();
+  /* Tên hiển thị (vd Sếp Hoài, 31/12/2026): chỉ đổi chữ trên màn hình; tìm kiếm gõ tên thật hay tên hiển thị đều ra. Dữ liệu chat vẫn lưu theo tài khoản. */
+  const tn = (ten, u) => window.tenHT ? window.tenHT(ten, u) : ten;
+  const tnTim = ten => window.tenTim ? window.tenTim(ten) : ten;
   const MAU = [['#7c3aed', '#ec4899'], ['#0ea5e9', '#6366f1'], ['#10b981', '#14b8a6'], ['#f59e0b', '#ef4444'], ['#ec4899', '#f97316'], ['#8b5cf6', '#0ea5e9'], ['#14b8a6', '#84cc16'], ['#e11d48', '#a855f7']];
   const mauCua = k => { let h = 0; for (const c of String(k)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return MAU[h % MAU.length]; };
   const chuDau = t => { const w = String(t || '?').trim().split(/\s+/); return (w.length > 1 ? w[w.length - 1][0] + w[0][0] : w[0].slice(0, 2)).toUpperCase(); };
   function avatar(c, kich) {
     const bieuTuong = { cn: '🏢', dv: '👥', nm: '⭐' }[c.loai || c.kieu];
     const [a, b] = c.loai === 'cn' ? ['#14b8a6', '#0ea5e9'] : c.loai === 'dv' ? ['#f59e0b', '#ef4444'] : c.loai === 'nm' ? ['#ec4899', '#8b5cf6'] : mauCua(c.u || c.ten || c.id);
-    return `<span class="tc-av" style="--a:${a};--b:${b};${kich ? 'width:' + kich + 'px;height:' + kich + 'px;font-size:' + Math.round(kich * 0.4) + 'px' : ''}">${bieuTuong || esc(chuDau(c.ten))}</span>`;
+    return `<span class="tc-av" style="--a:${a};--b:${b};${kich ? 'width:' + kich + 'px;height:' + kich + 'px;font-size:' + Math.round(kich * 0.4) + 'px' : ''}">${bieuTuong || esc(chuDau(tn(c.ten, c.u)))}</span>`;
   }
   const gioPhut = t => { const d = new Date(t); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const ngayChu = t => { const d = new Date(t); return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear(); };
@@ -146,13 +149,13 @@
   }
   function veDs() {
     VIEW = 'ds'; CUOC = null;
-    const q = boDau(DS_LOC), ds = DS.filter(c => !q || boDau(c.ten).includes(q));
+    const q = boDau(DS_LOC), ds = DS.filter(c => !q || boDau(tnTim(c.ten)).includes(q));
     const nhomTen = { dm: 'Tin nhắn riêng', cn: 'Chi nhánh', dv: 'Phòng ban / vùng', nm: 'Nhóm của bạn' };
     let h = '';
     for (const loai of ['nm', 'dv', 'cn', 'dm']) {
       const x = ds.filter(c => c.loai === loai); if (!x.length) continue;
       h += '<div class="tc-nhom-t">' + nhomTen[loai] + '</div>' + x.map(c =>
-        `<button type="button" class="tc-dong${c.chuaDoc ? ' chua' : ''}" data-tc="vao" data-id="${esc(c.id)}">${avatar(c, 44)}<span class="tc-gt"><b>${esc(c.ten)}</b><span class="tc-cuoi">${c.cuoi ? (c.loai !== 'dm' && c.cuoi.tu !== toi() ? esc(c.cuoi.tuTen) + ': ' : c.cuoi.tu === toi() ? 'Bạn: ' : '') + esc(c.cuoi.nd) : 'Chưa có tin nhắn'}</span></span>
+        `<button type="button" class="tc-dong${c.chuaDoc ? ' chua' : ''}" data-tc="vao" data-id="${esc(c.id)}">${avatar(c, 44)}<span class="tc-gt"><b>${esc(tn(c.ten))}</b><span class="tc-cuoi">${c.cuoi ? (c.loai !== 'dm' && c.cuoi.tu !== toi() ? esc(tn(c.cuoi.tuTen, c.cuoi.tu)) + ': ' : c.cuoi.tu === toi() ? 'Bạn: ' : '') + esc(c.cuoi.nd) : 'Chưa có tin nhắn'}</span></span>
           <span class="tc-ph"><span>${thoiGian(c.luc)}</span>${c.chuaDoc ? '<span class="tc-so">' + (c.chuaDoc > 99 ? '99+' : c.chuaDoc) + '</span>' : ''}</span></button>`).join('');
     }
     if (!h) h = '<div class="tc-rong"><div class="big">💬</div>' + (DS_LOC ? 'Không có cuộc trò chuyện nào khớp.' : 'Chưa có cuộc trò chuyện nào.<br>Bấm <b>＋</b> để nhắn cho đồng nghiệp.') + '</div>';
@@ -186,7 +189,7 @@
   function veDauCuoc() {
     const d = $('tcDauCuoc'); if (!d || !CUOC) return;
     const sub = CUOC.loai === 'dm' ? '' : (CUOC.soThanhVien || (CUOC.thanhVien || []).length) + ' thành viên';
-    d.innerHTML = `<button type="button" class="tc-nut" data-tc="ve" title="Quay lại">←</button>${avatar(CUOC, 36)}<h2>${esc(CUOC.ten)}${sub ? '<small>' + sub + '</small>' : ''}</h2>
+    d.innerHTML = `<button type="button" class="tc-nut" data-tc="ve" title="Quay lại">←</button>${avatar(CUOC, 36)}<h2>${esc(tn(CUOC.ten))}${sub ? '<small>' + sub + '</small>' : ''}</h2>
       <button type="button" class="tc-nut" data-tc="tep" title="Tệp đã gửi / ghim">📎${CUOC.soGhim ? '<sup style="font-size:9px">' + CUOC.soGhim + '</sup>' : ''}</button>
       ${CUOC.loai !== 'dm' ? '<button type="button" class="tc-nut" data-tc="tv" title="Thành viên">👥</button>' : ''}${nutDong}`;
   }
@@ -226,7 +229,7 @@
       const mine = m.tu === me, truoc = TIN[i - 1], hienTen = nhom && !mine && !(truoc && truoc.tu === m.tu && ngayChu(truoc.luc) === nd);
       const sau = TIN[i + 1], hienAv = !mine && !(sau && sau.tu === m.tu && ngayChu(sau.luc) === nd);
       h += `<div class="tc-m${mine ? ' toi' : ''}" data-id="${m.id}">${mine ? '' : (hienAv ? avatar({ u: m.tu, ten: m.tuTen }, 28) : '<span style="width:28px;flex:none"></span>')}
-        <div class="tc-bb">${hienTen ? '<span class="tc-ten">' + esc(m.tuTen) + '</span>' : ''}${m.thuHoi ? '<span class="tc-thu-hoi">Tin nhắn đã thu hồi</span>' : tepHtml(m.tep) + (m.nd ? '<div>' + noiDungHtml(m.nd) + '</div>' : '')}
+        <div class="tc-bb">${hienTen ? '<span class="tc-ten">' + esc(tn(m.tuTen, m.tu)) + '</span>' : ''}${m.thuHoi ? '<span class="tc-thu-hoi">Tin nhắn đã thu hồi</span>' : tepHtml(m.tep) + (m.nd ? '<div>' + noiDungHtml(m.nd) + '</div>' : '')}
         <span class="tc-gio">${gioPhut(m.luc)}${mine && !m.thuHoi ? '<button type="button" class="tc-nutnho" data-tc="thuhoi" data-id="' + m.id + '">Thu hồi</button>' : ''}</span></div></div>`;
     });
     t.innerHTML = h;
@@ -350,7 +353,7 @@
   }
   async function veTep() {
     VIEW = 'tep'; C.moModalCoBack();
-    ve(`<div class="tc-dau"><button type="button" class="tc-nut" data-tc="veCuoc" title="Quay lại">←</button><h2>📎 Tệp của ${esc(CUOC.ten)}<small>📌 ghim giữ mãi · tệp thường giữ 30 ngày</small></h2>${nutDong}</div><div class="tc-ds" id="tcDsTep"><div class="tc-rong"><div class="big">⏳</div>Đang tải…</div></div>`);
+    ve(`<div class="tc-dau"><button type="button" class="tc-nut" data-tc="veCuoc" title="Quay lại">←</button><h2>📎 Tệp của ${esc(tn(CUOC.ten))}<small>📌 ghim giữ mãi · tệp thường giữ 30 ngày</small></h2>${nutDong}</div><div class="tc-ds" id="tcDsTep"><div class="tc-rong"><div class="big">⏳</div>Đang tải…</div></div>`);
     taiTep();
   }
   async function taiTep() {
@@ -386,7 +389,7 @@
   }
   function veMoiNd(dau) {
     const k = $('tcMoiNd'); if (!k) return;
-    const q = boDau(MOI.loc), ds = NGUOI.filter(x => !q || boDau(x.ten + ' ' + x.cn + ' ' + x.u).includes(q)).slice(0, 120);
+    const q = boDau(MOI.loc), ds = NGUOI.filter(x => !q || boDau(tnTim(x.ten) + ' ' + x.cn + ' ' + x.u).includes(q)).slice(0, 120);
     const nhom = MOI.loai === 'nhom';
     if (dau) k.outerHTML = `<div id="tcMoiNd" class="tc-ds" style="display:flex;flex-direction:column;min-height:0;flex:1"></div>`;
     const kk = $('tcMoiNd');
@@ -394,9 +397,9 @@
       <div id="tcNhomDau"></div><div class="tc-tim"><input type="search" id="tcLoc" placeholder="Tìm tên hoặc chi nhánh…" autocomplete="off"></div><div id="tcDsNg" style="flex:1;overflow-y:auto;min-height:0"></div><div id="tcMoiCuoi"></div>`;
     $('tcLDm') && $('tcLDm').classList.toggle('on', !nhom); $('tcLNhom') && $('tcLNhom').classList.toggle('on', nhom);
     $('tcNhomDau').innerHTML = nhom ? `<div class="tc-tim" style="padding-bottom:0"><input class="tc-o" id="tcTenNhom" placeholder="Tên nhóm (vd: Dự án karaoke Q7)" maxlength="60" value="${esc(MOI.ten)}"></div>
-      <div style="padding:6px 12px 0">${[...MOI.chon].map(u => { const x = NGUOI.find(y => y.u === u); return '<span class="tc-chip">' + esc(x ? x.ten : u) + '<button type="button" data-tc="bo" data-u="' + esc(u) + '">✕</button></span>'; }).join('')}</div>` : '';
+      <div style="padding:6px 12px 0">${[...MOI.chon].map(u => { const x = NGUOI.find(y => y.u === u); return '<span class="tc-chip">' + esc(x ? tn(x.ten, u) : u) + '<button type="button" data-tc="bo" data-u="' + esc(u) + '">✕</button></span>'; }).join('')}</div>` : '';
     const tn = $('tcTenNhom'); if (tn) tn.oninput = () => { MOI.ten = tn.value; };
-    $('tcDsNg').innerHTML = ds.length ? ds.map(x => `<div class="tc-hang" data-tc="${nhom ? 'chon' : 'dm'}" data-u="${esc(x.u)}">${nhom ? '<input type="checkbox"' + (MOI.chon.has(x.u) ? ' checked' : '') + ' tabindex="-1">' : ''}${avatar({ u: x.u, ten: x.ten }, 36)}<span style="flex:1;min-width:0"><b style="font-size:14px">${esc(x.ten)}</b><small style="display:block;color:var(--txt-mute)">${esc(x.cn || 'Văn phòng')}</small></span></div>`).join('')
+    $('tcDsNg').innerHTML = ds.length ? ds.map(x => `<div class="tc-hang" data-tc="${nhom ? 'chon' : 'dm'}" data-u="${esc(x.u)}">${nhom ? '<input type="checkbox"' + (MOI.chon.has(x.u) ? ' checked' : '') + ' tabindex="-1">' : ''}${avatar({ u: x.u, ten: x.ten }, 36)}<span style="flex:1;min-width:0"><b style="font-size:14px">${esc(tn(x.ten, x.u))}</b><small style="display:block;color:var(--txt-mute)">${esc(x.cn || 'Văn phòng')}</small></span></div>`).join('')
       : '<div class="tc-rong">Không có ai khớp. Chỉ người đã được bật Trò chuyện mới hiện ở đây.</div>';
     $('tcMoiCuoi').innerHTML = nhom ? `<div style="padding:10px 12px;border-top:1px solid var(--line)"><button type="button" class="tc-nutchinh" style="width:100%" data-tc="taoNhom" ${MOI.chon.size ? '' : 'disabled'}>Tạo nhóm (${MOI.chon.size + 1} người)</button></div>` : '';
     const loc = $('tcLoc'); if (loc && dau) loc.oninput = () => { MOI.loc = loc.value; veMoiNd(false); };
@@ -414,10 +417,10 @@
   async function veThanhVien() {
     VIEW = 'tv'; C.moModalCoBack();
     const sua = CUOC.suaDuoc, tv = CUOC.thanhVien || [];
-    ve(`<div class="tc-dau"><button type="button" class="tc-nut" data-tc="veCuoc" title="Quay lại">←</button><h2>${esc(CUOC.ten)}<small>${CUOC.soThanhVien || tv.length} thành viên${CUOC.loai !== 'nm' ? ' · tự cập nhật theo nhân sự' : ''}</small></h2>${nutDong}</div>
+    ve(`<div class="tc-dau"><button type="button" class="tc-nut" data-tc="veCuoc" title="Quay lại">←</button><h2>${esc(tn(CUOC.ten))}<small>${CUOC.soThanhVien || tv.length} thành viên${CUOC.loai !== 'nm' ? ' · tự cập nhật theo nhân sự' : ''}</small></h2>${nutDong}</div>
       <div class="tc-ds">${sua ? `<div class="tc-the"><h3>Tên nhóm</h3><div style="display:flex;gap:6px"><input class="tc-o" id="tcTenMoi" value="${esc(CUOC.ten)}" maxlength="60"><button type="button" class="tc-nutphu" data-tc="doiTen">Lưu</button></div>
         <h3 style="margin-top:12px">Thêm người</h3><button type="button" class="tc-nutphu" data-tc="themNguoi">＋ Chọn người để thêm</button></div>` : ''}
-        ${tv.map(x => `<div class="tc-hang" style="cursor:default">${avatar({ u: x.u, ten: x.ten }, 36)}<span style="flex:1"><b style="font-size:14px">${esc(x.ten)}</b>${x.u === toi() ? ' <small>(bạn)</small>' : ''}</span>${sua && x.u !== toi() ? '<button type="button" class="tc-nutphu" data-tc="botNguoi" data-u="' + esc(x.u) + '">Bớt</button>' : ''}</div>`).join('')}
+        ${tv.map(x => `<div class="tc-hang" style="cursor:default">${avatar({ u: x.u, ten: x.ten }, 36)}<span style="flex:1"><b style="font-size:14px">${esc(tn(x.ten, x.u))}</b>${x.u === toi() ? ' <small>(bạn)</small>' : ''}</span>${sua && x.u !== toi() ? '<button type="button" class="tc-nutphu" data-tc="botNguoi" data-u="' + esc(x.u) + '">Bớt</button>' : ''}</div>`).join('')}
         ${CUOC.loai === 'nm' && !sua ? '<div class="tc-the"><button type="button" class="tc-nutphu" data-tc="roi">Rời nhóm</button></div>' : ''}</div>`);
   }
   async function suaNhom(body) {
@@ -432,7 +435,7 @@
     VIEW = 'them'; C.moModalCoBack();
     ve(`<div class="tc-dau"><button type="button" class="tc-nut" data-tc="veTv" title="Quay lại">←</button><h2>Thêm vào nhóm</h2>${nutDong}</div><div class="tc-tim"><input type="search" id="tcLoc2" placeholder="Tìm tên…" autocomplete="off"></div><div class="tc-ds" id="tcDsThem"></div>
       <div style="padding:10px 12px;border-top:1px solid var(--line)"><button type="button" class="tc-nutchinh" style="width:100%" id="tcThemXong" data-tc="themXong" disabled>Thêm</button></div>`);
-    const v = () => { const q = boDau($('tcLoc2').value); $('tcDsThem').innerHTML = ds.filter(x => !q || boDau(x.ten + ' ' + x.cn).includes(q)).map(x => `<div class="tc-hang" data-tc="chon2" data-u="${esc(x.u)}"><input type="checkbox"${MOI.chon.has(x.u) ? ' checked' : ''} tabindex="-1">${avatar({ u: x.u, ten: x.ten }, 36)}<span style="flex:1"><b style="font-size:14px">${esc(x.ten)}</b><small style="display:block;color:var(--txt-mute)">${esc(x.cn || 'Văn phòng')}</small></span></div>`).join('') || '<div class="tc-rong">Không còn ai để thêm.</div>'; $('tcThemXong').disabled = !MOI.chon.size; $('tcThemXong').textContent = 'Thêm ' + (MOI.chon.size || ''); };
+    const v = () => { const q = boDau($('tcLoc2').value); $('tcDsThem').innerHTML = ds.filter(x => !q || boDau(tnTim(x.ten) + ' ' + x.cn).includes(q)).map(x => `<div class="tc-hang" data-tc="chon2" data-u="${esc(x.u)}"><input type="checkbox"${MOI.chon.has(x.u) ? ' checked' : ''} tabindex="-1">${avatar({ u: x.u, ten: x.ten }, 36)}<span style="flex:1"><b style="font-size:14px">${esc(tn(x.ten, x.u))}</b><small style="display:block;color:var(--txt-mute)">${esc(x.cn || 'Văn phòng')}</small></span></div>`).join('') || '<div class="tc-rong">Không còn ai để thêm.</div>'; $('tcThemXong').disabled = !MOI.chon.size; $('tcThemXong').textContent = 'Thêm ' + (MOI.chon.size || ''); };
     $('tcLoc2').oninput = v; DAY = v; v();
   }
 

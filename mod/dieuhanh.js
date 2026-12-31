@@ -248,12 +248,16 @@
   }
   const BD = { luong: bdLuong, cotNgang: bdCotNgang, kanban: bdKanban, cotDoi: bdCotDoi, duong: bdDuong, cay: bdCay };
 
+  /* Tên hiển thị (vd Sếp Hoài, 31/12/2026): chỉ đổi chữ trên màn hình; chưa nạp xong thì hiện họ tên như cũ, nạp xong gọi veTen() */
+  const tenToi = p => (window.tenHT ? window.tenHT(p.fullName, p.user) : p.fullName) || p.user || '';
+  function veTen() { const h = K && K.querySelector('#mdhChao'); if (h) { const p = C.phien() || {}, g = h.textContent.split(',')[0]; h.textContent = g + ', ' + tenToi(p); } }
+
   /* ─── vẽ trang ─── */
   function veKhung() {
     const p = C.phien() || {}, gio = new Date().getHours();
     const chao = gio < 11 ? 'Chào buổi sáng' : gio < 14 ? 'Chào buổi trưa' : gio < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
     K.innerHTML = '<div class="mdh">' +
-      '<div class="mdh-hero"><h3>' + chao + ', ' + esc(p.fullName || p.user || '') + '</h3><p id="mdhLuc">Đang tổng hợp số liệu các bộ phận…</p>' +
+      '<div class="mdh-hero"><h3 id="mdhChao">' + chao + ', ' + esc(tenToi(p)) + '</h3><p id="mdhLuc">Đang tổng hợp số liệu các bộ phận…</p>' +
       '<div class="mdh-loc">' +
         '<label><span>Vùng</span><div class="mdh-chon" id="mdhVung"><button type="button"><span>Tất cả vùng</span>▾</button></div></label>' +
         '<label><span>Chi nhánh</span><div class="mdh-chon" id="mdhCN"><button type="button"><span>Tất cả chi nhánh</span>▾</button></div></label>' +
@@ -390,6 +394,7 @@
       if (C.baoView) C.baoView('');
       tai(false); henLamMoi();
     },
-    dongKhiBack() { if (POP) { dongPop(); return true; } return false; }
+    veTen,
+    dongKhiBack() { if (window.BMB_MDH_VP && window.BMB_MDH_VP.dongKhiBack()) return true; if (POP) { dongPop(); return true; } return false; }
   };
 })();
