@@ -80,7 +80,7 @@
   const HANH_DONG = { TAO: '🆕 Lập phiếu', GUI: '📤 Gửi duyệt', GUI_LAI: '🔁 Gửi lại', DUYET: '✅ Duyệt', KIEM_DAT: '☑️ Kiểm đạt', KIEM_SAI: '❌ Kiểm sai',
     KIEM_XONG: '🧾 Kiểm xong', TRA_VE: '↩️ Trả về', HUY: '⛔ Huỷ', CHI: '💸 Đã chi', THEM_FILE: '📎 Thêm file', AN_FILE: '🙈 Ẩn file',
     LAP_LENH: '🏦 Lập lệnh chuyển tiền', DOI_DOT: '📅 Đổi đợt chi', SUA_PN: '✏️ Sửa số phiếu nhập',
-    TACH_TRANG: '✂️ Tách PDF thành trang', KEP_CT: '📎 Kẹp chứng từ', DOI_LUONG: '🔀 Đổi luồng', NCC_TK: '🏦 Tài khoản nhà cung cấp', THU_UNG: '💰 Thu lại tạm ứng', NHAP_UNG: '📥 Kế toán nhập khoản ứng cũ' };
+    TACH_TRANG: '✂️ Tách PDF thành trang', KEP_CT: '📎 Kẹp chứng từ', DOI_LUONG: '🔀 Đổi luồng', NCC_TK: '🏦 Tài khoản nhà cung cấp', DOI_CHIEU_TK: '🔎 Đã đối chiếu tài khoản', THU_UNG: '💰 Thu lại tạm ứng', NHAP_UNG: '📥 Kế toán nhập khoản ứng cũ' };
   const LOI = {
     FORBIDDEN: 'Bạn không có quyền làm việc này.', KHONG_TU_DUYET: 'Người lập phiếu không tự duyệt phiếu của mình.',
     DA_LAM_BUOC_KHAC: 'Bạn đã làm một bước khác của phiếu này — nhờ người khác làm bước này (tách nhiệm vụ).',
@@ -112,7 +112,11 @@
     PN_SAI_KHO: 'Sai mã kho: phiếu {soPhieu} là kho {kho} ({khoCn}), còn dòng này nhập về {dongCn}, {khoDung}. Không kẹp được. Chọn đúng phiếu, hoặc sửa mã kho bên MIS rồi xuất lại.',
     PN_MA_KHO_LA: 'Sai mã kho: phiếu {soPhieu} ghi kho {kho}, mã này chưa có trong app. Kiểm tra lại bên MIS, hoặc nhờ người giữ danh mục khai mã ở tab Danh mục.',
     PN_KHONG_CO_MA_KHO: 'Không đọc được mã kho trên phiếu {soPhieu} (mã dạng KHO-… hoặc CCDC-…). Kiểm tra bên MIS rồi xuất lại.',
-    CAN_TK_NCC: 'Tài khoản của {ten}: nhập đủ ngân hàng và số tài khoản.',
+    CAN_TK_NCC: 'Tài khoản của {ten}: nhập đủ ngân hàng, số tài khoản và tên chủ tài khoản.',
+    TRUNG_SO_KHAC_CHU: '{ten} và {ten2} cùng số tài khoản (số cuối {cuoi}) nhưng khác tên chủ. Kiểm tra lại, sửa cho khớp rồi gửi.',
+    CAN_DOI_CHIEU_TK: 'Tài khoản của {ten} chưa được đối chiếu. Mở phiếu, so với chứng từ rồi bấm “Đã đối chiếu”.',
+    TK_DOI_SAU_GUI: 'Tài khoản của {ten} đã đổi ở Danh mục sau khi phiếu gửi. Trả phiếu về người lập để gửi lại, duyệt theo số mới.',
+    NHAN_LECH_TIEN: 'Bảng người nhận không khớp số tiền các dòng. Trả phiếu về người lập để gửi lại.',
     CHUA_CO_PHONG: 'Tài khoản của bạn chưa được xếp vào phòng ban nào. Nhờ admin xếp phòng ở mục Nhân sự.',
     CHUA_CO_TRUONG_PB: 'Phòng {phong} chưa có trưởng bộ phận khác bạn để duyệt. Nhờ admin giao trưởng bộ phận ở mục Nhân sự.',
     CHUA_GIAO_HM: 'Bạn chưa được giao hạng mục nào để lập đề nghị trực tiếp. Nhờ admin giao hạng mục trong phần Phân quyền.',
@@ -355,6 +359,11 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
 .mtt-kep-o .mtt-tr-d{top:31px}
 .mtt-pn.sai{opacity:.75;border-style:dashed}
 .mtt-nhac-chi{flex-basis:100%;margin-top:7px;padding:7px 10px;border-radius:10px;border-left:4px solid #F59E0B;background:color-mix(in srgb,#F59E0B 18%,transparent);font-size:13px;line-height:1.45;animation:mttLen .35s both}
+.mtt-nhan{border-left:4px solid var(--nm,#0EA5A4);background:var(--surface2,var(--surface));border-radius:12px;padding:10px 12px;margin-top:10px;animation:mttNhanVao .35s both}
+.mtt-nhan .d1{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.mtt-nhan .d1 b:last-child{white-space:nowrap;font-size:16px;color:var(--nm,#0EA5A4)}
+.mtt-nhan .tk{font-size:13.5px;overflow-wrap:anywhere;margin-top:2px}.mtt-nhan ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.mtt-nhan .cho{color:var(--warn);font-weight:700;font-size:13px;margin-top:8px}.mtt-nhan .roi{color:var(--ok);font-size:13px;margin-top:8px}
+@keyframes mttNhanVao{from{opacity:0;transform:translateY(6px)}}@media (prefers-reduced-motion:reduce){.mtt-nhan{animation:none}}
 .mtt-ntk{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}.mtt-ntk:first-child{border:0;margin:0;padding:0}
 .mtt-seg.can{border-color:#D97706;animation:mttCan 1.5s ease-in-out infinite}
 @keyframes mttCan{50%{box-shadow:0 0 0 5px rgba(217,119,6,.22)}}
@@ -668,7 +677,7 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
     }).join('');
     const nhan = d.loai !== 'tra_ncc'
       ? `<div><small>Người nhận</small>${esc(d.nhanTen || '—')}</div><div><small>Ngân hàng</small>${esc(d.nhanNganHang || '—')}</div><div><small>Số tài khoản</small>${esc(d.nhanStk || '—')}${nutQR(d.nhanNganHang, d.nhanStk, d.nhanTen)}</div>`
-      : (d.ncc || []).map(n => `<div><small>🏪 ${esc(n.ten)}</small>${esc(n.nganHang || '—')} · ${esc(n.soTk || '—')}${nutQR(n.nganHang, n.soTk, n.chuTk || n.ten)}${n.maKeToan ? ' · MIS ' + esc(n.maKeToan) : ''}</div>`).join('');
+      : (d.ncc || []).filter(n => n.maKeToan).map(n => `<div><small>🏪 ${esc(n.ten)}</small>Mã MIS ${esc(n.maKeToan)}</div>`).join('');
     const trangCua = id => (d.chungTu || []).filter(f => f.gocId === id && !f.an).length;
     const chuaKep = (d.chungTu || []).filter(f => f.gocId && !f.an && !(f.kep || []).length).map(mucCT);
     const nutTach = f => { const n = trangCua(f.id); return f.mime === 'application/pdf' && !f.an && ['chung_tu', 'khac'].includes(f.loai) && (d.kepDuoc || d.kepPnDuoc) && (!n || n < (f.soTrang || 0))
@@ -728,14 +737,14 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
       ? '<button type="button" class="btn btn-sm" style="background:#7C3AED;color:#fff" data-act="xuatNk">📦 Xuất phiếu nhập kho (MIS)</button>' : '';
     const themFile = nutNk + khoLai + ((d.coTheSua || (d.toiLam && bh && bh !== 'CHI')) ? `<button type="button" class="btn btn-ghost btn-sm" data-act="themFile" data-loai="${d.coTheSua ? 'chung_tu' : (bh === 'KIEM_KHO' && d.kepPnDuoc ? 'phieu_nhap' : 'khac')}">📎 ${bh === 'KIEM_KHO' && d.kepPnDuoc && !d.coTheSua ? 'Đính phiếu nhập kho' : 'Thêm file'}</button><button type="button" class="btn btn-ghost btn-sm" data-act="chup" data-loai="${d.coTheSua ? 'chung_tu' : 'khac'}">📷 Chụp</button>` : '');
     // Phiếu còn nợ đang ở tay người lập mà nhà cung cấp chưa có số tài khoản → mở thẳng ô nhập
-    const thieuTk = d.coTheSua && d.loai === 'tra_ncc' ? [...new Set((d.dong || []).map(x => x.nccMa).filter(Boolean))].map(ma => (DM.ncc || []).find(n => n.ma === ma)).filter(n => n && !n.soTk) : [];
+    const thieuTk = d.coTheSua && d.loai === 'tra_ncc' ? [...new Set((d.dong || []).map(x => x.nccMa).filter(Boolean))].map(ma => (DM.ncc || []).find(n => n.ma === ma)).filter(n => n && !duTk(n)) : [];
     // Số tài khoản nhà cung cấp vừa được sửa trên phiếu (30 ngày) → nhắc người duyệt, người chi kiểm lại
     const doiTk = d.loai === 'tra_ncc' && !['da_dong', 'da_huy'].includes(d.trangThai) ? (d.ncc || []).filter(n => n.tkDoi && Date.now() - n.tkDoi.luc < 30 * 86400000) : [];
     return `<div class="mtt-dau"><h4>${esc(d.ma)} · ${tien(d.tongTien)}</h4><span class="mtt-pill" style="--mau:${m[0]}">${m[2]} ${m[1]}</span><button type="button" data-act="dong" aria-label="Đóng">✕</button></div>
       <div class="mtt-than">
         ${d.gap ? `<div class="mtt-gap-bao">⚡ <div><b>CHI GẤP ngoài lịch Thứ 5</b> · Kế toán trưởng rồi Tổng Giám đốc duyệt, chi ngay sau khi duyệt.${d.lyDoGap ? '<br>Lý do: ' + esc(d.lyDoGap) : ''}</div></div>` : ''}
         ${d.trangThai === 'can_bo_sung' ? `<div class="mtt-canh">↩️ <b>Bị trả về ở bước ${esc(tenBuoc(d.traVeBuoc))}:</b> ${esc(d.lyDoTraVe)}</div>` : ''}
-        ${thieuTk.length ? `<div class="mtt-canh">🏦 <b>${thieuTk.map(n => esc(n.ten)).join(', ')}</b> chưa có số tài khoản. <button type="button" class="btn btn-y btn-sm" data-act="suaTk">Nhập số tài khoản</button></div>` : ''}
+        ${thieuTk.length ? `<div class="mtt-canh">🏦 <b>${thieuTk.map(n => esc(n.ten)).join(', ')}</b> chưa đủ tài khoản (ngân hàng, số, tên chủ). <button type="button" class="btn btn-y btn-sm" data-act="suaTk">Nhập tài khoản</button></div>` : ''}
         ${doiTk.map(n => `<div class="mtt-canh">🔁 Tài khoản <b>${esc(n.ten)}</b> vừa đổi lúc ${gio(n.tkDoi.luc)} bởi ${esc(tn(n.tkDoi.boi))}: số cuối ${esc(n.tkDoi.cu)} → ${esc(n.tkDoi.moi)}. Kiểm tra lại trước khi chuyển tiền.</div>`).join('')}
         ${d.trangThai === 'cho_duyet' && d.veTuBuoc ? `<div class="mtt-canh">↩️ <b>${esc(tenBuoc(d.veTuBuoc))} trả lại để sửa:</b> ${esc(d.lyDoTraVe)}</div>` : ''}
         ${baoDangCho(d)}
@@ -746,6 +755,7 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
         ${chuaTru}
         ${boxUng}
         ${boxQt}
+        ${nhanHtml(d)}
         <div class="mtt-box"><h5>${d.ungCu ? '📥 Khoản ứng trước khi dùng app' : '🧭 Lộ trình duyệt'}</h5>${d.ungCu ? `<div class="mtt-nho">Kế toán nhập lại, không qua duyệt trong app. Phiếu chi / UNC <b>${esc(d.soUnc)}</b> ngày <b>${dmy(d.ngayChi)}</b>.</div>` : songSong(d) + buoc}${d.trangThai === 'da_dong' && !d.ungCu ? `<div class="mtt-nho">${d.truUng && d.thucTra < 0 ? 'Đã thu lại tiền dư ngày ' + dmy(d.ngayChi) + ' · phiếu thu ' + esc(d.soUnc) : d.truUng && !d.thucTra ? 'Đã cấn trừ ngày ' + dmy(d.ngayChi) : 'Đã chi ngày ' + dmy(d.ngayChi) + ' · UNC ' + esc(d.soUnc)}</div>` : ''}</div>
         <div class="mtt-box"><h5>📋 Thông tin</h5><div class="mtt-luoi">
           <div><small>Chi nhánh</small>${esc(d.chiNhanhTen)}</div><div><small>Loại</small>${esc(d.tenLoai || DM.loai[d.loai] || '')}</div>
@@ -762,6 +772,24 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
         ${d.coTheSua && DM.dotHienTai ? `<div class="mtt-dot-goi">📅 Gửi bây giờ → <b>đợt chi ${dotTxt(DM.dotHienTai.dot, true)}</b> (hạn nộp ${esc(mocTxt(DM.dotHienTai.hanNop))}). Nộp sau hạn sẽ sang đợt tuần sau.</div>` : ''}
         ${nut.length ? `<div class="mtt-hanh">${nut.join('')}</div>` : ''}
       </div>`;
+  }
+
+  /** Phiếu còn nợ: chuyển cho ai, bao nhiêu (31/12). Trùng số + ngân hàng + chủ tài khoản thì gộp một lệnh. */
+  function nhanHtml(d) {
+    const n = d.nhan; if (!n || !n.ds.length) return '';
+    const MAU = ['#0EA5A4', '#7C3AED', '#E8892B', '#2563EB', '#DB2777', '#15803D'];
+    const the = (g, i) => `<div class="mtt-nhan" data-nhan="${i}" style="--nm:${MAU[i % MAU.length]}"><div class="d1"><b>${i + 1}. ${esc(g.chuTk || g.ncc[0].ten || 'Chưa có tên chủ tài khoản')}</b><b>${tien(g.tien)}</b></div>
+      <div class="tk">${g.soTk ? esc(g.nganHang || 'Chưa có ngân hàng') + ' · <b>' + esc(g.soTk) + '</b> ' + nutQR(g.nganHang, g.soTk, g.chuTk) : '<span style="color:var(--bad)">Chưa có số tài khoản</span>'}</div>
+      ${g.ncc.length > 1 ? `<div class="mtt-nho" style="margin-top:6px">Gộp ${g.ncc.length} nhà cung cấp chung tài khoản, một lệnh chuyển:</div>` : ''}<ul>${g.ncc.map(x => `<li>${esc(x.ten || '—')} · dòng ${x.dong.join(', ')} · <b>${tien(x.tien)}</b></li>`).join('')}</ul>
+      ${g.dungChung.length ? `<div class="cho">⚠️ Số này còn khai cho: ${g.dungChung.map(esc).join(', ')}. Xem có gõ nhầm không.</div>` : ''}
+      ${g.doiSau ? '<div class="cho" style="color:var(--bad)">⛔ Danh mục đã đổi tài khoản sau khi phiếu gửi. Phiếu không lập lệnh được, trả về người lập để gửi lại theo số mới.</div>' : ''}
+      ${!g.du ? '<div class="cho">Còn thiếu ngân hàng, số hoặc tên chủ tài khoản, chưa gửi duyệt được.</div>' : g.canDoiChieu
+        ? `<div class="cho">🔎 ${g.canDoiChieu === 'doi' ? 'Tài khoản vừa đổi' : 'Tài khoản mới'}, chưa đối chiếu</div>${n.doiChieuDuoc && !g.doiSau ? `<button type="button" class="btn btn-ok btn-sm" style="margin-top:6px" data-act="doiChieuTk" data-i="${i}">☐ Đã đối chiếu với chứng từ</button>` : ''}`
+        : `<div class="roi">✅ Đã đối chiếu${g.dcBoi ? ' · ' + esc(tn(g.dcBoi)) : ''}${g.dcLuc ? ' · ' + gio(g.dcLuc) : ''}</div>`}</div>`;
+    return `<div class="mtt-box" id="mttNhan"><h5>💳 Chuyển cho ai, bao nhiêu <span class="mtt-nho">(${n.ds.length} lệnh)</span></h5>
+      <div class="mtt-nho">${n.chot ? '🔒 Đã chốt lúc gửi duyệt. File chuyển khoản xuất đúng bảng này.' : d.coTheSua ? 'Gửi duyệt là chốt bảng này. Muốn đổi sau đó thì phiếu phải trả về và duyệt lại.' : 'Theo tài khoản ở Danh mục.'}</div>
+      ${n.loi ? `<div class="mtt-canh" style="margin:10px 0 0;color:var(--bad);border-color:var(--bad);background:var(--bad-bg)">⛔ ${esc(loiTxt({ message: n.loi.ma, j: n.loi }))}</div>` : ''}
+      ${n.ds.map(the).join('')}<div class="mtt-ung-d" style="margin-top:10px;border:0"><span>Tổng chuyển</span><b>${tien(n.tong)}</b></div></div>`;
   }
 
   /* ───────── file chứng từ ───────── */
@@ -1604,20 +1632,21 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
     ['no', '🏪 Mua từ nhà cung cấp, còn nợ', 'Công ty chuyển thẳng cho nhà cung cấp'],
     ['ung', '💰 Xin tạm ứng', 'Chưa mua: nhận tiền trước, mua xong làm thanh toán để trừ']];
   /** Phiếu còn nợ: công ty chuyển thẳng cho nhà cung cấp → hiện tài khoản của từng NCC trên phiếu; NCC chưa có thì điền tại đây. */
+  const duTk = n => !!(n.soTk && n.nganHang && n.chuTk);
   function tkNccHtml(s) {
     const ds = dsNccDong(s).map(ma => (DM.ncc || []).find(n => n.ma === ma)).filter(Boolean);
     const suaDuoc = coQ('MUA') || coQ('DM');   // sửa số đã có: Mua hàng và người giữ danh mục (28/12)
     const o = n => {
       const v = (s.nccTk || {})[n.ma] || {};
-      if (n.soTk && !v.sua) return `<div class="mtt-ntk"><b>🏪 ${esc(n.ten)}</b><div>${esc(n.nganHang || '—')} · ${esc(n.soTk)}${n.chuTk ? ' · ' + esc(n.chuTk) : ''}</div>${suaDuoc
+      if (duTk(n) && !v.sua) return `<div class="mtt-ntk"><b>🏪 ${esc(n.ten)}</b><div>${esc(n.nganHang || '—')} · ${esc(n.soTk)}${n.chuTk ? ' · ' + esc(n.chuTk) : ''}</div>${suaDuoc
         ? `<button type="button" class="btn btn-ghost btn-sm" data-act="suaNtk" data-ma="${esc(n.ma)}" style="margin-top:6px">✏️ Sửa số tài khoản</button>` : '<div class="mtt-nho">Sai số thì nhờ Mua hàng hoặc kế toán sửa.</div>'}</div>`;
-      return `<div class="mtt-ntk" data-ntk="${esc(n.ma)}"><b>🏪 ${esc(n.ten)}</b> <span class="mtt-nho">${n.soTk ? 'đang sửa, số hiện tại ' + esc(n.soTk) : 'chưa có số tài khoản'}</span>${n.soTk
+      return `<div class="mtt-ntk" data-ntk="${esc(n.ma)}"><b>🏪 ${esc(n.ten)}</b> <span class="mtt-nho">${duTk(n) ? 'đang sửa, số hiện tại ' + esc(n.soTk) : n.soTk ? 'thiếu ' + (n.chuTk ? 'ngân hàng' : 'tên chủ tài khoản') + ', nhập lại cho đủ' : 'chưa có số tài khoản'}</span>${duTk(n)
         ? ` <button type="button" class="btn btn-ghost btn-sm" data-act="boNtk" data-ma="${esc(n.ma)}">Bỏ sửa</button>` : ''}<div class="mtt-hai" style="margin-top:6px">
         ${nhHtml('ntk_' + n.ma, v.nganHang, v.maNh)}
-        <label class="mtt-truong">Số tài khoản<input data-o="soTk" data-n="soTk" value="${esc(v.soTk || '')}" maxlength="30" inputmode="numeric"></label>
-        <label class="mtt-truong">Chủ tài khoản<input data-o="chuTk" data-n="chuTk" value="${esc(v.chuTk || '')}" maxlength="80" placeholder="Đúng tên ngân hàng"></label>${nutQRForm}</div></div>`;
+        <label class="mtt-truong">Số tài khoản *<input data-o="soTk" data-n="soTk" value="${esc(v.soTk || '')}" maxlength="30" inputmode="numeric"></label>
+        <label class="mtt-truong">Chủ tài khoản *<input data-o="chuTk" data-n="chuTk" value="${esc(v.chuTk || '')}" maxlength="80" placeholder="Đúng tên ngân hàng"></label>${nutQRForm}</div></div>`;
     };
-    return `<div class="mtt-box"><h5>🏦 Tài khoản nhà cung cấp</h5>${ds.length ? ds.map(o).join('') + (ds.some(n => !n.soTk) ? '<div class="mtt-nho" style="margin-top:8px">Nhập một lần, lần sau tự có. Chưa có số thì kế toán chưa lập lệnh chuyển tiền được.</div>' : '')
+    return `<div class="mtt-box"><h5>🏦 Tài khoản nhà cung cấp</h5>${ds.length ? ds.map(o).join('') + (ds.some(n => !duTk(n)) ? '<div class="mtt-nho" style="margin-top:8px">Nhập một lần, lần sau tự có. Đủ ngân hàng, số và tên chủ tài khoản mới gửi duyệt được.</div>' : '')
       : '<div class="mtt-nho">Chọn nhà cung cấp ở dòng bên dưới, tài khoản sẽ hiện ở đây.</div>'}</div>`;
   }
   const ghiTkNcc = (ma, o) => { const t = SUA.nccTk || (SUA.nccTk = {}); Object.assign(t[ma] || (t[ma] = {}), o); };
@@ -1736,7 +1765,7 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
       let ma = s.ma;
       if (!ma) { ma = (await goi('tt_tao', { loai: s.loai, muaNcc: !!s.muaNcc, boPhan: s.boPhan, chiNhanhId: s.chiNhanhId })).ma; s.ma = ma; }
       const dong = s.dong.map(d => Object.assign({}, d, { soTien: soTien(d.soTien), soTienChungTu: d.soTienChungTu === '' || d.soTienChungTu == null ? '' : soTien(d.soTienChungTu) }));
-      const nccTk = Object.entries(s.nccTk || {}).filter(([k, v]) => ((v.soTk || '') + (v.nganHang || '')).trim() && s.dong.some(d => d.nccMa === k)).map(([k, v]) => Object.assign({ ma: k }, v));
+      const nccTk = Object.entries(s.nccTk || {}).filter(([k, v]) => ((v.soTk || '') + (v.nganHang || '') + (v.chuTk || '')).trim() && s.dong.some(d => d.nccMa === k)).map(([k, v]) => Object.assign({ ma: k }, v));
       const luu = await goi('tt_sua', { nccTk, ung: s.loai === 'hoan_tien' ? s.ung : undefined, ma, loai: s.loai, muaNcc: !!s.muaNcc, boPhan: s.boPhan, bgdDuyet: s.bgdDuyet || '', gap: !!s.gap, lyDoGap: s.lyDoGap, noiDung: s.noiDung, hanThanhToan: s.hanThanhToan, nhanTen: s.nhanTen, nhanNganHang: s.nhanNganHang, nhanMaNh: s.nhanMaNh || '', nhanStk: s.nhanStk, dong: dong.map(d => Object.assign({}, d, { kep: undefined, kepCu: undefined })) });
       if (nccTk.length) { s.nccTk = {}; await taiDM(); const o = $('mttTkNcc'); if (o) o.innerHTML = tkNccHtml(s); }
       s.dong.forEach((d, i) => { d.id = luu.dongIds[i]; });   // bấm lưu lại (vd mạng rớt giữa chừng) thì cập nhật đúng dòng, không tạo dòng mới
@@ -2032,7 +2061,7 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
           <div style="background:linear-gradient(135deg,#C2410C,#9A3412)"><b>${tien(j.tong)}</b>tổng chuyển</div>
         </div>
         ${file.length ? `<div class="mtt-nho" style="margin-bottom:10px">📥 Đã tải: ${file.map(esc).join(', ')}. Tải lên ACB ONE → Chuyển khoản theo danh sách. <b>Tải lên 1 lần</b>; lập lại sẽ được hỏi xác nhận.</div>` : ''}
-        ${nang.length ? `<div class="mtt-canh" style="color:var(--bad);border-color:var(--bad);background:var(--bad-bg)">⛔ <b>Chưa lập lệnh (thiếu thông tin người nhận):</b><br>${nang.map(x => '• ' + esc(x.ma) + ' · ' + esc(x.ten) + ': ' + esc(x.lyDo)).join('<br>')}<br><small>Bổ sung ở Danh mục nhà cung cấp hoặc trả về người lập, rồi lập lại.</small></div>` : ''}
+        ${nang.length ? `<div class="mtt-canh" style="color:var(--bad);border-color:var(--bad);background:var(--bad-bg)">⛔ <b>Chưa lập lệnh:</b><br>${nang.map(x => '• ' + esc(x.ma) + ' · ' + (x.loi ? esc(loiTxt({ message: x.loi, j: x })) : esc(x.ten) + ': ' + esc(x.lyDo))).join('<br>')}<br><small>Xử lý xong thì lập lệnh lại cho các phiếu này.</small></div>` : ''}
         ${nhe.length ? `<div class="mtt-canh">⚠️ <b>Chưa có Mã ngân hàng</b> (điền tay trong file trước khi tải lên):<br>${nhe.map(x => '• ' + esc(x.ma) + ' · ' + esc(x.ten)).join('<br>')}</div>` : ''}
         ${j.boQua.length ? `<div class="mtt-nho">Bỏ qua: ${j.boQua.map(x => esc(x.ma) + ' (' + esc(x.lyDo) + ')').join(', ')}</div>` : ''}
         <div style="margin-top:12px"><button type="button" class="btn btn-y" data-act="dong">Xong</button></div></div>`, 'ck');
@@ -2440,6 +2469,13 @@ body.tt-kb .mtt-kbc{flex:1 0 272px;max-width:520px}
     if (act === 'uqLs') return uqLichSu(a);
     if (act === 'sua') return moSua(CT);
     if (act === 'gui') return lamRoi(async () => { const g = await goi('tt_gui', { ma: CT.ma }); if (coTrung(g.trung)) C.toast('⚠️ Có dấu hiệu trùng — kế toán sẽ kiểm tra.', 'bad'); await sauThaoTac('Đã gửi → ' + tenBuoc(g.buoc)); }, a);
+    if (act === 'doiChieuTk') { const g = CT.nhan.ds[+a.dataset.i];
+      return lamRoi(async () => { await goi('tt_doi_chieu_tk', { ma: CT.ma, nccMa: g.ncc.map(x => x.ma), soTk: g.soTk }); await sauThaoTac('Đã đối chiếu tài khoản ' + g.chuTk + '.'); const o = $('mttNhan'); if (o) o.scrollIntoView({ block: 'center' }); }, a); }
+    if (act === 'duyet' && !CT.ncDuyet && CT.buocHienTai === 'KTT' && CT.nhan && CT.nhan.ds.some(g => g.canDoiChieu)) {   // đưa tới đúng tài khoản còn phải đối chiếu
+      const i = CT.nhan.ds.findIndex(g => g.canDoiChieu), o = document.querySelector('#mttNhan [data-nhan="' + i + '"]');
+      if (o) o.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return baoLoi(Object.assign(new Error('CAN_DOI_CHIEU_TK'), { j: { ten: CT.nhan.ds[i].ncc[0].ten } }));
+    }
     if (act === 'duyet') return lamRoi(async () => { const j = await goi('tt_duyet', { ma: CT.ma, buoc: CT.ncDuyet || CT.buocHienTai }); await sauThaoTac(j.songSong ? 'Đã duyệt ' + CT.ma + '. Phiếu còn chờ kế toán kho.' : 'Đã duyệt ' + CT.ma); }, a);
     if (act === 'traVe') {
       const d = CT, den = d.traVeDen || [];

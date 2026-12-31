@@ -2188,7 +2188,8 @@ kb('Thanh toán · Kế toán tổng hợp (390px) lập lệnh: 2 file ACB / kh
       if (b === 'KIEM_KHO') { dung((await m.goi('tt_ct_them', { ma, loai: 'phieu_nhap', ten: 'pn.pdf', data: PDFx }, tk.ktkho)).ok); for (const d of m.sql(`SELECT id FROM tt_dong WHERE ma_yc=? AND luong='kho'`, ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktkho)).ok); }
       else if (b === 'NC_VH') dung((await m.goi('tt_duyet', { ma }, tk.vh1)).ok);
       else if (b === 'KIEM') { for (const d of m.sql(`SELECT id FROM tt_dong WHERE ma_yc=?`, ma)) dung((await m.goi('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, tk.ktthuchi)).ok); }
-      else if (b === 'KTT') dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
+      else if (b === 'KTT') { const n = (await m.goi('tt_chi_tiet', { ma }, tk.ktt)).data.nhan; for (const g of n ? n.ds : []) dung((await m.goi('tt_doi_chieu_tk', { ma, nccMa: g.ncc.map(x => x.ma), soTk: g.soTk }, tk.ktt)).ok);
+        dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok); }
     }
     bang(m.buocTT(ma), 'CHI');
   };
@@ -3150,6 +3151,46 @@ kb('Thanh toán · đề nghị trực tiếp (28/12): admin tick quyền + ch�
     await trang.$eval(sua + d0 + '[data-k="hangMucMa"]', e => e.scrollIntoView({ block: 'center' })); await trang.waitForTimeout(500);
     bang(await tranNgang(trang), 0, 'nút thêm hạng mục không làm tràn'); await trang.screenshot({ path: join(ANH_CHUP, '84-tt-them-hang-muc.png') });
     bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
+  } finally { await trinh.close(); }
+});
+
+for (const [ten, man, so] of [['điện thoại 390px', { width: 390, height: 844 }, 130], ['máy tính', { width: 1360, height: 900 }, 135]])
+kb('Thanh toán · nhiều tài khoản (' + ten + '): người lập điền đủ chủ tài khoản, bảng chuyển cho ai bao nhiêu gộp 3 dòng thành 2 lệnh, kế toán trưởng đối chiếu rồi mới duyệt được', async () => {
+  const m = await ttDuLieu();
+  const tk = {}; for (const u of ['ql01', 'vh1', 'ktthuchi', 'ktt', 'ktth']) tk[u] = await m.dangNhap(u);
+  const api = async (a, b, u) => { const r = await m.goi(a, b, tk[u]); dung(r.ok, a + ': ' + r.error); return r; };
+  const ncc = async (t2, o = {}) => (await api('tt_ncc_luu', Object.assign({ ten: t2 }, o), 'ktt')).ma;
+  const a = await ncc('NCC Nước ngọt', { nganHang: 'Vietcombank (VCB)', soTk: '0011000222333', chuTk: 'CÔNG TY TNHH NƯỚC NGỌT MẪU' }), b = await ncc('NCC Rau', { nganHang: 'VIB', soTk: '000777888', chuTk: 'TRẦN THỊ MẪU' });
+  const c = await ncc('NCC Bánh', { nganHang: 'VIB', soTk: '000777888' });
+  const { ma } = await api('tt_tao', { loai: 'tra_ncc', chiNhanhId: 'CN01' }, 'ql01');
+  await api('tt_sua', { ma, loai: 'tra_ncc', noiDung: 'Chi phí tuần 14/12 đến 20/12', dong: [[4700000, a, 'Nước ngọt'], [450000, b, 'Rau củ'], [1000000, c, 'Bánh']].map(([soTien, nccMa, noiDung]) => ({ noiDung, luong: 'dichvu', soTien, nccMa, loaiChungTu: 'khong' })) }, 'ql01');
+  const { trinh, trang, loiJS } = await moTrinhDuyet(m, man);
+  const ct = '.mtt-lop[data-ten="ct"] ', sua = '.mtt-lop[data-ten="sua"] ', chup = n => trang.screenshot({ path: join(ANH_CHUP, (so + n) + '-tt-nhieu-tk.png') });
+  const toi = async sel => { await trang.$eval(sel, e => e.scrollIntoView({ block: 'start' })); await trang.waitForTimeout(500); };
+  const vao = async u => { await trang.evaluate(() => localStorage.removeItem(CFG.PREFIX + 's')).catch(() => {}); await dangNhapUI(trang, u); if (u === 'ql01') await trang.click('.tab[data-t="thanhtoan"]'); await trang.waitForSelector('.mtt-hero', { timeout: 8000 }); };
+  try {
+    await vao('ql01'); await trang.click('.mtt-tabs [data-tab="cua"]'); await trang.click('.mtt-the[data-mo="' + ma + '"]');
+    await trang.waitForSelector(ct + '#mttNhan'); bang(await trang.$$eval(ct + '[data-nhan]', x => x.length), 3, 'NCC thiếu tên chủ thì chưa gộp');
+    dung(/NCC Bánh/.test(await trang.textContent(ct + '.mtt-canh')), 'nhắc nhà cung cấp chưa đủ tài khoản');
+    await trang.click(ct + '[data-act="suaTk"]'); const o = sua + '[data-ntk="' + c + '"] ';
+    await trang.waitForSelector(o); dung(/thiếu tên chủ tài khoản/.test(await trang.textContent(o)));
+    await trang.fill(o + '[data-nh]', 'VIB'); await trang.dispatchEvent(o + '[data-nh]', 'change'); await trang.fill(o + '[data-o="soTk"]', '000777888'); await trang.fill(o + '[data-o="chuTk"]', 'Tran Thi Mau');
+    await toi('#mttTkNcc'); await chup(0); await trang.click(sua + '[data-act="luuGui"]');
+    await trang.waitForSelector(sua, { state: 'detached', timeout: 10000 }); await trang.waitForSelector(ct + '#mttNhan');
+    bang(await trang.$$eval(ct + '[data-nhan] .d1 b:last-child', x => x.map(y => y.textContent.replace(/\D/g, '')).join()), '4700000,1450000', '3 dòng thành 2 lệnh');
+    dung(!(await trang.$(ct + '[data-act="doiChieuTk"]')), 'người lập không có nút đối chiếu'); await toi('#mttNhan'); bang(await tranNgang(trang), 0); await chup(1);
+    await api('tt_duyet', { ma }, 'vh1'); for (const d of m.sql('SELECT id FROM tt_dong WHERE ma_yc=?', ma)) await api('tt_kiem', { ma, dong: [{ id: d.id, dat: true }] }, 'ktthuchi');
+    await vao('ktt'); await trang.click('#mttTabs [data-tab="cho"]'); await trang.click('.mtt-the[data-mo="' + ma + '"]');
+    await trang.waitForSelector(ct + '[data-act="doiChieuTk"]'); await toi('#mttNhan'); await chup(2); bang(await tranNgang(trang), 0, 'không tràn ngang');
+    await trang.click(ct + '[data-act="duyet"]'); await trang.waitForFunction(() => /chưa được đối chiếu/.test(document.body.textContent), null, { timeout: 5000 }); bang(m.buocTT(ma), 'KTT', 'chưa đối chiếu thì chưa duyệt');
+    for (const i of [0, 1]) { await trang.click(ct + '[data-act="doiChieuTk"][data-i="' + i + '"]'); await trang.waitForSelector(ct + '[data-nhan="' + i + '"] .roi', { timeout: 8000 }); }
+    await toi('#mttNhan'); await chup(3); await trang.click(ct + '[data-act="duyet"]'); await trang.waitForFunction(() => /Đã duyệt/.test(document.body.textContent), null, { timeout: 8000 }); bang(m.buocTT(ma), 'CHI');
+    // Danh mục đổi số sau khi duyệt: phiếu báo đỏ, lập lệnh bị chặn
+    await api('tt_ncc_luu', { ma: a, ten: 'NCC Nước ngọt', nganHang: 'Vietcombank (VCB)', soTk: '0099', chuTk: 'CÔNG TY TNHH NƯỚC NGỌT MẪU' }, 'ktt');
+    await vao('ktth'); await trang.click('#mttTabs [data-tab="cho"]'); await trang.click('.mtt-the[data-mo="' + ma + '"]'); await trang.waitForSelector(ct + '#mttNhan');
+    dung(/đã đổi tài khoản sau khi phiếu gửi/.test(await trang.textContent(ct + '[data-nhan="0"]')) && /0011000222333/.test(await trang.textContent(ct + '[data-nhan="0"]')));
+    await trang.click(ct + '[data-act="xuatCk1"]'); await trang.waitForSelector('.mtt-lop[data-ten="ck"]'); dung(/đã đổi ở Danh mục sau khi phiếu gửi/.test(await trang.textContent('.mtt-lop[data-ten="ck"]'))); await trang.waitForTimeout(500); await chup(4);
+    dung(!m.phieuTT(ma).lenh_luc); bang(loiJS.length, 0, 'lỗi JS: ' + loiJS.join(' | '));
   } finally { await trinh.close(); }
 });
 

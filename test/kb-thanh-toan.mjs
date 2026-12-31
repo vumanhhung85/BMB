@@ -77,6 +77,12 @@ async function ttChuanBi(tuyChon) {
       }
     }
   };
+  /** Tick "đã đối chiếu" mọi tài khoản mới / vừa đổi của phiếu (31/12); trả số lần phải tick. */
+  m.doiChieu = async (ma, u = 'ktt') => {
+    const n = (await m.goi('tt_chi_tiet', { ma }, tk[u])).data.nhan, cho = (n ? n.ds : []).filter(g => g.canDoiChieu);
+    for (const g of cho) { const r = await m.goi('tt_doi_chieu_tk', { ma, nccMa: g.ncc.map(x => x.ma), soTk: g.soTk }, tk[u]); dung(r.ok, 'đối chiếu: ' + r.error); }
+    return cho.length;
+  };
   m.uncVaChi = async ma => {
     dung((await m.goi('tt_ct_them', { ma, loai: 'unc', ten: 'unc.pdf', data: PDF }, tk.ktchi)).ok, 'thêm UNC');
     const r = await m.goi('tt_chi', { ma, soUnc: 'UNC-77', ngayChi: '2026-12-15' }, tk.ktchi);
@@ -383,7 +389,7 @@ kb('Thanh toán · tài khoản thanh toán chung (quyền Mua hàng): tiền nh
   const dien = await lap('muahang', 'HM-034', 12000000, { noiNhan: cn }, mh);
   bang(dien.r.loTrinh.join(), 'KIEM,KTT,CHI'); bang(dien.r.trung.kyPhi.length, 0, 'khác hạng mục thì không báo');
   // Quản lý chi nhánh lập lại tiền điện cùng tháng, NCC khác → vẫn báo nhờ cùng chi nhánh
-  m.sql(`INSERT INTO tt_ncc (ma, ten, tao_luc) VALUES ('NCC-900001','Điện lực khác',0)`);
+  m.sql(`INSERT INTO tt_ncc (ma, ten, ngan_hang, so_tk, chu_tk, tao_luc) VALUES ('NCC-900001','Điện lực khác','ACB','0009','DIEN LUC',0)`);
   const lai = await lap('ql01', 'HM-034', 12000000, { nccMa: 'NCC-900001' });
   bang(lai.r.trung.kyPhi.map(x => x.ma + x.thang).join(), dien.ma + '2026-12');
   bang((await m.goi('tt_chi_tiet', { ma: dien.ma }, tk.ktt)).data.trung.kyPhi[0].ma, lai.ma, 'người duyệt mở phiếu kia cũng thấy');
@@ -392,8 +398,7 @@ kb('Thanh toán · tài khoản thanh toán chung (quyền Mua hàng): tiền nh
   bang((await lap('muahang', 'HM-034', 1000, { noiNhan: cn2, nccMa: 'NCC-900001', ngayChungTu: '2026-10-05' }, mh)).r.trung.kyPhi.length, 0);
   await lap('ql01', 'HM-001', 1000); bang((await lap('ql01', 'HM-001', 2000)).r.trung.kyPhi.length, 0);
   // Người vừa lập phiếu vừa có quyền lập lệnh: không xuất được lệnh cho phiếu của mình, người khác thì được
-  m.sql(`UPDATE tt_ncc SET ngan_hang='ACB', so_tk='0001234', chu_tk='A' WHERE ma=?`, ncc);
-  await m.kiemHet(dien.ma); dung((await m.goi('tt_duyet', { ma: dien.ma }, tk.ktt)).ok); bang(m.buoc(dien.ma), 'CHI');
+  await m.kiemHet(dien.ma); await m.doiChieu(dien.ma); dung((await m.goi('tt_duyet', { ma: dien.ma }, tk.ktt)).ok); bang(m.buoc(dien.ma), 'CHI');
   for (const q of ['LAP_LENH', 'XEM_STK']) dung((await m.goi('quyen_cap', { taikhoan: 'muahang', quyen: 'THANHTOAN.' + q, phamVi: 'TATCA' }, tk.admin)).ok);
   const tu = await m.goi('tt_xuat_ck', { ma: [dien.ma] }, tk.muahang);
   dung(!m.phieu(dien.ma).lenh_luc, 'không ghi đã lập lệnh'); dung(!tu.ok || (tu.soPhieu === 0 && /chính bạn lập/.test(tu.boQua[0].lyDo)), JSON.stringify(tu));
@@ -554,12 +559,12 @@ kb('Thanh toán · chứng từ riêng tư: không mở được qua /anh/, tả
 kb('Thanh toán · xuất UNC 11 cột cho MIS: gom theo người nhận, mã NCC/bộ phận theo bảng ánh xạ, mã là chuỗi', async () => {
   const m = await ttChuanBi();
   const ncc = await m.nccMoi();
-  dung((await m.goi('tt_ncc_luu', { ma: ncc, ten: 'Điện máy Gia Lâm', maKeToan: 'NCC01-0017', soTk: '••••6789' }, m.tk.ktt)).ok);
+  dung((await m.goi('tt_ncc_luu', { ma: ncc, ten: 'Điện máy Gia Lâm', maKeToan: 'NCC01-0017', nganHang: 'VCB', soTk: '••••6789', chuTk: 'Điện máy Gia Lâm' }, m.tk.ktt)).ok);
   bang(m.sql('SELECT so_tk s FROM tt_ncc')[0].s, '0123456789', 'gửi số đang che thì giữ số cũ');
   dung((await m.goi('tt_anh_xa', { luu: true, loai: 'chi_nhanh', ds: [{ maNoiBo: 'CN01', maKeToan: '0042' }] }, m.tk.ktt)).ok);
   const ma = await m.lapPhieu({ loai: 'tra_ncc', dong: [{ noiDung: 'Tụ máy lạnh', luong: 'dichvu', soTien: 850000, nccMa: ncc, loaiChungTu: 'hddt' }] });
   await m.gui(ma);
-  await m.kiemHet(ma);
+  await m.kiemHet(ma); await m.doiChieu(ma);
   dung((await m.goi('tt_duyet', { ma }, m.tk.ktt)).ok);
   bang((await m.goi('tt_xuat_unc', { ma: [ma] }, m.tk.ql01)).error, 'FORBIDDEN');
   const x = await m.goi('tt_xuat_unc', { ma: [ma] }, m.tk.ktchi);
@@ -744,7 +749,7 @@ kb('Thanh toán · mua tập trung (BMB 15/12): phiếu văn phòng, nơi nhận
   const ct = (await m.goi('tt_chi_tiet', { ma: t.ma }, m.tk.ktkho)).data;
   bang(ct.chiNhanhTen, 'Văn phòng (mua tập trung)'); bang(ct.dong[1].noiNhan, 'Tây Hòa');
   await m.kiemHet(t.ma);
-  bang(m.buoc(t.ma), 'KTT');
+  bang(m.buoc(t.ma), 'KTT'); await m.doiChieu(t.ma);
   dung((await m.goi('tt_duyet', { ma: t.ma }, m.tk.ktt)).ok);
   dung((await m.goi('tt_anh_xa', { luu: true, loai: 'chi_nhanh', ds: [{ maNoiBo: 'VP', maKeToan: 'HCM-VP011' }] }, m.tk.ktt)).ok);
   const x = await m.goi('tt_xuat_unc', { ma: [t.ma] }, m.tk.ktchi);
@@ -864,8 +869,8 @@ kb('Thanh toán · kế toán tổng hợp lập lệnh ACB song song KT thanh t
   const tk = m.tk;
   const nccVcb = (await m.goi('tt_ncc_luu', { ten: 'Công ty Điện máy Gia Lâm', nganHang: 'NH NGOAI THUONG (VCB)', soTk: '0071000123456', chuTk: 'Công ty TNHH Điện máy Gia Lâm', maNh: '211' }, tk.ktt)).ma;
   const nccAcb = (await m.goi('tt_ncc_luu', { ten: 'Nước đá Hoà Bình', nganHang: 'NH TMCP A CHAU (ACB)', soTk: '12345678', chuTk: 'Nguyễn Văn Đá' }, tk.ktt)).ma;
-  const nccThieu = (await m.goi('tt_ncc_luu', { ten: 'Tạp hoá Cô Ba' }, tk.ktt)).ma;
-  const nccKhongMa = (await m.goi('tt_ncc_luu', { ten: 'Sơn Hải', nganHang: 'Techcombank', soTk: '190333' }, tk.ktt)).ma;
+  const nccThieu = (await m.goi('tt_ncc_luu', { ten: 'Tạp hoá Cô Ba', nganHang: 'ACB', soTk: '777', chuTk: 'CO BA' }, tk.ktt)).ma;
+  const nccKhongMa = (await m.goi('tt_ncc_luu', { ten: 'Sơn Hải', nganHang: 'Techcombank', soTk: '190333', chuTk: 'Sơn Hải' }, tk.ktt)).ma;
   dung(nccVcb && nccAcb && nccThieu && nccKhongMa);
   bang(m.sql('SELECT ma_nh FROM tt_ncc WHERE ma=?', nccVcb)[0].ma_nh, '211');
   const dv = (soTien, ncc) => ({ noiDung: 'Dịch vụ ' + soTien, luong: 'dichvu', soTien, loaiChungTu: 'hddt', nccMa: ncc });
@@ -875,7 +880,9 @@ kb('Thanh toán · kế toán tổng hợp lập lệnh ACB song song KT thanh t
   const khongMa = await m.lapPhieu({ loai: 'tra_ncc', dong: [dv(90000, nccKhongMa)] });
   const chuaToi = await m.lapPhieu();
   m.xoaTin();
-  for (const ma of [hoan, ncc2, thieu, khongMa]) { await m.gui(ma); await m.kiemHet(ma); dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok); bang(m.buoc(ma), 'CHI'); }
+  for (const ma of [hoan, ncc2, thieu, khongMa]) { await m.gui(ma); await m.kiemHet(ma); await m.doiChieu(ma); dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok); bang(m.buoc(ma), 'CHI'); }
+  // Phiếu gửi từ trước 31/12: chưa chốt người nhận, nhà cung cấp chưa có số tài khoản
+  m.sql('DELETE FROM tt_nguoi_nhan WHERE ma_yc=?', thieu); m.sql("UPDATE tt_ncc SET ngan_hang='', so_tk='', chu_tk='' WHERE ma=?", nccThieu);
   await m.gui(chuaToi);
   dung(m.tin(m.chat('ktth')).some(x => x.text.includes('Lập lệnh và chi tiền')), 'KT tổng hợp được báo khi phiếu tới bước chi');
   // Quyền ở bước chi: KT tổng hợp lập lệnh + trả về, KHÔNG xác nhận chi
@@ -1518,12 +1525,13 @@ kb('Thanh toán · mỗi vai chỉ thấy phiếu liên quan tới việc của 
 
 kb('Thanh toán · phiếu còn nợ: người lập điền tài khoản cho nhà cung cấp chưa có số; số đã có thì không ghi đè; thiếu ngân hàng / số thì báo', async () => {
   const m = await ttChuanBi(), tk = m.tk, ql = tk.ql01;
-  const a = (await m.goi('tt_ncc_luu', { ten: 'NCC Chưa Có Số' }, tk.ktt)).ma, b = (await m.goi('tt_ncc_luu', { ten: 'NCC Có Số', nganHang: 'ACB', soTk: '111222333' }, tk.ktt)).ma;
+  const a = (await m.goi('tt_ncc_luu', { ten: 'NCC Chưa Có Số' }, tk.ktt)).ma, b = (await m.goi('tt_ncc_luu', { ten: 'NCC Có Số', nganHang: 'ACB', soTk: '111222333', chuTk: 'CTY B' }, tk.ktt)).ma;
   const ma = (await m.goi('tt_tao', { loai: 'tra_ncc', muaNcc: true, chiNhanhId: 'CN01' }, ql)).ma;
   const sua = nccTk => m.goi('tt_sua', { ma, loai: 'tra_ncc', muaNcc: true, nccTk, dong: [a, b].map(n => ({ noiDung: 'Hàng', luong: 'kho', soTien: 1000, nccMa: n, loaiChungTu: 'ban_le' })) }, ql);
   const ncc = x => m.sql('SELECT ngan_hang h, so_tk s, chu_tk c FROM tt_ncc WHERE ma=?', x)[0];
   bang((await sua([{ ma: a, soTk: '00012345678' }])).error, 'CAN_TK_NCC');
   bang((await sua([{ ma: a, nganHang: 'Vietcombank' }])).error, 'CAN_TK_NCC');
+  bang((await sua([{ ma: a, nganHang: 'Vietcombank', soTk: '00012345678' }])).error, 'CAN_TK_NCC', 'thiếu tên chủ tài khoản');
   bang(ncc(a).s, '');
   let r = await sua([{ ma: a, nganHang: 'Vietcombank', soTk: '000 1234 5678', chuTk: 'CTY A' }, { ma: b, nganHang: 'BIDV', soTk: '999999' }]); dung(r.ok, r.error);
   bangJ([ncc(a).h, ncc(a).s, ncc(a).c], ['Vietcombank', '00012345678', 'CTY A'], 'số giữ số 0 đầu');
@@ -1857,4 +1865,82 @@ kb('Thanh toán · nhân viên văn phòng (29/12): trưởng bộ phận của 
   // danh sách người ứng cho kế toán nhập khoản cũ có nhân viên văn phòng
   dung((await goi('tt_ung_nguoi', {}, 'ktt')).data.some(x => x.u === 'mk2' && x.cns.some(c => c.id === 'VP')));
   dung((await goi('tt_ncc_luu', { ten: 'Nhà in Thử' }, 'mk2')).ok, 'thêm được nhà cung cấp');
+});
+
+/* ─────────── Một đề nghị trả nhiều tài khoản (31/12/2026) ─────────── */
+const dvNcc = (soTien, nccMa) => ({ noiDung: 'Hàng ' + soTien, luong: 'dichvu', soTien, loaiChungTu: 'hddt', nccMa });
+kb('Thanh toán · nhiều tài khoản: 3 dòng, 2 người nhận; thiếu chủ TK hoặc trùng số khác tên chủ thì không gửi được; kế toán trưởng đối chiếu xong mới duyệt; file ACB gộp lệnh', async () => {
+  const m = await ttChuanBi(), tk = m.tk, moi = async o => { const r = await m.goi('tt_ncc_luu', o, tk.ktt); dung(r.ok, r.error); return r.ma; };
+  const a = await moi({ ten: 'NCC Nước ngọt', nganHang: 'Vietcombank (VCB)', soTk: '0011000222333', chuTk: 'CÔNG TY A', maNh: '211' });
+  const b = await moi({ ten: 'NCC Rau', nganHang: 'VIB', soTk: '000777888', chuTk: 'Trần Thị Bê' }), c = await moi({ ten: 'NCC Bánh', nganHang: 'VIB', soTk: '000 777 888' });
+  const ma = await m.lapPhieu({ loai: 'tra_ncc', dong: [dvNcc(4772594, a), dvNcc(456000, b), dvNcc(1020000, c)] });
+  const suaC = chuTk => m.goi('tt_ncc_luu', { ma: c, ten: 'NCC Bánh', nganHang: 'VIB', soTk: '000777888', chuTk }, tk.ktt);
+  let r = await m.goi('tt_gui', { ma }, tk.ql01); bang(r.error, 'CAN_TK_NCC'); bang(r.ten, 'NCC Bánh', 'nêu đúng nhà cung cấp còn thiếu tên chủ');
+  await suaC('Nguyễn Văn Xê'); r = await m.goi('tt_gui', { ma }, tk.ql01); bang(r.error, 'TRUNG_SO_KHAC_CHU'); bang(r.cuoi, '7888');
+  await suaC('TRAN THI  BE');   // cùng một người, gõ không dấu
+  await m.gui(ma);
+  const nhan = async (u, x = ma) => (await m.goi('tt_chi_tiet', { ma: x }, tk[u])).data.nhan;
+  let n = await nhan('ktt');
+  dung(n.chot, 'đã chốt vào phiếu'); bang(n.tong, 6248594); bang(n.ds.map(g => g.tien).join(), '4772594,1476000');
+  bang(n.ds[1].ncc.map(x => x.ten + x.tien + '#' + x.dong).join('|'), 'NCC Rau456000#2|NCC Bánh1020000#3'); bang(n.ds[1].soTk, '000777888', 'giữ số 0 đầu');
+  dung(n.ds.every(g => g.canDoiChieu === 'moi') && !n.doiChieuDuoc, 'chưa tới bước kế toán trưởng thì chưa tick được');
+  dung(!JSON.stringify(await nhan('vh1')).includes('000777888'), 'không có quyền xem số tài khoản thì bị che');
+  const tick = (g, u, them = {}) => m.goi('tt_doi_chieu_tk', Object.assign({ ma, nccMa: g.ncc.map(x => x.ma), soTk: g.soTk }, them), tk[u]);
+  bang((await tick(n.ds[0], 'ktt')).error, 'BAD_STATE');
+  await m.kiemHet(ma); bang(m.buoc(ma), 'KTT');
+  bang((await m.goi('tt_duyet', { ma }, tk.ktt)).error, 'CAN_DOI_CHIEU_TK', 'chưa đối chiếu thì không duyệt được'); bang(m.buoc(ma), 'KTT');
+  for (const u of ['ktchi', 'ktthuchi', 'ql01']) bang((await tick(n.ds[0], u)).error, 'FORBIDDEN', u);
+  bang((await tick(n.ds[0], 'ktt', { soTk: '999' })).error, 'DA_DOI_BUOC', 'màn cũ đang hiện số khác');
+  dung((await tick(n.ds[0], 'ktt')).ok); bang((await m.goi('tt_duyet', { ma }, tk.ktt)).ten, 'NCC Rau');
+  dung((await tick(n.ds[1], 'ktt')).ok); n = await nhan('ktt'); dung(n.ds.every(g => !g.canDoiChieu && g.dcBoi && g.dcLuc));
+  dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok); bang(m.buoc(ma), 'CHI');
+  const x = await m.goi('tt_xuat_ck', { ma: [ma] }, tk.ktth);
+  bang(x.khac.map(k => k.stk + ':' + k.tien + ':' + k.ten).join('|'), '0011000222333:4772594:CONG TY A|000777888:1476000:TRAN THI BE', 'ra 2 lệnh, lệnh sau gộp 2 dòng');
+  bang(x.tong, m.phieu(ma).tong_tien); bang((await m.goi('tt_xuat_unc', { ma: [ma] }, tk.ktchi)).hang.length, 3, 'file MIS vẫn theo từng nhà cung cấp');
+  const ls = m.sql("SELECT ghi_chu g FROM tt_lich_su WHERE ma_yc=? AND hanh_dong='DOI_CHIEU_TK'", ma).map(l => l.g); bang(ls.length, 2); dung(!ls.join().includes('000777888') && ls[1].includes('7888'), ls.join());
+  await m.uncVaChi(ma); bang(m.buoc(ma), 'da_dong');
+  // Phiếu sau: tài khoản đã đối chiếu rồi thì không hỏi lại
+  const ma2 = await m.lapPhieu({ loai: 'tra_ncc', dong: [dvNcc(1000, b)] }); await m.gui(ma2); await m.kiemHet(ma2);
+  bang(await m.doiChieu(ma2), 0); dung((await m.goi('tt_duyet', { ma: ma2 }, tk.ktt)).ok);
+});
+
+kb('Thanh toán · nhiều tài khoản: Danh mục đổi số sau khi gửi thì không lập lệnh; trả về gửi lại phải qua kế toán trưởng duyệt lại, đối chiếu lại', async () => {
+  const m = await ttChuanBi(), tk = m.tk, a = await m.nccMoi('NCC Đổi'), b = await m.nccMoi('NCC Giữ');
+  m.sql("UPDATE tt_ncc SET so_tk='0999' WHERE ma=?", b);
+  const ma = await m.lapPhieu({ loai: 'tra_ncc', dong: [dvNcc(5000, a), dvNcc(7000, b)] });
+  await m.gui(ma); await m.kiemHet(ma); bang(await m.doiChieu(ma), 2); dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
+  dung((await m.goi('tt_ncc_luu', { ma: a, ten: 'NCC Đổi', nganHang: 'VCB', soTk: '0888111', chuTk: 'NCC Đổi' }, tk.ktt)).ok);
+  const d = (await m.goi('tt_chi_tiet', { ma }, tk.ktchi)).data;
+  bang(d.nhan.ds[0].soTk, '0123456789', 'phiếu vẫn hiện số đã chốt'); dung(d.nhan.ds[0].doiSau && !d.nhan.ds[1].doiSau);
+  bang(d.ncc.find(n => n.ma === a).tkDoi.cu, '6789', 'đổi ở Danh mục cũng để lại dấu');
+  let x = await m.goi('tt_xuat_ck', { ma: [ma] }, tk.ktth);
+  bang(x.soPhieu, 0); bang(x.thieu[0].loi, 'TK_DOI_SAU_GUI'); dung(!m.phieu(ma).lenh_luc, 'không chuyển dở, không đánh dấu đã lập lệnh');
+  dung((await m.goi('tt_tra_ve', { ma, lyDo: 'Đổi tài khoản' }, tk.ktth)).ok); bang(m.phieu(ma).tra_ve_buoc, 'CHI');
+  await m.gui(ma); bang(m.buoc(ma), 'KTT', 'không đi thẳng tới bước chi');
+  bang((await m.goi('tt_chi_tiet', { ma }, tk.ktt)).data.nhan.ds.map(g => g.canDoiChieu).join(), 'doi,', 'chỉ đối chiếu lại số vừa đổi');
+  bang((await m.goi('tt_duyet', { ma }, tk.ktt)).error, 'CAN_DOI_CHIEU_TK'); await m.doiChieu(ma);
+  dung((await m.goi('tt_duyet', { ma }, tk.ktt)).ok);
+  x = await m.goi('tt_xuat_ck', { ma: [ma] }, tk.ktth); bang(x.khac.map(k => k.stk).join(), '0888111,0999');
+  // Trả về vì lý do khác, tài khoản giữ nguyên: đi tiếp đúng bước chi như trước
+  dung((await m.goi('tt_tra_ve', { ma, lyDo: 'Thiếu ảnh' }, tk.ktth)).ok); await m.gui(ma); bang(m.buoc(ma), 'CHI');
+});
+
+kb('Thanh toán · nhiều tài khoản: phiếu do kế toán trưởng lập thì người chi đối chiếu, chưa đối chiếu thì không lập lệnh, không xác nhận chi; phiếu gửi trước 31/12 chạy tiếp được', async () => {
+  const m = await ttChuanBi(), tk = m.tk, a = await m.nccMoi('NCC KTT');
+  dung((await m.goi('quyen_cap', { taikhoan: 'ktt', quyen: 'THANHTOAN.TAO', phamVi: 'CN01' }, tk.admin)).ok);
+  const ma = await m.lapPhieu({ nguoi: 'ktt', loai: 'tra_ncc', dong: [dvNcc(5000, a)] });
+  await m.gui(ma, 'ktt'); await m.kiemHet(ma); bang(m.buoc(ma), 'TGD'); dung((await m.goi('tt_duyet', { ma }, tk.tgd)).ok);
+  bang((await m.goi('tt_xuat_ck', { ma: [ma] }, tk.ktth)).thieu[0].loi, 'CAN_DOI_CHIEU_TK');
+  dung((await m.goi('tt_ct_them', { ma, loai: 'unc', ten: 'u.pdf', data: PDF }, tk.ktchi)).ok);
+  const chi = () => m.goi('tt_chi', { ma, soUnc: 'U1', ngayChi: '2026-12-31' }, tk.ktchi);
+  bang((await chi()).error, 'CAN_DOI_CHIEU_TK');
+  bang((await m.goi('tt_doi_chieu_tk', { ma, nccMa: [a], soTk: '0123456789' }, tk.ktt)).error, 'FORBIDDEN', 'người lập không tự đối chiếu phiếu của mình');
+  bang(await m.doiChieu(ma, 'ktchi'), 1); bang((await m.goi('tt_xuat_ck', { ma: [ma] }, tk.ktth)).soPhieu, 1); dung((await chi()).ok);
+  // Phiếu gửi trước bản này: chưa có bản chốt
+  const b = await m.nccMoi('NCC Cũ'), cu = async () => { const x = await m.lapPhieu({ loai: 'tra_ncc', dong: [dvNcc(9000, b)] }); await m.gui(x); m.sql('DELETE FROM tt_nguoi_nhan WHERE ma_yc=?', x); return x; };
+  const c1 = await cu(); await m.kiemHet(c1); bang(await m.doiChieu(c1), 1); dung((await m.goi('tt_duyet', { ma: c1 }, tk.ktt)).ok);
+  bang(m.sql('SELECT COUNT(*) n FROM tt_nguoi_nhan WHERE ma_yc=? AND dc_boi=?', c1, 'ktt')[0].n, 1, 'chốt lúc đối chiếu');
+  const c2 = await cu(); await m.kiemHet(c2); dung((await m.goi('tt_duyet', { ma: c2 }, tk.ktt)).ok); bang(m.sql('SELECT COUNT(*) n FROM tt_nguoi_nhan WHERE ma_yc=?', c2)[0].n, 1, 'đã đối chiếu sẵn: chốt lúc duyệt');
+  const c3 = await cu(); await m.kiemHet(c3); dung((await m.goi('tt_duyet', { ma: c3 }, tk.ktt)).ok); m.sql('DELETE FROM tt_nguoi_nhan WHERE ma_yc=?', c3); m.sql("UPDATE tt_ncc SET tk_dc='' WHERE ma=?", b);
+  await m.uncVaChi(c3); bang(m.buoc(c3), 'da_dong', 'phiếu cũ đã ở bước chi thì vẫn xác nhận chi được');
 });
