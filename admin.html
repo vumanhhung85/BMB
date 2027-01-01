@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <!-- Số phiên bản giao diện — TĂNG mỗi lần sửa admin.html hoặc mod/*.js (dùng luôn làm MOD_VER để trình duyệt tải lại module).
      Kiểm tra bản đang chạy trên GitHub Pages: đọc thẻ này ở boommusicbox.vn/admin.html. -->
-<meta name="bmb-phien-ban" content="2027.01.01-1">
+<meta name="bmb-phien-ban" content="2027.01.01-2">
 <title>Bảng điều khiển — Boom Music Box</title>
 <link rel="icon" href="Logo_BoomBox.png" id="favicon">
 <link rel="manifest" href="manifest-admin.webmanifest">
@@ -2453,7 +2453,7 @@ const MODULES = {
   marketing: { src:'mod/marketing.js', ten:'Marketing' },
   vpp: { src:'mod/vpp.js', ten:'Cấp văn phòng phẩm' },   // 30–31/12/2026: giỏ hàng xin VPP theo kỳ, định mức, tồn kho, duyệt, điều chuyển, mua, nhận hàng; quyền VPP.*
   qc: { src:'mod/qc.js', ten:'QC chi nhánh' },
-  camera: { src:'mod/camera.js', ten:'Camera chi nhánh' },   // 01/01/2027: đợt 1 — hộp cầu nối, danh mục camera, ảnh chụp định kỳ; quyền CAMERA.XEM / CAMERA.QUANTRI   // 29/12/2026: đợt 1 — ticket kiểm tra, ghi lỗi QC-01..10, minh chứng; quyền QC.*
+  camera: { src:'mod/camera.js', ten:'Camera chi nhánh' },   // 01/01/2027: đợt 1 — hộp cầu nối, danh mục camera, ảnh chụp định kỳ; đang thử, chỉ admin + sadmin   // 29/12/2026: đợt 1 — ticket kiểm tra, ghi lỗi QC-01..10, minh chứng; quyền QC.*
   hopthu: { src:'mod/hopthu.js', ten:'BMB Mail' },   // 30/12/2026: hộp thư kiểu Gmail — HRM giao địa chỉ; tab hiện khi có hộp thư (ht_toi) hoặc quản lý hộp thư
   daotao: { src:'mod/daotao.js', ten:'Đào tạo' },   // 28/12/2026: học viên = nhân viên có tài khoản riêng; L&D theo quyền DAOTAO.*   // 23/12/2026: chương trình khuyến mãi, trò chơi, kho mã iPOS — quyền MARKETING.* (Phòng Marketing)   // 19/12/2026: nhân viên, giao quản lý chi nhánh (1 chi nhánh 1 quản lý), trực thay, vùng — quyền NHANSU.PHANCONG   // 14/12/2026: đề nghị thanh toán + duyệt + UNC; chỉ hiện khi được tick quyền THANHTOAN.*   // 24/11/2026: giao diện Đặt phòng; DỮ LIỆU đơn + thông báo vẫn ở vỏ
 };
@@ -2839,8 +2839,9 @@ function moQcTuLink(){
   history.replaceState(history.state, '', location.pathname + location.search);
   diToi('qc');
 }
-/* ─── CAMERA TẬP TRUNG (01/01/2027): tab hiện khi có CAMERA.XEM hoặc CAMERA.QUANTRI (admin IT có sẵn) ─── */
-const coCamera = () => !!SESSION && (coQ('CAMERA.XEM') || coQ('CAMERA.QUANTRI'));
+/* ─── CAMERA TẬP TRUNG (01/01/2027): ĐANG THỬ — chỉ vai admin (kể cả sadmin) thấy tab, anh Hưng chốt 01/01/2027.
+   Máy chủ cũng chặn người khác. Mở cho đơn vị: bỏ điều kiện role ở đây cùng lúc với CAM_CHI_ADMIN=false ở Worker. ─── */
+const coCamera = () => !!SESSION && SESSION.role==='admin' && (coQ('CAMERA.XEM') || coQ('CAMERA.QUANTRI'));
 function capNhatTabCamera(){
   const co = coCamera();
   $('tabCamera').style.display = co ? '' : 'none'; $('sideCamera').style.display = co ? '' : 'none';
