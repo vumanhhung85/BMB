@@ -76,11 +76,22 @@
 .mcam-o .nut{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 10px}
 .mcam-o .nut button{padding:4px 10px;font-size:12px}
 .mcam-trong{text-align:center;padding:30px 10px;opacity:.75}.mcam-trong .big{font-size:40px}
-.mcam-lop{position:fixed;inset:0;z-index:60;background:rgba(8,10,20,.55);display:grid;place-items:center;padding:14px}
-.mcam-lop .hop{background:var(--surface);color:var(--txt);border-radius:20px;border:1px solid var(--line);width:min(760px,100%);max-height:90vh;overflow:auto;padding:16px 18px}
+/* Lớp phủ nằm TRÊN thanh tab nổi (120), nút nổi (119), bong bóng trò chuyện (118); dưới khung xem ảnh (200).
+   Thân cuộn trong khung, hàng nút cuối dính đáy nên luôn bấm được trên điện thoại (sửa 01/01/2027). */
+.mcam-lop{position:fixed;inset:0;z-index:180;background:rgba(8,10,20,.55);display:grid;place-items:center;
+  padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+.mcam-lop .hop{background:var(--surface);color:var(--txt);border-radius:20px;border:1px solid var(--line);width:min(760px,100%);
+  max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;padding:16px 18px;min-width:0}
+.mcam-lop .cuoi{position:sticky;bottom:-16px;margin:10px -18px -16px;padding:10px 18px 12px;background:var(--surface);border-top:1px solid var(--line);z-index:2}
+.mcam-lop .hop,.mcam-lop .cuoi{-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7)}   /* bảng Liquid: nền trong mờ → làm nhoè chữ phía sau cho dễ đọc */
+.mcam-lop .ca-hang{grid-column:1/-1}
+.mcam-dsthu{border:1px solid var(--line);border-radius:10px;background:var(--sel);max-height:190px;overflow-y:auto;margin-top:6px}
+.mcam-lop .mcam-dsthu label{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px}
+.mcam-lop .mcam-dsthu label:last-child{border-bottom:0}
+.mcam-lop .mcam-dsthu input{flex:none;width:auto;padding:0;margin:0}
 .mcam-lop h3{margin:0 0 10px;font-size:17px}
 .mcam-lop label{display:grid;gap:4px;font-size:13px;margin-bottom:10px}
-.mcam-lop input,.mcam-lop select{border:1px solid var(--line);background:var(--sel);color:var(--txt);border-radius:10px;padding:8px 10px;font:inherit}
+.mcam-lop input,.mcam-lop select{min-width:0;max-width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--sel);color:var(--txt);border-radius:10px;padding:8px 10px;font:inherit}
 .mcam-lop .hang{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .mcam-lop .cuoi{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .mcam-khoa{font:600 13px/1.5 ui-monospace,monospace;background:var(--sel);border:1px dashed var(--line);border-radius:12px;padding:10px;overflow-wrap:anywhere;user-select:all}
@@ -101,7 +112,11 @@
 .mcam-qc .phieu{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px}
 .mcam-qc .loi{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;border-top:1px dashed var(--line);padding-top:8px}
 .mcam-anh .qc{font-size:11px;color:#7c3aed;font-weight:700}
-@media (max-width:600px){.mcam-hero h2{font-size:19px}.mcam-luoi{grid-template-columns:1fr 1fr}.mcam-song{--cot:1!important}}
+@media (max-width:600px){.mcam-hero h2{font-size:19px}.mcam-luoi{grid-template-columns:1fr 1fr}.mcam-song{--cot:1!important}
+  .mcam-lop{padding:max(8px,env(safe-area-inset-top,0px)) 8px max(8px,env(safe-area-inset-bottom,0px))}
+  .mcam-lop .hop{padding:14px 14px 16px;border-radius:18px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+  .mcam-lop .cuoi{margin:10px -14px -16px;padding:10px 14px 12px}
+  .mcam-lop .hang{grid-template-columns:1fr 1fr}}
 `;
 
   async function goi(action, body) {
@@ -305,24 +320,27 @@
           <label>Đến trước giờ<input id="mcamDen" type="number" min="0" max="23" value="${c.gioDen}"></label>
           <label>Báo mất kết nối sau (phút)<input id="mcamMat" type="number" min="15" max="240" value="${c.matKetNoiPhut}"></label></div>
         <h3 style="margin-top:14px">🔄 Tự cập nhật phần mềm hộp (bản ${esc(TQ.banTacTu || '')})</h3>
-        <div class="hang"><label>Cập nhật<select id="mcamCapNhat">
+        <div class="hang"><label class="ca-hang">Cập nhật<select id="mcamCapNhat">
             <option value="2" ${c.capNhat === 2 ? 'selected' : ''}>Mọi hộp tự lên bản mới</option>
             <option value="1" ${c.capNhat === 1 ? 'selected' : ''}>Chỉ hộp của chi nhánh thử</option>
             <option value="0" ${c.capNhat === 0 ? 'selected' : ''}>Tắt, hộp giữ bản đang chạy</option></select></label>
-          <label>Chi nhánh thử<input id="mcamTimThu" placeholder="Tìm chi nhánh…" autocomplete="off">
-            <select id="mcamCnThu" size="4" style="margin-top:6px"><option value="">(chưa chọn)</option>${TQ.chiNhanh.map(x => `<option value="${esc(x.id)}" ${x.id === c.cnThu ? 'selected' : ''}>${esc(x.ten)}</option>`).join('')}</select></label></div>
+          <div class="ca-hang" style="font-size:13px">Chi nhánh thử${c.cnThu ? ` · đang chọn <b>${esc((TQ.chiNhanh.find(x => x.id === c.cnThu) || {}).ten || c.cnThu)}</b>` : ''}
+            <input id="mcamTimThu" placeholder="Tìm chi nhánh…" autocomplete="off" style="width:100%;margin-top:4px;box-sizing:border-box">
+            <div class="mcam-dsthu" id="mcamDsThu"><label><input type="radio" name="mcamCnThu" value="" ${c.cnThu ? '' : 'checked'}> (chưa chọn)</label>${TQ.chiNhanh.map(x =>
+              `<label data-ten="${esc(bo(x.ten))}"><input type="radio" name="mcamCnThu" value="${esc(x.id)}" ${x.id === c.cnThu ? 'checked' : ''}> ${esc(x.ten)}</label>`).join('')}</div></div></div>
         <p style="font-size:12.5px;opacity:.75">Hộp kiểm bản mới ở mỗi nhịp (khoảng 1 phút). Nên chọn "Chỉ hộp của chi nhánh thử" trước, chạy ổn vài ngày rồi mới chuyển sang mọi hộp. Bản mới chạy lỗi 3 lần liền thì hộp tự quay về bản cũ và báo ở đây.</p>
         <p style="font-size:12.5px;opacity:.75">Giờ mở cửa 10:00 đến 06:00 thì đặt từ 10 đến 6. Từ giờ bằng đến giờ nghĩa là chụp cả ngày. Báo mất kết nối gửi Telegram cho admin một lần mỗi đợt, chỉ trong giờ chụp.</p>
         <div class="cuoi"><button data-dong>Huỷ</button><button class="chinh" data-luucai>Lưu</button></div>`);
-      const tt = $('mcamTimThu'), sl = $('mcamCnThu');
-      if (tt && sl && tt.addEventListener) tt.addEventListener('input', () => { const q = bo(tt.value); [...sl.options].forEach(o => { o.hidden = !!o.value && !!q && !bo(o.textContent).includes(q); }); });
+      const tt = $('mcamTimThu'), ds = $('mcamDsThu');
+      if (tt && ds && tt.addEventListener) tt.addEventListener('input', () => { const q = bo(tt.value);
+        ds.querySelectorAll('label[data-ten]').forEach(o => { o.style.display = !q || o.dataset.ten.includes(q) ? '' : 'none'; }); });
       return;
     }
     DANG = true;
     try {
       if ('luucai' in d) {
         const r = await chay(() => goi('cam_cai_luu', { chuKyPhut: $('mcamCk').value, giuNgay: $('mcamGiu').value, gioTu: $('mcamTu').value, gioDen: $('mcamDen').value, matKetNoiPhut: $('mcamMat').value,
-          capNhat: $('mcamCapNhat').value, cnThu: $('mcamCnThu').value }));
+          capNhat: $('mcamCapNhat').value, cnThu: ((LOP && LOP.querySelector('input[name="mcamCnThu"]:checked')) || { value: '' }).value }));
         if (r) { dongLop(); C.toast('Đã lưu cài đặt chụp', 'ok'); await chay(tai); ve(); }
       } else if ('luucam' in d) {
         const r = await chay(() => goi('cam_camera_luu', { id: d.luucam ? Number(d.luucam) : undefined, chiNhanhId: d.cn, ten: $('mcamTen').value, viTri: $('mcamViTri').value,
