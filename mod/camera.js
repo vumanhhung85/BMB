@@ -3,12 +3,16 @@
    - Mỗi chi nhánh một hộp cầu nối (máy Linux nhỏ cạnh đầu ghi, chạy go2rtc + VPN). Hộp gửi nhịp trạng thái và ảnh chụp định kỳ.
    - Ở đây: xem hộp nào trực tuyến, camera nào có hình, ảnh chụp mới nhất và ảnh trong ngày; giữ ảnh làm minh chứng (đính vào ticket QC
      hình thức "Camera online"); người quản trị khai danh mục camera, tạo / đổi / khoá khoá hộp, cài đặt chụp.
-   - Video trực tiếp KHÔNG đi qua app: phòng trung tâm xem bằng trang lưới của go2rtc qua VPN (camera-hop/trung-tam/luoi.html).
+   - Phòng trung tâm xem bằng trang lưới của go2rtc qua VPN (camera-hop/trung-tam/luoi.html).
+   - Đợt 2 (01/01/2027): "▶ Xem trực tiếp" trong app: mỗi ô là trang phát của go2rtc trung tâm (MSE), đi qua lối /cam-song/ có link ký 2 giờ
+     của Worker (chỉ chuyển tiếp, không lưu). "📎 Gắn vào phiếu QC": chép ảnh chụp thành minh chứng của một lỗi trong phiếu QC nháp của mình.
    Máy chủ: mod/camera.js (Worker), action cam_*. Mọi id/lớp CSS bắt đầu bằng "mcam". Đăng ký window.BMB_MOD.camera.
    ═════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   let C = null, K = null, TQ = null, TIM = '', MO = {}, LOP = null, DANG = false;
+  let XEM = null;      // ảnh đang phóng to trong "Ảnh trong ngày": { id, link, luc, camId, ngay, cnId }
+  let SONG = null;     // màn xem trực tiếp đang mở: { cnId, goc, luong, so, trang, tietKiem, hen }
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const bo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -19,7 +23,11 @@
     FORBIDDEN: 'Bạn không có quyền làm việc này.', KHONG_TIM_THAY: 'Không tìm thấy (có thể đã bị xoá).', THIEU_TEN: 'Cần đặt tên camera.',
     NGUON_KHONG_HOP_LE: 'Tên luồng chỉ gồm chữ thường không dấu, số, gạch nối (vd quay, sanh-1) và phải trùng tên trong go2rtc của hộp.',
     TRUNG_NGUON: 'Chi nhánh này đã có camera dùng tên luồng đó.', QUA_SO_CAMERA: 'Một chi nhánh tối đa 64 camera.',
-    CHI_NHANH_KHONG_HOP_LE: 'Chi nhánh không hợp lệ.'
+    CHI_NHANH_KHONG_HOP_LE: 'Chi nhánh không hợp lệ.',
+    CHUA_NOI_TRUNG_TAM: 'Chưa nối máy trung tâm: cần khai CAM_TT_URL, CAM_TT_USER, CAM_TT_PASS ở Worker (xem camera-hop/README.md phần Xem trực tiếp).',
+    KHAC_CHI_NHANH: 'Ảnh và phiếu QC phải cùng chi nhánh.', QUA_SO_MINH_CHUNG: 'Lỗi này đã đủ 12 minh chứng.',
+    DA_GUI_KHONG_SUA: 'Phiếu QC đã gửi, không thêm minh chứng được nữa.', ANH_QUA_LON: 'Ảnh quá lớn.',
+    THIEU_CHI_NHANH_THU: 'Chọn chi nhánh thử trước khi bật "Chỉ hộp của chi nhánh thử".'
   };
   const tenLoi = e => LOI[e && e.message] || (e && e.message) || 'Có lỗi, thử lại.';
   const luc = t => { const d = t ? new Date(t) : null; return d && !isNaN(d) ? d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''; };
@@ -82,7 +90,18 @@
 .mcam-anh figcaption{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;font-size:12px}
 .mcam-anh figure.giu{border-color:#f59e0b;box-shadow:0 0 0 2px color-mix(in srgb,#f59e0b 35%,transparent)}
 .mcam-to{width:100%;border-radius:12px;display:block;background:#0b0f17}
-@media (max-width:600px){.mcam-hero h2{font-size:19px}.mcam-luoi{grid-template-columns:1fr 1fr}}
+.mcam-lop .hop.rong{width:min(1280px,100%)}
+.mcam-song{display:grid;gap:8px;grid-template-columns:repeat(var(--cot,2),minmax(0,1fr))}
+.mcam-song .o{position:relative;background:#0b0f17;border-radius:12px;overflow:hidden;aspect-ratio:16/9;min-width:0}
+.mcam-song iframe,.mcam-song img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#0b0f17}
+.mcam-song .nhan{position:absolute;left:8px;top:6px;z-index:2;color:#fff;font-size:12.5px;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none;max-width:calc(100% - 90px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcam-song .to{position:absolute;right:6px;top:4px;z-index:2;padding:3px 9px!important;font-size:12px!important;background:rgba(0,0,0,.55)!important;color:#fff!important;border-color:transparent!important}
+.mcam-song .o.lon{aspect-ratio:auto;height:min(70vh,720px)}
+.mcam-qc{max-height:52vh;overflow-y:auto;display:grid;gap:10px}
+.mcam-qc .phieu{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px}
+.mcam-qc .loi{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;border-top:1px dashed var(--line);padding-top:8px}
+.mcam-anh .qc{font-size:11px;color:#7c3aed;font-weight:700}
+@media (max-width:600px){.mcam-hero h2{font-size:19px}.mcam-luoi{grid-template-columns:1fr 1fr}.mcam-song{--cot:1!important}}
 `;
 
   async function goi(action, body) {
@@ -101,7 +120,7 @@
     const loc = ds.filter(x => !q || bo(x.ten).includes(q) || x.camera.some(c => bo(c.ten + ' ' + c.viTri).includes(q)));
     K.innerHTML = `<div class="mcam">
       <div class="mcam-hero"><h2>📷 Camera chi nhánh</h2><p>Trạng thái hộp cầu nối, camera có hình hay không và ảnh chụp định kỳ ${TQ.cai.chuKyPhut} phút một lần
-        (từ ${TQ.cai.gioTu}:00 đến ${TQ.cai.gioDen}:00, giữ ${TQ.cai.giuNgay} ngày). Xem video trực tiếp ở màn hình phòng trung tâm.</p></div>
+        (từ ${TQ.cai.gioTu}:00 đến ${TQ.cai.gioDen}:00, giữ ${TQ.cai.giuNgay} ngày). Mở một chi nhánh rồi bấm ▶ Xem trực tiếp để xem video.</p></div>
       <div class="mcam-so">
         <div><b>${hopTT('truc_tuyen')}</b><span>hộp trực tuyến</span></div>
         <div><b style="color:#dc2626">${hopTT('mat_ket_noi')}</b><span>hộp mất kết nối</span></div>
@@ -121,7 +140,8 @@
   function veCN(cn) {
     const h = cn.hop, mo = !!MO[cn.id];
     const thongTin = h.trangThai === 'chua_co' ? 'Chưa tạo khoá hộp cầu nối.'
-      : `Nhịp cuối: ${esc(luc(h.lanCuoi) || 'chưa có')}${h.phienBan ? ' · tác tử ' + esc(h.phienBan) : ''}${h.khoaCuoi ? ' · khoá …' + esc(h.khoaCuoi) : ''}${h.ip ? ' · IP ' + esc(h.ip) : ''}`;
+      : `Nhịp cuối: ${esc(luc(h.lanCuoi) || 'chưa có')}${h.phienBan ? ' · tác tử ' + esc(h.phienBan) + (h.canCapNhat ? ' (bản ' + esc(TQ.banTacTu) + ' chưa lên)' : '') : ''}${h.khoaCuoi ? ' · khoá …' + esc(h.khoaCuoi) : ''}${h.ip ? ' · IP ' + esc(h.ip) : ''}`
+        + (h.loiCapNhat ? ` · <b style="color:#dc2626">${esc(h.loiCapNhat)}</b>` : '');
     const nutHop = cn.quanTri ? `<button data-hoptao="${esc(cn.id)}">${h.trangThai === 'chua_co' ? '🔑 Tạo khoá hộp' : '🔁 Đổi khoá hộp'}</button>
       ${h.trangThai !== 'chua_co' ? `<button data-hopkhoa="${esc(cn.id)}" data-k="${h.trangThai === 'khoa' ? 0 : 1}" class="${h.trangThai === 'khoa' ? '' : 'nguy'}">${h.trangThai === 'khoa' ? 'Mở khoá hộp' : 'Khoá hộp'}</button>` : ''}
       <button data-them="${esc(cn.id)}" class="chinh">＋ Thêm camera</button>` : '';
@@ -130,7 +150,7 @@
       : `<div class="mcam-trong" style="padding:14px">Chưa khai camera nào.${cn.quanTri ? ' Bấm "Thêm camera" và đặt tên luồng trùng với go2rtc của hộp.' : ''}</div>`;
     return `<div class="mcam-cn"><div class="dau" data-mo="${esc(cn.id)}"><span class="ten">${mo ? '▾' : '▸'} ${esc(cn.ten)}</span>
       ${the(h.trangThai, HOP)}<span class="dem">${cn.dem.coHinh}/${cn.dem.camera} có hình${cn.dem.matHinh ? ' · <b style="color:#dc2626">' + cn.dem.matHinh + ' mất hình</b>' : ''}</span></div>
-      ${mo ? `<div class="mcam-than"><div class="mcam-hop"><span class="phu">${thongTin}</span>${nutHop}</div>${goiY}${luoi}</div>` : ''}</div>`;
+      ${mo ? `<div class="mcam-than"><div class="mcam-hop"><span class="phu">${thongTin}</span>${cn.camera.length ? `<button data-song="${esc(cn.id)}" class="chinh">▶ Xem trực tiếp</button>` : ''}${nutHop}</div>${goiY}${luoi}</div>` : ''}</div>`;
   }
 
   function veO(cn, c) {
@@ -144,13 +164,13 @@
 
   /* ─── lớp phủ (form, khoá hộp, ảnh trong ngày) ─── */
   function moLop(html) {
-    if (LOP) { LOP.innerHTML = `<div class="hop">${html}</div>`; return; }   // đang mở lớp khác (vd đổi ngày, form → khoá): thay nội dung, không mượn thêm nấc Back
+    if (LOP) { if (SONG && SONG.hen) { clearInterval(SONG.hen); SONG.hen = null; } LOP.innerHTML = `<div class="hop">${html}</div>`; return; }   // đang mở lớp khác (vd đổi ngày, form → khoá): thay nội dung, không mượn thêm nấc Back
     LOP = document.createElement('div'); LOP.className = 'mcam-lop';
     LOP.innerHTML = `<div class="hop">${html}</div>`;
     LOP.addEventListener('click', e => { if (e.target === LOP) dongLop(); else click(e); });
     document.body.appendChild(LOP); C.moModalCoBack();
   }
-  function dongLop(khongBack) { if (!LOP) return; LOP.remove(); LOP = null; if (!khongBack) C.dongModalCoBack(); }
+  function dongLop(khongBack) { if (!LOP) return; dungSong(); XEM = null; LOP.remove(); LOP = null; if (!khongBack) C.dongModalCoBack(); }
 
   function timCam(id) { for (const cn of TQ.chiNhanh) { const c = cn.camera.find(x => x.id === id); if (c) return { cn, c }; } return {}; }
 
@@ -171,48 +191,138 @@
   }
 
   async function moNgay(camId, ngay) {
-    const { c } = timCam(camId);
+    const { c, cn } = timCam(camId);
     const r = await chay(() => goi('cam_anh_ds', { cameraId: camId, ngay: ngay || homNay() }));
     if (!r) return;
     const giu = r.anh.filter(x => x.giu).length;
     moLop(`<h3>🖼 ${esc(c ? c.ten : r.camera.ten)} · ảnh chụp ngày</h3>
       <div class="mcam-cong"><input type="date" id="mcamNgay" value="${esc(r.ngay)}" max="${homNay()}" style="flex:0 1 180px"><span>${r.anh.length} ảnh${giu ? ' · ' + giu + ' đang giữ' : ''}</span></div>
       <div id="mcamTo"></div>
-      ${r.anh.length ? `<div class="mcam-anh">${r.anh.map(a => `<figure class="${a.giu ? 'giu' : ''}"><img loading="lazy" src="${esc(a.link)}" data-to="${esc(a.link)}" data-luc="${esc(a.luc)}" alt="">
-        <figcaption><span>${esc(gio(a.luc))}</span><button data-giu="${a.id}" data-g="${a.giu ? 0 : 1}" data-cam="${camId}" title="${a.giu ? 'Bỏ giữ' : 'Giữ lại làm minh chứng, không tự xoá'}">${a.giu ? '📌 Đang giữ' : '📌 Giữ'}</button></figcaption></figure>`).join('')}</div>`
+      ${r.anh.length ? `<div class="mcam-anh">${r.anh.map(a => `<figure class="${a.giu ? 'giu' : ''}"><img loading="lazy" src="${esc(a.link)}" data-to="${esc(a.link)}" data-luc="${esc(a.luc)}" data-anh="${a.id}" alt="">
+        <figcaption><span>${esc(gio(a.luc))}${a.ganQc ? ` <span class="qc" title="Đã gắn vào phiếu QC">📎 ${esc(a.ganQc)}</span>` : ''}</span><button data-giu="${a.id}" data-g="${a.giu ? 0 : 1}" data-cam="${camId}" title="${a.giu ? 'Bỏ giữ' : 'Giữ lại làm minh chứng, không tự xoá'}">${a.giu ? '📌 Đang giữ' : '📌 Giữ'}</button></figcaption></figure>`).join('')}</div>`
         : '<div class="mcam-trong"><div class="big">🌙</div>Ngày này chưa có ảnh (ngoài giờ chụp, hộp mất kết nối, hoặc camera không bật chụp).</div>'}
-      <p style="font-size:12.5px;opacity:.75;margin:10px 0 0">Ảnh "Giữ" không bị tự xoá sau ${TQ.cai.giuNgay} ngày. Để làm minh chứng cho ticket QC: mở ảnh, lưu về máy rồi đính vào lỗi trong QC chi nhánh.</p>
+      <p style="font-size:12.5px;opacity:.75;margin:10px 0 0">Ảnh "Giữ" không bị tự xoá sau ${TQ.cai.giuNgay} ngày. Làm minh chứng cho phiếu QC: bấm vào ảnh rồi bấm "📎 Gắn vào phiếu QC" (ảnh được chép sang phiếu, camera dọn ảnh cũ cũng không mất).</p>
       <div class="cuoi"><button data-dong>Đóng</button></div>`);
+    XEM = { camId, ngay: r.ngay, cnId: (cn && cn.id) || r.camera.chiNhanhId };
     const d = $('mcamNgay'); d.addEventListener('change', () => moNgay(camId, d.value));
   }
 
+  /* ─── Đợt 2: gắn ảnh vào phiếu QC ─── */
+  async function moGanQc() {
+    if (!XEM || !XEM.id) return;
+    const r = await chay(() => goi('cam_qc_phieu', { chiNhanhId: XEM.cnId }));
+    if (!r) return;
+    const cn = TQ.chiNhanh.find(x => x.id === XEM.cnId);
+    const noi = !r.coQuyenQC ? `<div class="mcam-trong"><div class="big">🔒</div>Tài khoản này chưa có quyền tạo phiếu QC ở ${esc(cn ? cn.ten : 'chi nhánh này')}.<br>Tick "QC: tạo phiếu" cho mình trong Phân quyền rồi thử lại.</div>`
+      : !r.phieu.length ? `<div class="mcam-trong"><div class="big">📝</div>Chưa có phiếu QC nháp nào của bạn ở ${esc(cn ? cn.ten : 'chi nhánh này')}.<br>Vào QC chi nhánh, tạo phiếu hình thức "Camera online" và ghi lỗi trước, rồi quay lại gắn ảnh.</div>`
+      : `<div class="mcam-qc">${r.phieu.map(p => `<div class="phieu"><div><b>${esc(p.ma)}</b> · ${esc(p.hinhThucTen)} · tạo ${esc(luc(p.taoLuc))}${p.cameraTu ? ' · xem camera ' + esc(p.cameraTu.replace('T', ' ')) + (p.cameraDen ? ' → ' + esc(p.cameraDen.replace('T', ' ')) : '') : ''}</div>
+          ${p.loi.length ? p.loi.map(l => `<div class="loi"><span><b>${esc(l.danhMuc)}</b> · ${esc(l.mucDo)} · ${esc(l.moTa)} <span style="opacity:.7">(${l.soMinhChung} minh chứng)</span></span>
+            <button class="chinh" data-ganqc="${l.id}" data-tk="${p.id}" ${l.day ? 'disabled title="Đã đủ 12 minh chứng"' : ''}>📎 Gắn vào lỗi này</button></div>`).join('')
+            : '<div class="loi"><span style="opacity:.75">Phiếu này chưa ghi lỗi nào. Ghi lỗi trong QC chi nhánh trước.</span></div>'}</div>`).join('')}</div>`;
+    moLop(`<h3>📎 Gắn ảnh vào phiếu QC · ${esc(cn ? cn.ten : '')}</h3>
+      <img class="mcam-to" src="${esc(XEM.link)}" alt="" style="max-height:32vh;object-fit:contain"><p style="font-size:12.5px;margin:4px 0 10px">Chụp lúc ${esc(luc(XEM.luc))}. Chỉ hiện phiếu nháp do bạn tạo ở chi nhánh này.</p>
+      ${r.coQuyenQC && r.phieu.length ? '<label>Ghi chú cho minh chứng (để trống thì ghi tên camera và giờ chụp)<input id="mcamMoTaQc" maxlength="300"></label>' : ''}
+      ${noi}
+      <div class="cuoi"><button data-quaylai>← Quay lại ảnh</button><button data-dong>Đóng</button></div>`);
+  }
+
+  /* ─── Đợt 2: xem trực tiếp ─── */
+  function dungSong() { if (SONG && SONG.hen) clearInterval(SONG.hen); SONG = null; }
+  async function moSong(cnId) {
+    const r = await chay(() => goi('cam_song_mo', { chiNhanhId: cnId }));
+    if (!r) return;
+    if (!r.luong.length) return C.toast('Chi nhánh này chưa khai camera', 'bad');
+    dungSong();
+    SONG = { cnId, goc: r.goc, luong: r.luong, so: innerWidth < 600 ? 1 : 4, trang: 0, tietKiem: innerWidth < 600, hen: null, tim: '' };
+    veSong();
+  }
+  const oSong = (x, lon) => {
+    const src = lon ? x.srcChinh : x.src;
+    const noi = SONG.tietKiem && !lon ? `<img data-khung="${esc(x.src)}" src="${esc(SONG.goc + 'api/frame.jpeg?src=' + encodeURIComponent(x.src) + '&t=' + Date.now())}" alt="">`
+      : `<iframe src="${esc(SONG.goc + 'stream.html?src=' + encodeURIComponent(src) + '&mode=mse&background=false')}" allow="autoplay; fullscreen" loading="lazy" referrerpolicy="no-referrer"></iframe>`;
+    return `<div class="o${lon ? ' lon' : ''}">${noi}<span class="nhan">${esc(x.ten)}${lon ? ' · nét cao' : ''}</span>${lon ? '' : `<button class="to" data-phongto="${x.id}">⛶ Phóng to</button>`}</div>`;
+  };
+  function veSong(lonId) {
+    if (!SONG) return;
+    if (SONG.hen) { clearInterval(SONG.hen); SONG.hen = null; }
+    const cn = TQ.chiNhanh.find(x => x.id === SONG.cnId), q = bo(SONG.tim);
+    const ds = SONG.luong.filter(x => !q || bo(x.ten + ' ' + x.viTri).includes(q));
+    const soTrang = Math.max(1, Math.ceil(ds.length / SONG.so)); if (SONG.trang >= soTrang) SONG.trang = 0;
+    const lon = lonId && SONG.luong.find(x => x.id === lonId);
+    const trang = ds.slice(SONG.trang * SONG.so, SONG.trang * SONG.so + SONG.so);
+    const cot = SONG.so === 1 ? 1 : SONG.so <= 4 ? 2 : SONG.so <= 9 ? 3 : 4;
+    moLop(`<h3>▶ Trực tiếp · ${esc(cn ? cn.ten : '')}</h3>
+      ${lon ? `<div class="mcam-song" style="--cot:1">${oSong(lon, true)}</div>
+        <p style="font-size:12.5px;opacity:.75;margin:8px 0 0">Luồng nét cao chỉ có khi hộp ở chi nhánh khai thêm luồng "${esc(lon.srcChinh.split('_').slice(1).join('_').replace(/_chinh$/, '-chinh'))}" và máy trung tâm khai "${esc(lon.srcChinh)}".</p>
+        <div class="cuoi"><button data-xemluong="${lon.id}">Xem luồng nhẹ</button><button data-veluoi>← Về lưới</button><button data-dong>Đóng</button></div>`
+      : `<div class="mcam-cong">${SONG.luong.length > 4 ? `<input id="mcamTimSong" placeholder="Tìm camera…" value="${esc(SONG.tim)}" autocomplete="off">` : ''}
+          <select id="mcamSoO">${[1, 4, 6, 9, 16].map(n => `<option value="${n}" ${n === SONG.so ? 'selected' : ''}>${n} ô</option>`).join('')}</select>
+          <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:0"><input type="checkbox" id="mcamTietKiem" ${SONG.tietKiem ? 'checked' : ''}> Tiết kiệm mạng (ảnh 5 giây)</label>
+          ${soTrang > 1 ? `<button data-trang="-1">‹</button><span style="font-size:13px">${SONG.trang + 1}/${soTrang}</span><button data-trang="1">›</button>` : ''}</div>
+        <div class="mcam-song" style="--cot:${cot}">${trang.length ? trang.map(x => oSong(x)).join('') : '<div class="mcam-trong">Không có camera khớp.</div>'}</div>
+        <p style="font-size:12.5px;opacity:.75;margin:8px 0 0">Đóng màn này là dừng tải video. Link xem dùng được 2 giờ kể từ lúc mở, hết hạn thì bấm ▶ Xem trực tiếp lại.</p>
+        <div class="cuoi"><button data-dong>Đóng</button></div>`}`);
+    const hop = LOP && LOP.querySelector('.hop'); if (hop) hop.classList.add('rong');
+    const so = $('mcamSoO'); if (so) so.addEventListener('change', () => { SONG.so = Number(so.value) || 4; SONG.trang = 0; veSong(); });
+    const tk = $('mcamTietKiem'); if (tk) tk.addEventListener('change', () => { SONG.tietKiem = tk.checked; veSong(); });
+    const ts = $('mcamTimSong'); if (ts) ts.addEventListener('input', () => { SONG.tim = ts.value; SONG.trang = 0; const vt = ts.selectionStart; veSong(); const n = $('mcamTimSong'); if (n) { n.focus(); n.setSelectionRange(vt, vt); } });
+    if (SONG.tietKiem && !lon) SONG.hen = setInterval(() => {
+      if (!LOP || !SONG) return dungSong();
+      LOP.querySelectorAll('img[data-khung]').forEach(i => { i.src = SONG.goc + 'api/frame.jpeg?src=' + encodeURIComponent(i.dataset.khung) + '&t=' + Date.now(); });
+    }, 5000);
+  }
+
   async function click(e) {
-    const b = e.target.closest('[data-mo],[data-lammoi],[data-cai],[data-hoptao],[data-hopkhoa],[data-them],[data-sua],[data-xoa],[data-ngay],[data-dong],[data-luucam],[data-luucai],[data-giu],[data-to],[data-chep]');
+    const b = e.target.closest('[data-mo],[data-lammoi],[data-cai],[data-hoptao],[data-hopkhoa],[data-them],[data-sua],[data-xoa],[data-ngay],[data-dong],[data-luucam],[data-luucai],[data-giu],[data-to],[data-chep],[data-gan],[data-ganqc],[data-quaylai],[data-song],[data-phongto],[data-veluoi],[data-xemluong],[data-trang]');
     if (!b || DANG) return;
     const d = b.dataset;
     if ('dong' in d) return dongLop();
     if ('mo' in d && !e.target.closest('button')) { MO[d.mo] = !MO[d.mo]; return ve(); }
     if ('lammoi' in d) { await chay(tai); return ve(); }
-    if ('to' in d) { const t = $('mcamTo'); if (t) { t.innerHTML = `<img class="mcam-to" src="${esc(d.to)}" alt=""><p style="font-size:12.5px;margin:4px 0 10px">Chụp lúc ${esc(luc(d.luc))}</p>`; t.scrollIntoView({ block: 'nearest' }); } return; }
+    if ('to' in d) {
+      const t = $('mcamTo');
+      if (XEM) Object.assign(XEM, { id: Number(d.anh) || 0, link: d.to, luc: d.luc });
+      if (t) { t.innerHTML = `<img class="mcam-to" src="${esc(d.to)}" alt=""><div class="mcam-cong" style="margin:6px 0 10px"><span style="font-size:12.5px;flex:1">Chụp lúc ${esc(luc(d.luc))}</span><button data-gan>📎 Gắn vào phiếu QC</button></div>`; t.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
+    if ('gan' in d) return moGanQc();
+    if ('quaylai' in d) { const x = XEM; return x ? moNgay(x.camId, x.ngay) : dongLop(); }
+    if ('song' in d) return moSong(d.song);
+    if ('phongto' in d) return veSong(Number(d.phongto));
+    if ('veluoi' in d) return veSong();
+    if ('xemluong' in d) { const x = SONG && SONG.luong.find(y => y.id === Number(d.xemluong)); if (x) { const o = LOP.querySelector('.mcam-song'); o.innerHTML = oSong(Object.assign({}, x, { srcChinh: x.src }), true); } return; }
+    if ('trang' in d) { if (SONG) { const n = Math.max(1, Math.ceil(SONG.luong.length / SONG.so)); SONG.trang = (SONG.trang + Number(d.trang) + n) % n; veSong(); } return; }
     if ('chep' in d) { try { await navigator.clipboard.writeText($('mcamKhoa').textContent); C.toast('Đã chép khoá', 'ok'); } catch (x) { C.toast('Không chép được, hãy bôi đen rồi chép tay', 'bad'); } return; }
     if ('ngay' in d && d.ngay) return moNgay(Number(d.ngay));
     if ('them' in d) return formCam(d.them, null, d.nguon || '');
     if ('sua' in d) { const { c } = timCam(Number(d.sua)); return formCam(d.cn, c); }
     if ('cai' in d) {
       const c = TQ.cai;
-      return moLop(`<h3>⚙️ Cài đặt chụp ảnh (toàn chuỗi)</h3>
+      moLop(`<h3>⚙️ Cài đặt chụp ảnh (toàn chuỗi)</h3>
         <div class="hang"><label>Chụp mấy phút một lần<input id="mcamCk" type="number" min="2" max="60" value="${c.chuKyPhut}"></label>
           <label>Giữ ảnh bao nhiêu ngày<input id="mcamGiu" type="number" min="1" max="90" value="${c.giuNgay}"></label>
           <label>Chụp từ giờ<input id="mcamTu" type="number" min="0" max="23" value="${c.gioTu}"></label>
           <label>Đến trước giờ<input id="mcamDen" type="number" min="0" max="23" value="${c.gioDen}"></label>
           <label>Báo mất kết nối sau (phút)<input id="mcamMat" type="number" min="15" max="240" value="${c.matKetNoiPhut}"></label></div>
+        <h3 style="margin-top:14px">🔄 Tự cập nhật phần mềm hộp (bản ${esc(TQ.banTacTu || '')})</h3>
+        <div class="hang"><label>Cập nhật<select id="mcamCapNhat">
+            <option value="2" ${c.capNhat === 2 ? 'selected' : ''}>Mọi hộp tự lên bản mới</option>
+            <option value="1" ${c.capNhat === 1 ? 'selected' : ''}>Chỉ hộp của chi nhánh thử</option>
+            <option value="0" ${c.capNhat === 0 ? 'selected' : ''}>Tắt, hộp giữ bản đang chạy</option></select></label>
+          <label>Chi nhánh thử<input id="mcamTimThu" placeholder="Tìm chi nhánh…" autocomplete="off">
+            <select id="mcamCnThu" size="4" style="margin-top:6px"><option value="">(chưa chọn)</option>${TQ.chiNhanh.map(x => `<option value="${esc(x.id)}" ${x.id === c.cnThu ? 'selected' : ''}>${esc(x.ten)}</option>`).join('')}</select></label></div>
+        <p style="font-size:12.5px;opacity:.75">Hộp kiểm bản mới ở mỗi nhịp (khoảng 1 phút). Nên chọn "Chỉ hộp của chi nhánh thử" trước, chạy ổn vài ngày rồi mới chuyển sang mọi hộp. Bản mới chạy lỗi 3 lần liền thì hộp tự quay về bản cũ và báo ở đây.</p>
         <p style="font-size:12.5px;opacity:.75">Giờ mở cửa 10:00 đến 06:00 thì đặt từ 10 đến 6. Từ giờ bằng đến giờ nghĩa là chụp cả ngày. Báo mất kết nối gửi Telegram cho admin một lần mỗi đợt, chỉ trong giờ chụp.</p>
         <div class="cuoi"><button data-dong>Huỷ</button><button class="chinh" data-luucai>Lưu</button></div>`);
+      const tt = $('mcamTimThu'), sl = $('mcamCnThu');
+      if (tt && sl && tt.addEventListener) tt.addEventListener('input', () => { const q = bo(tt.value); [...sl.options].forEach(o => { o.hidden = !!o.value && !!q && !bo(o.textContent).includes(q); }); });
+      return;
     }
     DANG = true;
     try {
       if ('luucai' in d) {
-        const r = await chay(() => goi('cam_cai_luu', { chuKyPhut: $('mcamCk').value, giuNgay: $('mcamGiu').value, gioTu: $('mcamTu').value, gioDen: $('mcamDen').value, matKetNoiPhut: $('mcamMat').value }));
+        const r = await chay(() => goi('cam_cai_luu', { chuKyPhut: $('mcamCk').value, giuNgay: $('mcamGiu').value, gioTu: $('mcamTu').value, gioDen: $('mcamDen').value, matKetNoiPhut: $('mcamMat').value,
+          capNhat: $('mcamCapNhat').value, cnThu: $('mcamCnThu').value }));
         if (r) { dongLop(); C.toast('Đã lưu cài đặt chụp', 'ok'); await chay(tai); ve(); }
       } else if ('luucam' in d) {
         const r = await chay(() => goi('cam_camera_luu', { id: d.luucam ? Number(d.luucam) : undefined, chiNhanhId: d.cn, ten: $('mcamTen').value, viTri: $('mcamViTri').value,
@@ -241,6 +351,10 @@
         if (!khoa || confirm('Khoá hộp cầu nối này? Hộp sẽ ngừng gửi trạng thái và ảnh cho tới khi mở lại.')) {
           const r = await chay(() => goi('cam_hop_khoa', { chiNhanhId: d.hopkhoa, khoa })); if (r) { await chay(tai); ve(); }
         }
+      } else if ('ganqc' in d) {
+        const moTa = $('mcamMoTaQc') ? $('mcamMoTaQc').value : '';
+        const r = await chay(() => goi('cam_anh_gan_qc', { anhId: XEM.id, ticketId: Number(d.tk), loiId: Number(d.ganqc), moTa }));
+        if (r) { C.toast('Đã gắn ảnh vào phiếu ' + r.ma, 'ok'); await moNgay(XEM.camId, XEM.ngay); }
       } else if ('giu' in d) {
         const r = await chay(() => goi('cam_anh_giu', { id: Number(d.giu), giu: d.g === '1' }));
         if (r) { C.toast(d.g === '1' ? 'Đã giữ ảnh' : 'Đã bỏ giữ', 'ok'); const n = $('mcamNgay'); await moNgay(Number(d.cam), n ? n.value : ''); }
